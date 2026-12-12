@@ -60,7 +60,7 @@
   ; Personal data lives under userData (deleteAppDataOnUninstall removes it); the updater cache and a
   ; pre-isolation service registration sit outside it and go too, so a reinstall starts like a first one.
   RMDir /r "$LOCALAPPDATA\smiopencode-updater"
-  Delete "$USERPROFILE\.local\state\opencode\service-prod.json"
+  Delete "$PROFILE\.local\state\opencode\service-prod.json"
 !macroend
 
 ; The stock check starts Windows PowerShell up to five times per installer and again in the old
