@@ -39,6 +39,8 @@ export interface TextFieldProps
   copyable?: boolean
   copyKind?: "clipboard" | "link"
   multiline?: boolean
+  /** Adds a trailing eye button that reveals and hides a password field's value. */
+  revealable?: boolean
 }
 
 export function TextField(props: TextFieldProps) {
@@ -63,8 +65,10 @@ export function TextField(props: TextFieldProps) {
     "copyable",
     "copyKind",
     "multiline",
+    "revealable",
   ])
 
+  const [revealed, setRevealed] = createSignal(false)
   const [copyState, setCopyState] = createSignal(INITIAL_TEXT_FIELD_COPY_STATE)
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -131,7 +135,14 @@ export function TextField(props: TextFieldProps) {
       <div data-slot="input-wrapper">
         <Show
           when={local.multiline}
-          fallback={<Kobalte.Input {...others} data-slot="input-input" class={local.class} />}
+          fallback={
+            <Kobalte.Input
+              {...others}
+              type={local.revealable ? (revealed() ? "text" : "password") : others.type}
+              data-slot="input-input"
+              class={local.class}
+            />
+          }
         >
           <Kobalte.TextArea {...others} autoResize data-slot="input-input" class={local.class} />
         </Show>
@@ -159,6 +170,22 @@ export function TextField(props: TextFieldProps) {
               aria-label={label()}
             />
           </Tooltip>
+        </Show>
+        <Show when={local.revealable}>
+          <IconButton
+            type="button"
+            icon={<Icon name={revealed() ? "outline-eye-slash" : "eye"} />}
+            variant="ghost"
+            disabled={local.disabled}
+            onClick={(event) => {
+              // The field itself copies on click too; one click on the eye is one reveal, not a copy.
+              event.stopPropagation()
+              setRevealed((value) => !value)
+            }}
+            tabIndex={-1}
+            data-slot="input-reveal-button"
+            aria-label={i18n.t(revealed() ? "ui.input.hidePassword" : "ui.input.showPassword")}
+          />
         </Show>
       </div>
       <Show when={local.description}>

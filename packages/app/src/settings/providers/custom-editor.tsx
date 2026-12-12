@@ -65,6 +65,7 @@ export const CustomProviderEditor: Component<{
             label={language.t("settings.providers.custom.provider.apiKey")}
             description={language.t("settings.providers.custom.provider.apiKey.description")}
             type="password"
+            revealable
             value={props.state().provider.apiKey}
             onChange={(value) => props.dispatch({ type: "provider.field", field: "apiKey", value })}
           />

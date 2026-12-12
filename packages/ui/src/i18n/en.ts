@@ -383,6 +383,8 @@ const source = {
   "ui.common.showLess": "Show less",
   "ui.common.moreCount.one": "+{{count}} more",
   "ui.common.moreCount.other": "+{{count}} more",
+  "ui.input.showPassword": "Show password",
+  "ui.input.hidePassword": "Hide password",
 
   "ui.permission.deny": "Deny",
   "ui.permission.allowAlways": "Allow always",
