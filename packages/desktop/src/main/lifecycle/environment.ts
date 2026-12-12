@@ -1,9 +1,10 @@
 import { access, unlink } from "node:fs/promises"
 import http from "node:http"
+import path from "node:path"
 import { getCACertificates, setDefaultCACertificates } from "node:tls"
 import { app, shell } from "electron"
 import { Effect, Path } from "effect"
-import { APP_USER_MODEL_ID } from "../constants"
+import { APP_USER_MODEL_ID, CHANNEL } from "../constants"
 import { isCollidingDevShortcut } from "../identity"
 import { DesktopPaths } from "../paths"
 import { getUserShell, loadShellEnv } from "../service/shell-env"
@@ -48,13 +49,28 @@ export const preferApplicationEnvironment = Effect.gen(function* () {
   const shell = process.platform === "win32" ? null : getUserShell()
   const shellEnv = shell ? yield* loadShellEnv(shell) : null
   yield* Effect.sync(() => {
-    if (!shellEnv?.XDG_STATE_HOME) delete process.env.XDG_STATE_HOME
+    // configure() roots the prod channel's config, state and data under userData; the shell merge
+    // must not undo that, or the service registration escapes the uninstall cleanup.
+    const isolated = CHANNEL === "prod" && app.isPackaged
+
+    if (!isolated && !shellEnv?.XDG_STATE_HOME) delete process.env.XDG_STATE_HOME
+
     Object.assign(process.env, {
       ...shellEnv,
       OPENCODE_EXPERIMENTAL_ICON_DISCOVERY: "true",
       OPENCODE_EXPERIMENTAL_FILEWATCHER: "true",
       OPENCODE_CLIENT: "desktop",
     })
+
+    if (isolated) {
+      const userData = app.getPath("userData")
+
+      process.env.OPENCODE_CONFIG_DIR = path.join(userData, "config")
+
+      process.env.XDG_DATA_HOME = userData
+
+      process.env.XDG_STATE_HOME = userData
+    }
   })
 })
 
