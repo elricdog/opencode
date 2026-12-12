@@ -79,7 +79,7 @@ const getBase = (appId: string): Configuration => {
   const desktopName = `${appId}.desktop`
 
   return {
-    artifactName: "smio-pencode-${os}-${arch}.${ext}",
+    artifactName: "smiopencode-${os}-${arch}.${ext}",
     directories: {
       output: "dist",
       buildResources: "resources",

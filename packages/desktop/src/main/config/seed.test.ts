@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { seedConfigDirectory } from "./seed"
 
-const dir = () => mkdtempSync(path.join(tmpdir(), "smio-pencode-seed-"))
+const dir = () => mkdtempSync(path.join(tmpdir(), "smiopencode-seed-"))
 
 describe("seedConfigDirectory", () => {
   test("writes the SMIOpenCode defaults when no global config exists", () => {
