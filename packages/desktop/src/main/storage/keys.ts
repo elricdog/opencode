@@ -21,3 +21,5 @@ export const BUNDLED_CLI_VERSION_KEY = "bundledCliVersion"
 export const KEEP_SERVICE_RUNNING_KEY = "keepServiceRunning"
 
 export const BACKGROUND_NOTICE_SHOWN_KEY = "backgroundNoticeShown"
+
+export const GLOBAL_CONFIG_SEEDED_KEY = "globalConfigSeeded"
