@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-12",
+    notes: [
+      "Uninstall removes every trace: personal settings, provider keys, data and the updater cache",
+      "Config, state and data rooted under the app's userData; a reinstall starts like a first install",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-12-12",
     notes: [
