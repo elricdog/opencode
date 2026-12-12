@@ -12,6 +12,14 @@
     <meta name="theme-color" content="#F8F7F7" />
     <meta property="og:image" content="./social-share.png" />
     <meta property="twitter:image" content="./social-share.png" />
+    <!-- SMIOpenCode factory defaults: Night Owl in dark, so a fresh install opens the way the fork ships.
+         Only absent keys are filled; the theme preload reads these right after. -->
+    <script>
+      if (localStorage.getItem("opencode-theme-id") === null) localStorage.setItem("opencode-theme-id", "nightowl")
+      if (localStorage.getItem("opencode-color-scheme") === null) localStorage.setItem("opencode-color-scheme", "dark")
+      if (localStorage.getItem("opencode-theme-bg-dark") === null) localStorage.setItem("opencode-theme-bg-dark", "#000a16")
+      if (localStorage.getItem("opencode-theme-bg-light") === null) localStorage.setItem("opencode-theme-bg-light", "#e8e8ef")
+    </script>
     <script id="oc-theme-preload-script" src="./oc-theme-preload.js"></script>
   </head>
   <body class="antialiased overscroll-none text-12-regular overflow-hidden">

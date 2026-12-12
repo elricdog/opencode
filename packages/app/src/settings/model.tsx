@@ -375,25 +375,30 @@ export const settingsPersistence = Persistence.migrate(
   ),
 )
 
+// SMIOpenCode factory defaults: the configured reference machine's choices, so a fresh install
+// opens the way the fork ships. Upstream's defaults differ; this fork replaces them wholesale.
 export const defaultSettings: Settings = {
   general: {
     timelineDetail: { ...timelinePresets[2].value },
     showCustomAgents: true,
-    showTurnDiffs: false,
+    showTurnDiffs: true,
     backgroundActivity: "left",
-    timelineWidth: "comfortable",
+    timelineWidth: "wide",
     foldUserMessages: false,
     wrapCodeBlocks: false,
+    transcriptMedia: true,
+    tabGroups: true,
+    sharedSidePanel: true,
     sidebarOrganize: "list",
     mobileTitlebarPosition: "top",
-    followUpBehavior: "steer",
+    followUpBehavior: "queue",
     questionSubmitKey: "enter",
   },
-  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },
+  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "inbox", reduceMotion: "system" },
   keybinds: {},
-  permissions: { autoApprove: false, autoApproveProjects: {} },
+  permissions: { autoApprove: true, autoApproveProjects: {} },
   workspaces: { defaultDestination: "last-used", lastUsed: {} },
-  notifications: { agent: false, permissions: true, questions: true, errors: false },
+  notifications: { agent: true, permissions: true, questions: true, errors: true },
   sounds: {
     agentEnabled: true,
     agent: "staplebops-01",

@@ -1,8 +1,14 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { getStore } from "../storage/store"
-import { GLOBAL_CONFIG_SEEDED_KEY } from "../storage/keys"
+import { getStore, type SettingsStore } from "../storage/store"
+import {
+  BACKGROUND_COLOR_KEY,
+  BACKGROUND_NOTICE_SHOWN_KEY,
+  FIRST_LAUNCH_ONBOARDING_COMPLETE_KEY,
+  GLOBAL_CONFIG_SEEDED_KEY,
+  PINCH_ZOOM_ENABLED_KEY,
+} from "../storage/keys"
 
 // SMIOpenCode defaults: the SMI OpenAI-compatible providers and the default model, without credentials.
 // Recipients add their own API keys in Settings > Providers; machine-specific plugins and MCP servers
@@ -70,5 +76,29 @@ export function seedGlobalConfig() {
     store.set(GLOBAL_CONFIG_SEEDED_KEY, true)
   } catch {
     // Seeding must never block startup; the flag stays unset so the next launch retries.
+  }
+}
+
+// The fork's factory settings: the configured reference machine's appearance and first-run state, so
+// a fresh install opens the way SMIOpenCode ships. The theme itself is seeded in the renderer HTML
+// (localStorage), which this store cannot reach.
+const FACTORY_SETTINGS = {
+  [BACKGROUND_COLOR_KEY]: "rgb(0, 10, 22)",
+  [PINCH_ZOOM_ENABLED_KEY]: true,
+  [BACKGROUND_NOTICE_SHOWN_KEY]: true,
+  [FIRST_LAUNCH_ONBOARDING_COMPLETE_KEY]: true,
+}
+
+export function applyFactorySettings(store: SettingsStore) {
+  for (const [key, value] of Object.entries(FACTORY_SETTINGS)) {
+    if (store.get(key) === undefined) store.set(key, value)
+  }
+}
+
+export function seedFactorySettings() {
+  try {
+    applyFactorySettings(getStore())
+  } catch {
+    // Seeding must never block startup; the missing keys stay absent so the next launch retries.
   }
 }

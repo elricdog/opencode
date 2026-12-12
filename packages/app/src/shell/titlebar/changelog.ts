@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.1",
+    date: "2026-12-13",
+    notes: [
+      "Factory defaults: a fresh install opens in Night Owl dark with the reference machine's settings, curated model list and no first-run wizard",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-12",
     notes: [

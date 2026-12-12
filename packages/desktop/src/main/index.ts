@@ -1,7 +1,7 @@
 // Imported first so its evaluation stamps the moment Electron handed control to this module.
 import { marks } from "./lifecycle/marks"
 import { app } from "electron"
-import { seedGlobalConfig } from "./config/seed"
+import { seedFactorySettings, seedGlobalConfig } from "./config/seed"
 import { acquireApplicationLock, configureApplication } from "./lifecycle/configure"
 import { captureLaunchLinks } from "./lifecycle/launch-links"
 import { startSidecarProbe } from "./service/sidecar-probe"
@@ -19,6 +19,7 @@ configureApplication()
 if (acquireApplicationLock()) {
   captureLaunchLinks()
   seedGlobalConfig()
+  seedFactorySettings()
   registerRendererScheme()
   // Window first, then the bundle: starting the import before ready delays ready itself, because the
   // module graph evaluates on the same thread Chromium needs to finish initialising.

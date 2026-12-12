@@ -142,9 +142,25 @@ export const { use: useGlobal, provider: GlobalProvider } = createSimpleContext(
   },
 })
 
+// SMIOpenCode factory defaults: the opencode free models the reference machine hides, so the picker
+// opens curated like the fork ships.
+const HIDDEN_MODELS = [
+  "muse-ember-1.1-free",
+  "subq-savant-1.4-free",
+  "flint-v1.1-free",
+  "tidepool-alpha-free",
+  "hy4-flash-free",
+  "iceman-free",
+  "deepseek-v4.1-flash-free",
+  "nemotron-3.5-super-vl-free",
+  "mimo-v2.6-flash-free",
+  "nemotron-3.5-lightning-free",
+  "big-pickle",
+].map((modelID) => ({ providerID: "opencode", modelID, visibility: "hide" as const }))
+
 function createGlobalModels() {
   const [store, setStore, _, ready] = persisted(Persist.global("model"), ModelState, {
-    user: [],
+    user: HIDDEN_MODELS,
     recent: [],
     favorite: [],
     variant: {},

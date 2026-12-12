@@ -56,10 +56,11 @@ export const SettingsModels: Component<{
   const models = useModels()
   const serverSdk = useServerSDK()
 
+  // SMIOpenCode factory default: the opencode group starts collapsed, as on the reference machine.
   const [store, setStore] = persisted(
     Persist.serverGlobal(serverSdk.scope, "settings-v2.models.providers"),
     ModelProvidersSchema,
-    { collapsed: {} },
+    { collapsed: { opencode: true } },
   )
 
   const sections = new Map<string, HTMLElement>()
