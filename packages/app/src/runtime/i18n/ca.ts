@@ -686,6 +686,7 @@ export const dict = {
   "settings.about.typeset": "Tipografia en Inter i OpenMono",
   "settings.about.tagline": "La IA no pot crear un gran programari sense tu",
   "settings.about.copyright": "© Anomaly Innovations, Inc.",
+  "settings.about.forkCredit": "SMIOpenCode es un fork de OpenCode creat per SMI2000",
   "project.settings.title": "Modifica el projecte",
   "settings.timeline.title": "Cronologia",
   "settings.timeline.detail": "Detall de la cronologia",

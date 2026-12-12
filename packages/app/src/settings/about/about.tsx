@@ -8,6 +8,7 @@ import { ExternalLink } from "@/runtime/platform/external-link"
 import { showToast } from "@/shell/notifications/toast"
 import legal from "./legal.svg"
 import anomalyBrush from "./anomaly-brush.svg"
+import smi2000Logo from "./smi2000-logo.png"
 import { AnimatedWordmark } from "./animated-wordmark"
 import { FALLBACK_OTHER_CONTRIBUTORS, loadOtherContributorCount } from "./contributors"
 import {
@@ -185,6 +186,11 @@ export function SettingsAbout(props: { active: boolean }) {
       <div class="settings-about-copyright">
         <p>{language.t("settings.about.copyright")}</p>
         <img class="settings-about-anomaly-brush" src={anomalyBrush} alt="" />
+      </div>
+
+      <div class="settings-about-fork">
+        <img class="settings-about-fork-logo" src={smi2000Logo} alt="SMI2000" />
+        <p>{language.t("settings.about.forkCredit")}</p>
       </div>
     </div>
   )
