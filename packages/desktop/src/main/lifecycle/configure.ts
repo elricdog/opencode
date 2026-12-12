@@ -59,6 +59,17 @@ export function configureApplication() {
     app.setPath("sessionData", path.join(customUserData, "session"))
   }
 
+  // The prod channel is a separate product: root the CLI's config, state and data under the app's
+  // userData. An uninstall that removes userData then leaves no trace, and no other install's
+  // shared directories ever mix in.
+  if (CHANNEL === "prod" && app.isPackaged && !customUserData && !testRoot) {
+    const userData = app.getPath("userData")
+
+    process.env.OPENCODE_CONFIG_DIR = path.join(userData, "config")
+    process.env.XDG_DATA_HOME = userData
+    process.env.XDG_STATE_HOME = userData
+  }
+
   // Reads the settings store, so it runs once userData is set.
   applySmoothScrolling()
 

@@ -43,7 +43,10 @@ const SMI_DEFAULTS = {
 }
 
 export function globalConfigDirectory() {
-  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "opencode")
+  return (
+    process.env.OPENCODE_CONFIG_DIR ??
+    path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "opencode")
+  )
 }
 
 // Returns true when the seed was written. An existing opencode.json or opencode.jsonc always wins.

@@ -13,10 +13,18 @@ import { verifyPreviewBinding } from "./script/preview-binding"
 // Use electron-builder's matcher so the tests also cover its glob and directory traversal semantics.
 const { FileMatcher } = createRequire(import.meta.resolve("electron-builder"))("app-builder-lib/out/fileMatcher")
 
+const genericFeed = (feed: string) => ({
+  provider: "generic",
+  url: `https://opencode.ai/update/api/${feed}/desktop/opencode/`,
+  channel: "latest",
+  useMultipleRangeRequest: false,
+})
+
 const channels = [
-  { channel: "dev", appId: "ai.opencode.desktop.dev", feed: "dev" },
-  { channel: "beta", appId: "ai.opencode.desktop.beta", feed: "beta" },
-  { channel: "prod", appId: "ai.opencode.desktop", feed: "latest" },
+  { channel: "dev", appId: "ai.opencode.desktop.dev", publish: genericFeed("dev") },
+  { channel: "beta", appId: "ai.opencode.desktop.beta", publish: genericFeed("beta") },
+  // The fork's prod channel is a separate product: its own app id and GitHub Releases feed.
+  { channel: "prod", appId: "com.smi2000.smio-pencode", publish: { provider: "github", owner: "elricdog", repo: "opencode" } },
 ] as const
 
 function load(channel: string, target?: string): Configuration {
@@ -48,16 +56,11 @@ function trimFilter(dir: string, config: Configuration) {
   ]).createFilter()
 }
 
-test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) => {
+test.each(channels)("channel identity for $channel", ({ channel, appId, publish }) => {
   const config = load(channel)
   expect(config.appId).toBe(appId)
-  // Every published channel updates from its own feed on the update service, one byte range per request.
-  expect(config.publish).toEqual({
-    provider: "generic",
-    url: `https://opencode.ai/update/api/${feed}/desktop/opencode/`,
-    channel: "latest",
-    useMultipleRangeRequest: false,
-  })
+  // Every published channel updates from its own feed, one byte range per request on the generic one.
+  expect(config.publish).toEqual(publish)
   expect(config.extraMetadata?.desktopName).toBe(`${appId}.desktop`)
   // The executable must never end in `.desktop`: libappimage resolves the
   // AppImage's desktop entry by globbing `*.desktop`, and an ELF matching

@@ -310,6 +310,8 @@ export function getConfig() {
         // The DMG volume icon would otherwise use the same actool-generated ICNS.
         dmg: { icon: "resources/icons/icon.icns" },
         publish: { provider: "github", owner: "elricdog", repo: "opencode" },
+        // A uninstall leaves no trace: userData (settings, provider keys, data) goes with it.
+        nsis: { ...base.nsis, deleteAppDataOnUninstall: true },
         deb: { fpm: [metainfoFpm(appId), legacyDesktopEntryFpm] },
         rpm: { packageName: "opencode", fpm: [rpmNoBuildIdLinksFpm, metainfoFpm(appId), legacyDesktopEntryFpm] },
       }

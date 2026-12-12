@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { seedConfigDirectory } from "./seed"
+import { globalConfigDirectory, seedConfigDirectory } from "./seed"
 
 const dir = () => mkdtempSync(path.join(tmpdir(), "smiopencode-seed-"))
 
@@ -32,6 +32,19 @@ describe("seedConfigDirectory", () => {
     expect(seedConfigDirectory(directory)).toBe(false)
     expect(existsSync(path.join(directory, "opencode.jsonc"))).toBe(false)
     expect(readFileSync(path.join(directory, "opencode.json"), "utf8")).toBe('{"model":"mine"}')
+  })
+
+  test("honors OPENCODE_CONFIG_DIR so the prod seed lands in the app's userData", () => {
+    const isolated = dir()
+    const previous = process.env.OPENCODE_CONFIG_DIR
+    process.env.OPENCODE_CONFIG_DIR = isolated
+
+    try {
+      expect(globalConfigDirectory()).toBe(isolated)
+    } finally {
+      if (previous === undefined) delete process.env.OPENCODE_CONFIG_DIR
+      else process.env.OPENCODE_CONFIG_DIR = previous
+    }
   })
 
   test("leaves an existing opencode.jsonc alone", () => {

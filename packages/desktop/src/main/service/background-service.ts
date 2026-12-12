@@ -142,10 +142,8 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
   const client = yield* Effect.promise(() => import("@opencode/client/service"))
 
   const file = serviceFile(reuse)
-  const saved = yield* ServiceOptions.env(file ?? client.fallback())
-  // The prod channel is a separate product: root the CLI's data (sessions, blobs, snapshots) under the
-  // app's userData so its database never mixes with other opencode installs on this machine.
-  const env = CHANNEL === "prod" ? { ...saved, XDG_DATA_HOME: app.getPath("userData") } : saved
+  // The prod channel roots config, state and data under userData in configure(); the spawn inherits it.
+  const env = yield* ServiceOptions.env(file ?? client.fallback())
 
   return { cli, client, file, isolated, version, env }
 })
