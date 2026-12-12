@@ -152,7 +152,8 @@
         display: flex;
         flex-direction: column;
         flex: 1;
-        overflow: hidden;
+        /* Bodies taller than the dialog scroll with the shared thumb instead of clipping silently. */
+        overflow-y: auto;
 
         &:focus-visible {
           outline: none;
