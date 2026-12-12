@@ -14,6 +14,7 @@ import { emitIpcEvent } from "../ipc-events"
 import { isQuitting, type State } from "../lifecycle/machine"
 import { windowArguments } from "./bootstrap"
 import { focusWindow } from "./focus"
+import { captureToClipboard, setAlwaysOnTop, storedAlwaysOnTop } from "./always-on-top"
 import {
   getBackgroundColor,
   getPinchZoomEnabled,
@@ -62,10 +63,13 @@ const rendererOpened = new Set<(win: BrowserWindow, id: string) => void>()
 let settingsWin: BrowserWindow | undefined
 
 export {
+  captureToClipboard,
   getBackgroundColor,
   getPinchZoomEnabled,
   registerRendererProtocol,
   setProtocolReporter,
+  setAlwaysOnTop,
+  storedAlwaysOnTop,
   setBackgroundColor,
   setDockIcon,
   setPinchZoomEnabled,

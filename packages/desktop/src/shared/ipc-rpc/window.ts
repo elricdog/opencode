@@ -70,6 +70,12 @@ export const WindowShowToast = Rpc.make("WindowShowToast", {
 
 export const WindowDismissToast = Rpc.make("WindowDismissToast", { payload: { tag: Schema.String } })
 
+export const WindowGetAlwaysOnTop = Rpc.make("WindowGetAlwaysOnTop", { success: Schema.Boolean })
+
+export const WindowSetAlwaysOnTop = Rpc.make("WindowSetAlwaysOnTop", { payload: { pinned: Schema.Boolean } })
+
+export const WindowCaptureToClipboard = Rpc.make("WindowCaptureToClipboard", { success: Schema.Boolean })
+
 export const WindowRpcs = RpcGroup.make(
   WindowRequestAttention,
   WindowRequestMicrophone,
@@ -92,4 +98,7 @@ export const WindowRpcs = RpcGroup.make(
   WindowSetTaskbarProgress,
   WindowShowToast,
   WindowDismissToast,
+  WindowGetAlwaysOnTop,
+  WindowSetAlwaysOnTop,
+  WindowCaptureToClipboard,
 )

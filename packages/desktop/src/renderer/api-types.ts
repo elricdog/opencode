@@ -76,6 +76,9 @@ export type ElectronAPI = {
   onPinchZoomEnabledChanged(cb: (enabled: boolean) => void): () => void
   getZoomLevel(): Promise<DesktopZoomLevel>
   setZoomLevel(level: DesktopZoomLevel): Promise<void>
+  getAlwaysOnTop(): Promise<boolean>
+  setAlwaysOnTop(pinned: boolean): Promise<void>
+  captureToClipboard(): Promise<boolean>
   onZoomChanged(cb: (zoom: { factor: number; level: DesktopZoomLevel }) => void): () => void
   setTitlebar(theme: TitlebarTheme): Promise<void>
   setTrafficLightsPosition(position: { x: number; y: number }): Promise<void>

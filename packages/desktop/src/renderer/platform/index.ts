@@ -1,5 +1,6 @@
 import type { Platform } from "@opencode/app/desktop"
 import type { ElectronAPI } from "../api-types"
+import { alwaysOnTop, captureToClipboard, setAlwaysOnTop } from "../window/always-on-top"
 import { setPinchZoomEnabled, setZoomLevel, webviewZoom, zoomLevel } from "../window/zoom"
 import { windowFullscreen } from "../window/fullscreen"
 import { DragCancelEvent } from "../../shared/ipc-transport"
@@ -43,6 +44,9 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     webviewZoom,
     zoomLevel,
     setZoomLevel,
+    alwaysOnTop,
+    setAlwaysOnTop,
+    captureToClipboard,
     windowFullscreen,
     requestMicrophone: () => api.requestMicrophone(),
     setVoiceCallActive: (active) => api.setVoiceCallActive(active),

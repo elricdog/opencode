@@ -9,6 +9,7 @@ import {
   WindowZoomChanged,
 } from "../../shared/ipc-rpc/events"
 import { emitIpcEvent } from "../ipc-events"
+import { storedAlwaysOnTop } from "./always-on-top"
 import type { DesktopPaths } from "../paths"
 import { BACKGROUND_COLOR_KEY, PINCH_ZOOM_ENABLED_KEY, ZOOM_LEVEL_KEY } from "../storage/keys"
 import { getStore } from "../storage/store"
@@ -29,6 +30,7 @@ export function windowAppearance(path: Path.Path, paths: DesktopPaths.Resolved) 
     title: "OpenCode",
     icon: iconPath(path, paths),
     backgroundColor: backgroundColor ?? storedBackgroundColor(),
+    alwaysOnTop: storedAlwaysOnTop(),
     ...platformFrame(tone(), storedZoomLevel()),
     webPreferences: {
       preload: paths.preloadPath,

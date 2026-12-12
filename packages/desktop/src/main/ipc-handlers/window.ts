@@ -5,7 +5,10 @@ import { IpcPortHandoff } from "../ipc-transport"
 import { ApplicationLifecycle } from "../lifecycle"
 import { Toasts } from "../notifications"
 import {
+  captureToClipboard,
   getPinchZoomEnabled,
+  setAlwaysOnTop,
+  storedAlwaysOnTop,
   setPinchZoomEnabled,
   setTaskbarBadge,
   setTaskbarProgress,
@@ -97,6 +100,10 @@ export const windowHandlers = WindowRpcs.toLayer(
       WindowShowToast: ({ tag, ...input }, context) =>
         Effect.sync(() => Toasts.show(sender(handoff, context), tag, input)),
       WindowDismissToast: ({ tag }) => Effect.sync(() => Toasts.dismiss(tag)),
+      WindowGetAlwaysOnTop: () => Effect.sync(storedAlwaysOnTop),
+      WindowSetAlwaysOnTop: ({ pinned }) => Effect.sync(() => setAlwaysOnTop(pinned)),
+      WindowCaptureToClipboard: (_args, context) =>
+        Effect.promise(() => captureToClipboard(BrowserWindow.fromWebContents(sender(handoff, context)))),
     })
   }),
 )

@@ -6,6 +6,8 @@ export const PINCH_ZOOM_ENABLED_KEY = "pinchZoomEnabled"
 
 export const ZOOM_LEVEL_KEY = "zoomLevel"
 
+export const ALWAYS_ON_TOP_KEY = "alwaysOnTop"
+
 export const SPELLCHECK_ENABLED_KEY = "spellcheckEnabled"
 
 export const SPELLCHECK_LANGUAGES_KEY = "spellcheckLanguages"
