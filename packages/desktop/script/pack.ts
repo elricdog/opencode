@@ -66,11 +66,13 @@ if (!app && os === "win") {
 // electron-updater reads its feed from that file, so write the one those targets would: every publish option, as JSON
 // scalars are valid YAML.
 async function writeUpdateConfig(resources: string) {
-  const name: string = (await Bun.file("package.json").json()).name
+  // Derive the cache dir from the product name: the package name "@opencode/desktop" is shared with upstream
+  // OpenCode, so keying the cache off it would collide with the official app's updater cache.
+  const { publish, productName } = getConfig()
 
   const config = {
-    ...getConfig().publish,
-    updaterCacheDirName: `${name.replace(/[/\\:*?"<>|]/g, "").toLowerCase()}-updater`,
+    ...publish,
+    updaterCacheDirName: `${productName.replace(/[/\\:*?"<>|\s]/g, "").toLowerCase()}-updater`,
   }
 
   await Bun.write(
