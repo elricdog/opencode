@@ -1,0 +1,49 @@
+// The floating changelog in the titlebar. Add an entry for every released version, newest first.
+export type ChangelogEntry = {
+  readonly version: string
+  readonly date: string
+  readonly notes: readonly string[]
+}
+
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.5.0",
+    date: "2026-12-12",
+    notes: [
+      "Titlebar pin button keeps the window on top",
+      "Titlebar camera button copies a screenshot to the clipboard",
+      "Titlebar button opens the floating changelog",
+    ],
+  },
+  {
+    version: "1.4.0",
+    date: "2026-12-12",
+    notes: [
+      "SMI2000 fork credit and logo at the bottom of the about page",
+      "Tall provider dialogs scroll instead of clipping",
+      "Eye button reveals provider API keys",
+      "Exclusive data directory: SMIOpenCode keeps its own sessions",
+      "Light factory appearance on first install",
+    ],
+  },
+  {
+    version: "1.3.0",
+    date: "2026-12-12",
+    notes: ["Startup fix: read the channel-specific service registration file (service-prod.json)"],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-12-12",
+    notes: ["Isolate the NSIS updater cache directory per product"],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-12-12",
+    notes: ["Release artifacts named smiopencode-*", "Isolate the updater cache directory per product"],
+  },
+  {
+    version: "1.0.0",
+    date: "2026-12-12",
+    notes: ["First SMIOpenCode release: fork identity and seeded SMI providers"],
+  },
+]

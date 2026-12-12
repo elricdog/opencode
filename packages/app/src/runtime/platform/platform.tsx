@@ -122,6 +122,15 @@ type PlatformBase = {
   /** Save an interface zoom level and apply it to every window (desktop only) */
   setZoomLevel?(level: DesktopZoomLevel): Promise<void>
 
+  /** Whether the window stays above other windows (desktop only) */
+  alwaysOnTop?: Accessor<boolean>
+
+  /** Keep the window above other windows (desktop only) */
+  setAlwaysOnTop?(pinned: boolean): Promise<void>
+
+  /** Copy a screenshot of the window to the clipboard (desktop only) */
+  captureToClipboard?(): Promise<boolean>
+
   /** Whether the native desktop window is fullscreen */
   windowFullscreen?: Accessor<boolean>
 

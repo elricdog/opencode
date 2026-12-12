@@ -51,6 +51,7 @@ import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { SidebarAction, useSidebarHomeLabel } from "./sidebar-action"
 import { useSettingsCommand, useSettingsDialog } from "@/settings/command"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/plugin/titlebar-items"
+import { TitlebarWindowControls } from "./titlebar-window-controls"
 import { createRouteTabSync } from "./route-sync"
 import { createAutoTabSections } from "./auto-tab-sections"
 import {
@@ -1145,6 +1146,9 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                         </Show>
                         <Show when={!props.verticalTabs}>
                           <div class="relative z-20 flex shrink-0 items-center justify-end gap-0 overflow-visible">
+                            <Show when={platform.platform === "desktop"}>
+                              <TitlebarWindowControls />
+                            </Show>
                             <TitlebarItems items={titlebarItems} />
                           </div>
                         </Show>

@@ -972,6 +972,12 @@ export const dict = {
   "common.copied": "Copied",
 
   "titlebar.tabs": "Tabs",
+  "titlebar.window.pin": "Keep window on top",
+  "titlebar.window.unpin": "Stop keeping window on top",
+  "titlebar.window.capture": "Copy a screenshot to the clipboard",
+  "titlebar.window.capture.copied": "Screenshot copied to the clipboard",
+  "titlebar.window.changelog": "What's new",
+  "titlebar.window.changelog.title": "Changelog",
 
   "common.closeTab": "Close tab",
   "common.closeOtherTabs": "Close other tabs",
