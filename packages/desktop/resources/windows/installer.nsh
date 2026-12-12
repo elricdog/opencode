@@ -53,12 +53,61 @@
   ${EndIf}
 !macroend
 
+; The stock deleteAppDataOnUninstall removes $APPDATA\<product name>, not this app's userData
+; (named after the app id). Terminate whatever lives under userData first — the background service
+; outlives a force-killed app — then remove it, so a reinstall starts like a first install.
+!macro killProcessesUnder DIR
+  System::Call "kernel32::CreateToolhelp32Snapshot(i 2, i 0) p .R0"
+  ${If} $R0 <> -1
+    System::Alloc 556
+    Pop $R1
+    System::Call "*$R1(i 556)"
+    System::Call "kernel32::Process32FirstW(p R0, p R1) i .R2"
+    ${DoWhile} $R2 != 0
+      System::Call "*$R1(i, i, i .R3)"
+      System::Call "kernel32::OpenProcess(i 0x1000, i 0, i R3) p .R4"
+      ${If} $R4 <> 0
+        System::Call "kernel32::QueryFullProcessImageNameW(p R4, i 0, w .R5, *i ${NSIS_MAX_STRLEN}) i .R6"
+        System::Call "kernel32::CloseHandle(p R4)"
+        StrLen $R6 "${DIR}\"
+        StrCpy $R7 $R5 $R6
+        ${If} $R7 == "${DIR}\"
+          System::Call "kernel32::OpenProcess(i 1, i 0, i R3) p .R4"
+          ${If} $R4 <> 0
+            System::Call "kernel32::TerminateProcess(p R4, i 1)"
+            System::Call "kernel32::CloseHandle(p R4)"
+          ${EndIf}
+        ${EndIf}
+      ${EndIf}
+      System::Call "kernel32::Process32NextW(p R1) i .R2"
+    ${Loop}
+    System::Call "kernel32::CloseHandle(p R0)"
+  ${EndIf}
+  System::Free $R1
+!macroend
+
 !macro customUnInstall
   ${IfNot} ${isUpdated}
     !insertmacro removeStagedUpdates $INSTDIR
   ${EndIf}
-  ; Personal data lives under userData (deleteAppDataOnUninstall removes it); the updater cache and a
-  ; pre-isolation service registration sit outside it and go too, so a reinstall starts like a first one.
+  ; Personal data lives under userData; the updater cache and a pre-isolation service registration
+  ; sit outside it and go too, so a reinstall starts like a first one.
+  ${IfNot} ${isUpdated}
+    ; Termination is asynchronous: retry the removal until the directory is gone.
+    StrCpy $R8 0
+    ${Do}
+      !insertmacro killProcessesUnder "$APPDATA\${APP_ID}"
+      RMDir /r "$APPDATA\${APP_ID}"
+      ${IfNot} ${FileExists} "$APPDATA\${APP_ID}"
+        ${ExitDo}
+      ${EndIf}
+      IntOp $R8 $R8 + 1
+      ${If} $R8 >= 8
+        ${ExitDo}
+      ${EndIf}
+      Sleep 500
+    ${Loop}
+  ${EndIf}
   RMDir /r "$LOCALAPPDATA\smiopencode-updater"
   Delete "$PROFILE\.local\state\opencode\service-prod.json"
 !macroend
