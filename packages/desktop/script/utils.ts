@@ -70,7 +70,11 @@ function nativeTarget() {
 }
 
 export function getCurrentCli(target = process.env.OPENCODE_TARGET ?? nativeTarget()) {
-  const binaryConfig = CLI_BINARIES.find((item) => item.target === target)
+  // The CLI build names its targets with a -baseline suffix (windows-x64-baseline) and shares the
+  // OPENCODE_TARGET variable; each desktop entry already pairs its platform with the baseline
+  // package, so accept both spellings instead of failing on the leaked name.
+  const normalized = target.replace(/-baseline$/, "")
+  const binaryConfig = CLI_BINARIES.find((item) => item.target === normalized)
 
   if (!binaryConfig) throw new Error(`CLI configuration not available for target '${target}'`)
 
