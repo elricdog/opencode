@@ -54,6 +54,7 @@ jobs:
           OPENCODE_VERSION: ${{ steps.version.outputs.value }}
         run: bunx electron-builder --win --x64 --publish never --config electron-builder.config.ts
       - name: Upload release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
