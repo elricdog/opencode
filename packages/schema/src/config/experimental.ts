@@ -73,6 +73,10 @@ export class Info extends Schema.Class<Info>("ConfigExperimental.Info")({
       description:
         "Iroh relay server URLs (`http://` or `https://`) for machine connections. Omit to use n0's public relays, set to `false` or `[]` to disable relays (direct UDP only), or provide one or more custom relay URLs. Changes take effect on server restart.",
     }),
+  opentunnel_api: Schema.String.pipe(optional).annotate({
+    description:
+      "OpenTunnel API URL for remote access tunnels, for example `https://tunnel.example.net:9091`. Defaults to the hosted service at `https://opentunnel.xyz`; the `OPENTUNNEL_API` environment variable is also read. Route URLs use this API's port.",
+  }),
   policies: ConfigPolicy.Info.pipe(Schema.Array, optional).annotate({
     description: "Deprecated: use top-level policies. Ordered policies controlling access to configured resources",
   }),
