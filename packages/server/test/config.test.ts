@@ -99,6 +99,58 @@ it.live("updates the global shell without replacing unrelated JSONC", () =>
   }),
 )
 
+it.live("updates and removes a global custom provider without replacing unrelated JSONC", () =>
+  Effect.gen(function* () {
+    const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-providers-")))
+    const global = path.join(tmp.path, "global")
+    const config = path.join(global, "opencode.jsonc")
+    yield* Effect.promise(() => fs.mkdir(global, { recursive: true }))
+    yield* Effect.promise(() =>
+      fs.writeFile(
+        config,
+        `{
+  // keep this comment
+  "model": "provider/model",
+  "providers": {
+    "keep": { "name": "Keep" }
+  }
+}
+`,
+      ),
+    )
+    const server = yield* startServer(global)
+    const patch = (providers: Record<string, unknown>) =>
+      Effect.promise(() =>
+        fetch(new URL("/api/experimental/config", server.base), {
+          method: "PATCH",
+          headers: { ...server.headers, "content-type": "application/json" },
+          body: JSON.stringify({ providers }),
+        }),
+      )
+
+    expect(
+      (yield* patch({
+        mine: {
+          name: "Mine",
+          package: "@opencode/ai/providers/openai-compatible",
+          settings: { baseURL: "https://example.com/v1", apiKey: "sk-1" },
+          models: { big: { modelID: "big", limit: { context: 100000 } } },
+        },
+      })).status,
+    ).toBe(204)
+    const text = yield* Effect.promise(() => fs.readFile(config, "utf8"))
+    expect(text).toContain("// keep this comment")
+    expect(text).toContain('"model": "provider/model"')
+    expect(text).toContain('"keep"')
+    expect(text).toContain("https://example.com/v1")
+
+    expect((yield* patch({ mine: null })).status).toBe(204)
+    const after = yield* Effect.promise(() => fs.readFile(config, "utf8"))
+    expect(after).not.toContain("example.com")
+    expect(after).toContain('"keep"')
+  }),
+)
+
 it.live("sets and clears the global mcp_apps flag without replacing unrelated JSONC", () =>
   Effect.gen(function* () {
     const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-mcp-apps-")))

@@ -19,7 +19,11 @@ export type ProjectID = string
 
 export type AgentID = string
 
+export type ModelID = string
+
 export type ProviderID = string
+
+export type ModelVariantID = string
 
 export type ProviderCompaction = { type: "summary" } | { type: "native" }
 
@@ -230,6 +234,8 @@ export type ModelType =
   | "speech"
   | (string & {})
 
+export type ModelFamily = string
+
 export type ModelReasoningField = "reasoning" | "reasoning_content" | "reasoning_text" | (string & {})
 
 export type ModelMaxTokensField = "max_completion_tokens" | "max_tokens"
@@ -239,8 +245,6 @@ export type ModelCacheFormat = "anthropic" | "alibaba"
 export type ModelMediaInput = "assets" | "state" | "root"
 
 export type ToolFreeformFormat = "text" | "regex" | "lark"
-
-export type ModelSpeed = { base: string; id: string; faster: boolean }
 
 export type ModelPromotion = { factor: number; until: string }
 
@@ -530,7 +534,9 @@ export type LocationPublicInfo = {
   project: { id: ProjectID; directory: AbsolutePath; canonical: AbsolutePath }
 }
 
-export type ModelRef = { id: string; providerID: ProviderID; variant?: string }
+export type ModelSpeed = { base: ModelID; id: string; faster: boolean }
+
+export type ModelRef = { id: ModelID; providerID: ProviderID; variant?: ModelVariantID }
 
 export type ProviderCache = { ttl?: ProviderCacheTTL; warming?: ProviderCacheWarming }
 
@@ -591,7 +597,7 @@ export type SessionMessageCompactionRunning = {
   summary: string
 }
 
-export type UsageLimitsBudgetModel = { providerID: ProviderID; modelID: string; name: string; spent?: MoneyUSD }
+export type UsageLimitsBudgetModel = { providerID: ProviderID; modelID: ModelID; name: string; spent?: MoneyUSD }
 
 export type SessionGenerateResponse = { data: { text: string; tokens: TokenUsageInfo; cost: MoneyUSD } }
 
@@ -1415,7 +1421,7 @@ export type ConfigModelSettings = {
 } & { [x: string]: JsonValue | null }
 
 export type ModelVariant = {
-  id: string
+  id: ModelVariantID
   settings?: ModelVariantSettings
   headers?: { [x: string]: string }
   body?: { [x: string]: any }
@@ -2790,12 +2796,12 @@ export type ProviderInfo = {
 }
 
 export type ModelInfo = {
-  id: string
-  modelID: string
+  id: ModelID
+  modelID: ModelID
   providerID: ProviderID
   canonical?: ProviderID
   type?: ModelType
-  family?: string
+  family?: ModelFamily
   name: string
   compatibility?: ModelCompatibility
   package?: string
@@ -3018,9 +3024,9 @@ export type ConfigEntry =
             identity?: string
             models?: {
               [x: string]: {
-                modelID?: string
+                modelID?: ModelID
                 type?: ModelType
-                family?: string
+                family?: ModelFamily
                 name?: string
                 releaseDate?: string
                 compatibility?: ModelCompatibility
@@ -3030,7 +3036,7 @@ export type ConfigEntry =
                 body?: { [x: string]: JsonValue }
                 capabilities?: ConfigModelCapabilities
                 variants?: Array<{
-                  id: string
+                  id: ModelVariantID
                   settings?: ConfigModelVariantSettings
                   headers?: { [x: string]: string }
                   body?: { [x: string]: JsonValue }
@@ -5802,6 +5808,129 @@ export type ConfigShellsOutput = Array<ConfigShellOption>
 export type ExperimentalConfigUpdateInput = {
   readonly shell?: string | null | undefined
   readonly agents?: { readonly [x: string]: { readonly model?: string | null } } | undefined
+  readonly providers?:
+    | {
+        readonly [x: string]: {
+          readonly canonical?: string
+          readonly name?: string
+          readonly env?: ReadonlyArray<string>
+          readonly package?: string
+          readonly compatibility?: {
+            readonly reasoningField?: "reasoning" | "reasoning_content" | "reasoning_text" | (string & {})
+            readonly requireReasoning?: boolean
+            readonly maxTokensField?: "max_completion_tokens" | "max_tokens"
+            readonly requireFinishReason?: boolean
+            readonly requireAssistantAfterTool?: boolean
+            readonly supportsPromptCacheKey?: boolean
+            readonly streamUsage?: boolean
+            readonly cacheFormat?: "anthropic" | "alibaba"
+            readonly requireSignature?: boolean
+            readonly mediaInput?: "assets" | "state" | "root"
+          }
+          readonly settings?: {
+            readonly timeout?: number | false
+            readonly headerTimeout?: number | false
+            readonly chunkTimeout?: number | false
+            readonly compaction?: { readonly type: "summary" } | { readonly type: "native" }
+            readonly cache?: {
+              readonly ttl?: `${number}${"ms" | "s" | "m" | "h" | "d"}`
+              readonly warming?: boolean | { readonly interval?: "auto" | (string & {}); readonly duration?: string }
+            }
+            readonly transport?: "http" | "websocket"
+            readonly encoding?: "zstd" | "gzip" | "none"
+            readonly tls?: { readonly cert: string; readonly key: string; readonly passphrase?: string }
+          } & { readonly [x: string]: JsonValue | null }
+          readonly headers?: { readonly [x: string]: string }
+          readonly body?: { readonly [x: string]: JsonValue }
+          readonly identity?: string
+          readonly models?: {
+            readonly [x: string]: {
+              readonly modelID?: string
+              readonly type?:
+                | "chat"
+                | "decision"
+                | "image"
+                | "video"
+                | "realtime"
+                | "embedding"
+                | "transcription"
+                | "speech"
+                | (string & {})
+              readonly family?: string
+              readonly name?: string
+              readonly releaseDate?: string
+              readonly compatibility?: {
+                readonly reasoningField?: "reasoning" | "reasoning_content" | "reasoning_text" | (string & {})
+                readonly requireReasoning?: boolean
+                readonly maxTokensField?: "max_completion_tokens" | "max_tokens"
+                readonly requireFinishReason?: boolean
+                readonly requireAssistantAfterTool?: boolean
+                readonly supportsPromptCacheKey?: boolean
+                readonly streamUsage?: boolean
+                readonly cacheFormat?: "anthropic" | "alibaba"
+                readonly requireSignature?: boolean
+                readonly supportsThinkingBlockBinding?: boolean
+                readonly supportsEffortUpdates?: boolean
+                readonly supportsSystemUpdates?: boolean
+                readonly mediaInput?: "assets" | "state" | "root"
+              }
+              readonly package?: string
+              readonly settings?: {
+                readonly compaction?: { readonly type: "summary" } | { readonly type: "native" }
+                readonly cache?: {
+                  readonly ttl?: `${number}${"ms" | "s" | "m" | "h" | "d"}`
+                  readonly warming?:
+                    | boolean
+                    | { readonly interval?: "auto" | (string & {}); readonly duration?: string }
+                }
+                readonly encoding?: "zstd" | "gzip" | "none"
+              } & { readonly [x: string]: JsonValue | null }
+              readonly headers?: { readonly [x: string]: string }
+              readonly body?: { readonly [x: string]: JsonValue }
+              readonly capabilities?: {
+                readonly tools?: boolean
+                readonly freeform?: ReadonlyArray<"text" | "regex" | "lark">
+                readonly input?: ReadonlyArray<string>
+                readonly output?: ReadonlyArray<string>
+                readonly temperature?: boolean
+                readonly reasoning?:
+                  | { readonly supported: false }
+                  | {
+                      readonly supported: true
+                      readonly toggle?: boolean
+                      readonly effort?: ReadonlyArray<string>
+                      readonly budget?: { readonly min?: number; readonly max?: number }
+                    }
+              }
+              readonly variants?: ReadonlyArray<{
+                readonly id: string
+                readonly settings?: {
+                  readonly compaction?: { readonly type: "summary" } | { readonly type: "native" }
+                  readonly encoding?: "zstd" | "gzip" | "none"
+                } & { readonly [x: string]: JsonValue | null }
+                readonly headers?: { readonly [x: string]: string }
+                readonly body?: { readonly [x: string]: JsonValue }
+              }>
+              readonly cost?:
+                | {
+                    readonly tier?: { readonly type: "context"; readonly size: number }
+                    readonly input: number
+                    readonly output: number
+                    readonly cache?: { readonly read?: number; readonly write?: number }
+                  }
+                | ReadonlyArray<{
+                    readonly tier?: { readonly type: "context"; readonly size: number }
+                    readonly input: number
+                    readonly output: number
+                    readonly cache?: { readonly read?: number; readonly write?: number }
+                  }>
+              readonly disabled?: boolean
+              readonly limit?: { readonly context?: number; readonly input?: number; readonly output?: number }
+            }
+          }
+        } | null
+      }
+    | undefined
   readonly experimental?: { readonly mcp_apps?: boolean | null; readonly env_secrets?: boolean | null } | undefined
 }
 

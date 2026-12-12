@@ -217,4 +217,33 @@ describe("Config.Patch", () => {
 
     expect(() => decode({ agents: { title: { model: "not-a-model-ref" } } })).toThrow()
   })
+
+  test("accepts provider upserts and removals, and omits undefined keys", () => {
+    const decode = Schema.decodeUnknownSync(Config.Patch)
+    const encode = Schema.encodeSync(Config.Patch)
+
+    const upserted = decode({
+      providers: {
+        mine: {
+          name: "Mine",
+          package: "@opencode/ai/providers/openai-compatible",
+          settings: { baseURL: "https://example.com/v1", apiKey: "sk-test" },
+          models: {
+            big: {
+              name: "Big",
+              modelID: "big",
+              capabilities: { input: ["text", "image"], temperature: true },
+              limit: { context: 100000 },
+            },
+          },
+        },
+      },
+    })
+    expect(upserted.providers?.mine?.settings?.baseURL).toBe("https://example.com/v1")
+    expect(encode(upserted)).not.toHaveProperty("shell")
+
+    const removed = decode({ providers: { gone: null } })
+    expect(removed.providers?.gone).toBeNull()
+    expect(encode(removed)).toEqual({ providers: { gone: null } })
+  })
 })
