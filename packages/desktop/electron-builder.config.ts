@@ -48,6 +48,12 @@ const APP_IDS = {
   prod: "com.smi2000.smio-pencode",
 } as const
 
+const PRODUCT_NAMES = {
+  dev: "OpenCode Dev",
+  beta: "OpenCode Beta",
+  prod: "SMIOpenCode",
+} as const
+
 // The update service answers a multi-range request that carries electron-updater's `Cache-Control: no-cache` with the
 // whole file instead of `multipart/byteranges`, so every differential download failed and fell back to the full
 // installer. One range per request keeps it differential.
@@ -73,7 +79,7 @@ function linuxExecutableName(appId: string): string {
   return appId.replace(/\.desktop$/, "")
 }
 
-const getBase = (appId: string): Configuration => {
+const getBase = (appId: string, productName: string): Configuration => {
   const target = getCurrentCli()
   const binding = previewBinding(target.os, target.cpu)
   const desktopName = `${appId}.desktop`
@@ -90,9 +96,11 @@ const getBase = (appId: string): Configuration => {
     // https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html
     // https://www.electron.build/docs/linux/
     // Release builds take their version from OPENCODE_VERSION instead of rewriting package.json.
+    // Override the packaged package.json name so electron-builder derives a unique updaterCacheDirName
+    // (it keys off the package name, which upstream OpenCode shares, causing cache collisions).
     extraMetadata: process.env.OPENCODE_VERSION
-      ? { desktopName, version: process.env.OPENCODE_VERSION }
-      : { desktopName },
+      ? { name: productName, desktopName, version: process.env.OPENCODE_VERSION }
+      : { name: productName, desktopName },
     files: [
       "out/**/*",
       "resources/**/*",
@@ -258,7 +266,7 @@ const getBase = (appId: string): Configuration => {
 export function getConfig() {
   const channel = resolveChannel()
   const appId = APP_IDS[channel]
-  const base = getBase(appId)
+  const base = getBase(appId, PRODUCT_NAMES[channel])
 
   switch (channel) {
     case "dev": {
