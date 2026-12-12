@@ -17,6 +17,7 @@ import { CONSOLE_INTEGRATION } from "@/providers/connect/dialog-machine"
 import { DialogConnectProvider, useProviderConnectController } from "@/providers/connect/dialog"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import { SettingsList } from "@/settings/list"
+import { SettingsCustomProviders } from "./custom"
 import { activeProviderAccount, identityAccount, providerAccounts, type ProviderAccount } from "./accounts"
 import { AccountNameInput } from "./account-name"
 import { SettingsGoUsage } from "./go-usage"
@@ -576,6 +577,8 @@ export const SettingsProviders: Component<{
             </Show>
           </SettingsList>
         </div>
+
+        <SettingsCustomProviders directory={props.directory} />
 
         <div class="settings-section">
           <h3 class="settings-section-title">{language.t("settings.providers.section.popular")}</h3>
