@@ -60,12 +60,28 @@ const imageModel = (modelID: string, name: string): MediaModel => ({
 
 // Development MCP servers shipped with the installer: listed in Settings > Extensions, disabled until
 // the developer enables them, each with a one-line description of what it is for.
-const bundledMcp = (description: string, command: readonly string[]) => ({
-  type: "local",
-  command: [...command],
-  disabled: true,
-  description,
-})
+type BundledMcpEntry = {
+  type: "local"
+  command: string[]
+  disabled: boolean
+  description: string
+  environment?: Record<string, string>
+  protocol?: "auto" | "legacy" | "2026-07-28"
+}
+
+const bundledMcp = (
+  description: string,
+  command: readonly string[],
+  extra?: { readonly environment?: Record<string, string>; readonly protocol?: "auto" | "legacy" | "2026-07-28" },
+): BundledMcpEntry => {
+  const entry: BundledMcpEntry = { type: "local", command: [...command], disabled: true, description }
+
+  if (extra?.environment) entry.environment = extra.environment
+
+  if (extra?.protocol) entry.protocol = extra.protocol
+
+  return entry
+}
 
 const BUNDLED_MCP = {
   playwright: bundledMcp("Drive a real browser: navigate, click, type and screenshot to test web apps end to end", [
@@ -78,11 +94,13 @@ const BUNDLED_MCP = {
     "-y",
     "chrome-devtools-mcp@latest",
   ]),
-  memory: bundledMcp("Keep a persistent knowledge graph of facts across sessions", [
-    "npx",
-    "-y",
-    "@modelcontextprotocol/server-memory@latest",
-  ]),
+  // The graph lives in the home directory: the server's default sits inside the npx cache, which
+  // package updates and cache clears delete.
+  memory: bundledMcp(
+    "Keep a persistent knowledge graph of facts across sessions",
+    ["npx", "-y", "@modelcontextprotocol/server-memory@latest"],
+    { environment: { MEMORY_FILE_PATH: "~/opencode-memory.jsonl" } },
+  ),
   "sequential-thinking": bundledMcp("Break complex problems into structured step-by-step reasoning", [
     "npx",
     "-y",
@@ -110,10 +128,13 @@ const BUNDLED_MCP = {
     "-y",
     "@kazuph/mcp-fetch@latest",
   ]),
+  // `serve` runs the stdio server; the bare command only prints the CLI usage. The server rejects the
+  // legacy initialize handshake, so the revision it serves is pinned instead of auto-negotiated.
   "windows-mcp": bundledMcp("Automate Windows: navigate files, control applications and interact with the UI", [
     "uvx",
     "windows-mcp",
-  ]),
+    "serve",
+  ], { protocol: "2026-07-28" }),
 }
 
 const SMI_DEFAULTS = {

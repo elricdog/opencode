@@ -37,7 +37,8 @@ describe("seedConfigDirectory", () => {
     const text = readFileSync(path.join(directory, "opencode.jsonc"), "utf8")
     expect(text).not.toContain("apiKey")
     expect(text).not.toContain("SERVERIA_API_KEY")
-    expect(text).not.toContain("env")
+    // The provider credential key, not any field whose name merely starts with "env".
+    expect(text).not.toContain('"env"')
   })
 
   test("leaves an existing opencode.json alone", () => {
@@ -71,7 +72,16 @@ describe("seedConfigDirectory", () => {
 
 describe("bundled MCP servers", () => {
   const decodeConfig = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json))
-  const decodeEntry = Schema.decodeUnknownOption(Schema.Struct({ disabled: Schema.Boolean, description: Schema.String }))
+
+  const decodeEntry = Schema.decodeUnknownOption(
+    Schema.Struct({
+      disabled: Schema.Boolean,
+      description: Schema.String,
+      command: Schema.Array(Schema.String),
+      protocol: Schema.optional(Schema.String),
+      environment: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+    }),
+  )
 
   test("the seed ships them disabled, each with a description", () => {
     const directory = dir()
@@ -89,6 +99,20 @@ describe("bundled MCP servers", () => {
       expect(Option.getOrThrow(decoded).disabled).toBe(true)
       expect(Option.getOrThrow(decoded).description.length).toBeGreaterThan(0)
     }
+  })
+
+  test("the bundled commands carry the fixes verified against the servers", () => {
+    const directory = dir()
+    seedConfigDirectory(directory)
+    const written = decodeConfig(JSON.parse(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")))
+    const mcp = Option.getOrThrow(decodeConfig(Option.getOrThrow(written).mcp))
+    // The bare windows-mcp command only prints CLI usage, and the server rejects the legacy handshake.
+    const windows = Option.getOrThrow(decodeEntry(mcp["windows-mcp"]))
+    expect(windows.command).toEqual(["uvx", "windows-mcp", "serve"])
+    expect(windows.protocol).toBe("2026-07-28")
+    // The memory default file sits inside the npx cache, which updates and clears delete.
+    const memory = Option.getOrThrow(decodeEntry(mcp.memory))
+    expect(memory.environment?.MEMORY_FILE_PATH).toBe("~/opencode-memory.jsonl")
   })
 
   test("merge adds missing entries to an existing config without touching what is there", () => {
