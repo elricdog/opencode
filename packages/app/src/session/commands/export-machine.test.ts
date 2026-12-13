@@ -84,6 +84,24 @@ test("a cancelled save is quiet, a failure toasts, and a stale result is dropped
   expect(stale?.effects).toEqual([])
 })
 
+test("a bulk export saves one file per session in order and sums the report", () => {
+  const second = { server, sessionID: "ses_2" }
+
+  const [bulk, , saved, failed] = replay([
+    { type: "export.bulk-requested", targets: [target, second], options },
+    { type: "export.fetched", attempt: 1, target, options, data: exported },
+    { type: "export.saved", attempt: 1, target, filename: "ses_1.json", saved: true },
+    { type: "export.failed", attempt: 2, target: second, message: "timed out" },
+  ])
+
+  expect(bulk?.effects).toEqual([{ type: "export.fetch", attempt: 1, target, options }])
+  expect(saved?.effects).toEqual([
+    { type: "toast.exported", filename: "ses_1.json" },
+    { type: "export.fetch", attempt: 2, target: second, options },
+  ])
+  expect(failed?.effects).toEqual([{ type: "toast.summary", success: 1, failed: 1 }])
+})
+
 test("leaving the screen aborts the fetches still paging, and no save dialog or toast follows", () => {
   const [, , disposed, lateFetch, lateFailure] = replay([
     { type: "export.requested", target, options },

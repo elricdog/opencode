@@ -1,5 +1,8 @@
 import { createEffect, createMemo, createSignal, onCleanup, Show, startTransition, type JSX } from "solid-js"
 import { Schema } from "effect"
+import { Button } from "@opencode/ui/button"
+import { useDialog, useDialogLayer } from "@opencode/ui/context/dialog"
+import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { Menu } from "@opencode/ui/menu"
 import { uuid } from "@opencode/util/uuid"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -20,6 +23,7 @@ import {
   navigationKey,
   type NavigationFilters,
   type NavigationKey,
+  type NavSession,
   type RowKey,
   type SessionRow,
 } from "./model"
@@ -278,6 +282,24 @@ export function NavigationSessions(props: {
 
   const onResetFilters = () => setState("filters", { ...EMPTY_NAVIGATION_FILTERS })
 
+  const dialog = useDialog()
+
+  const ungrouped = createMemo(() => source.sessions().filter((session) => !props.groups.groupOf(session.key)))
+
+  const deleteUngrouped = () =>
+    dialog.show(() => (
+      <DeleteUngroupedDialog
+        sessions={ungrouped()}
+        onConfirm={() =>
+          ungrouped().forEach((session) => {
+            const entry = entryOf(session.key)
+
+            if (entry) void source.inbox.remove(entry)
+          })
+        }
+      />
+    ))
+
   return (
     <NavigationList
       view={view()}
@@ -294,6 +316,8 @@ export function NavigationSessions(props: {
           projects={source.projects()}
           onFilter={onFilter}
           onResetFilters={onResetFilters}
+          ungroupedCount={ungrouped().length}
+          onDeleteUngrouped={deleteUngrouped}
         />
       }
       search={<NavigationSearchField query={query()} onQuery={setQuery} />}
@@ -373,6 +397,40 @@ export function NavigationSessions(props: {
         if (index !== -1) tabs.closeTab(index)
       }}
     />
+  )
+}
+
+/** Confirms deleting every session no manual group holds, with its count. */
+function DeleteUngroupedDialog(props: { sessions: readonly NavSession[]; onConfirm: () => void }) {
+  const language = useLanguage()
+  const dialog = useDialog()
+  const layer = useDialogLayer()
+
+  const close = () => dialog.close(layer?.id)
+
+  const confirm = () => {
+    if (dialog.closing) return
+    close()
+    props.onConfirm()
+  }
+
+  return (
+    <Dialog fit>
+      <DialogHeader hideClose>
+        <DialogTitleGroup
+          title={language.t("navigation.deleteUngrouped.title")}
+          description={language.plural("navigation.deleteUngrouped.confirm", props.sessions.length)}
+        />
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="ghost" autofocus disabled={dialog.closing} onClick={close}>
+          {language.t("common.cancel")}
+        </Button>
+        <Button variant="danger" disabled={dialog.closing} onClick={confirm}>
+          {language.t("session.delete.button")}
+        </Button>
+      </DialogFooter>
+    </Dialog>
   )
 }
 

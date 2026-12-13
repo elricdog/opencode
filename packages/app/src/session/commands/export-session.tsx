@@ -120,6 +120,20 @@ export function createSessionExporter() {
       return
     }
 
+    if (effect.type === "toast.summary") {
+      showToast({
+        variant: "success",
+        icon: "circle-check",
+        title: language.t("toast.session.export.summary.title"),
+        description: language.t("toast.session.export.summary.description", {
+          success: effect.success,
+          failed: effect.failed,
+        }),
+      })
+
+      return
+    }
+
     showToast({
       variant: "error",
       title: language.t("toast.session.export.failed.title"),
@@ -136,6 +150,19 @@ export function createSessionExporter() {
           onConfirm={(options) => {
             dialog.close()
             dispatch({ type: "export.requested", target, options })
+          }}
+        />
+      ))
+    },
+    /** One options dialog for the whole batch, then one file per session in order. */
+    exportMany: (targets: SessionExportTarget[]) => {
+      if (targets.length === 0) return
+
+      dialog.show(() => (
+        <DialogExportOptions
+          onConfirm={(options) => {
+            dialog.close()
+            dispatch({ type: "export.bulk-requested", targets, options })
           }}
         />
       ))

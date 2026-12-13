@@ -41,6 +41,9 @@ export function NavigationViewMenu(props: {
   projects: NavProject[]
   onFilter: (kind: keyof NavigationFilters, value: string, on: boolean) => void
   onResetFilters: () => void
+  /** Sessions in the list that no manual group holds; the menu offers to delete them all at once. */
+  ungroupedCount: number
+  onDeleteUngrouped: () => void
 }): JSX.Element {
   const language = useLanguage()
 
@@ -284,6 +287,10 @@ export function NavigationViewMenu(props: {
             <Menu.Separator />
             <Menu.Item disabled={filterCount() === 0} onSelect={props.onResetFilters}>
               {language.t("navigation.view.resetFilters")}
+            </Menu.Item>
+            <Menu.Separator />
+            <Menu.Item disabled={props.ungroupedCount === 0} onSelect={props.onDeleteUngrouped}>
+              {language.t("navigation.view.deleteUngrouped")}
             </Menu.Item>
           </MenuScroll>
         </Menu.Content>

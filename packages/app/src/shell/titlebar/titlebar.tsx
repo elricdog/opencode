@@ -25,6 +25,7 @@ import { SidebarInbox } from "@/shell/titlebar/inbox"
 import { SidebarCustomized, type SidebarStripGrouping } from "@/shell/titlebar/sidebar-customized"
 import { RecentSessions } from "@/shell/titlebar/recent-sessions"
 import { createSidebarMultiSelectEnabled, SidebarSelectionBar, SidebarSelectionProvider } from "./sidebar-selection"
+import { SessionExportProvider } from "@/session/commands/export-session"
 import { createNavigationSwitch } from "@/shell/tabs/navigation-switch"
 import { createNavigationGroups } from "@/shell/navigation/groups"
 import {
@@ -1129,7 +1130,9 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                           <RecentSessions />
                                         </Match>
                                       </Switch>
-                                      <SidebarSelectionBar />
+                                      <SessionExportProvider>
+                                        <SidebarSelectionBar />
+                                      </SessionExportProvider>
                                     </SidebarSelectionProvider>
                                     <Show when={titlebarItems.ids().length > 0}>
                                       <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">

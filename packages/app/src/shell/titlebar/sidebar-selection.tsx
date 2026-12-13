@@ -25,6 +25,7 @@ import {
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
+import { useSessionExporter } from "@/session/commands/export-session"
 import { useSessionTitleRegenerator } from "@/session/commands/regenerate-title"
 import { sessionTreeIDs } from "@/session/requests/session-request-tree"
 import { projectSettingsKey, useSettings } from "@/settings/model"
@@ -757,6 +758,7 @@ function EnabledSidebarSelectionProvider(props: ParentProps<{ mode: string }>) {
 export function SidebarBulkMenuItems() {
   const selection = useSidebarSelection()
   const language = useLanguage()
+  const exporter = useSessionExporter()
 
   return (
     <Show when={selection}>
@@ -798,6 +800,15 @@ export function SidebarBulkMenuItems() {
               <Show when={info().unread.length === 0 && info().markUnreadTargets.length > 0}>
                 <Menu.Item onSelect={ctx().markSelectedUnread}>{language.t("session.markUnread")}</Menu.Item>
               </Show>
+              <Menu.Item
+                onSelect={() =>
+                  exporter.exportMany(
+                    info().sessions.map((target) => ({ server: target.server, sessionID: target.id })),
+                  )
+                }
+              >
+                {language.t("sidebar.selection.export")}
+              </Menu.Item>
               <Show when={info().archivable.length > 0}>
                 <Menu.Item onSelect={ctx().archiveSelected}>{language.t("common.archive")}</Menu.Item>
               </Show>

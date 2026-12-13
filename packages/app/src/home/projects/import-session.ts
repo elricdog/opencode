@@ -46,20 +46,25 @@ export function useProjectImport() {
 
   function runImport(effect: ProjectImportEffect) {
     if (effect.type === "picker.open") {
-      // Keep only the file: the picker releases its read access once the callback returns, not after the upload.
-      let picked: File | undefined
+      // Keep only the files: the picker releases its read access once the callback returns, not after the uploads.
+      const picked: File[] = []
 
       if (!platform.openAttachmentPickerDialog)
-        return dispatchImport({ type: "picker.closed", attempt: effect.attempt, file: undefined })
+        return dispatchImport({ type: "picker.closed", attempt: effect.attempt, files: [] })
       void platform
         .openAttachmentPickerDialog(
-          { title: language.t("command.session.import"), accept: ["application/json"], extensions: ["json"] },
+          {
+            title: language.t("command.session.import"),
+            accept: ["application/json"],
+            extensions: ["json"],
+            multiple: true,
+          },
           async (file) => {
-            picked = file
+            picked.push(file)
           },
         )
         .then(
-          () => dispatchImport({ type: "picker.closed", attempt: effect.attempt, file: picked }),
+          () => dispatchImport({ type: "picker.closed", attempt: effect.attempt, files: picked }),
           (cause: unknown) => dispatchImport({ type: "picker.failed", attempt: effect.attempt, cause }),
         )
 
@@ -105,6 +110,17 @@ export function useProjectImport() {
         description: errorMessage(effect.cause, language.t("common.requestFailed")),
       })
 
+    if (effect.type === "toast.summary")
+      return showToast({
+        variant: "success",
+        icon: "circle-check",
+        title: language.t("toast.session.import.summary.title"),
+        description: language.t("toast.session.import.summary.description", {
+          success: effect.success,
+          failed: effect.failed,
+        }),
+      })
+
     if (effect.type === "session.open")
       return sessions.openProjectSession(effect.target.conn, effect.target.worktree, effect.session)
     untrack(() => global.serverCtx(ServerConnection.key(effect.target.conn)))?.data.session.remember(effect.session)
@@ -144,7 +160,7 @@ export function useProjectImport() {
       const state = importState()
 
       if (state.status === "disposed") return
-      dispatchImport({ type: "picker.closed", attempt: state.attempt, file })
+      dispatchImport({ type: "picker.closed", attempt: state.attempt, files: [file] })
     },
   }
 }

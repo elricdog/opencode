@@ -15,13 +15,22 @@ export type ProjectImportTarget = {
 export type ProjectImportState =
   | { readonly status: "idle"; readonly attempt: number }
   | { readonly status: "picking"; readonly attempt: number; readonly target: ProjectImportTarget }
-  | { readonly status: "importing"; readonly attempt: number; readonly target: ProjectImportTarget }
+  | {
+      readonly status: "importing"
+      readonly attempt: number
+      readonly target: ProjectImportTarget
+      /** Files still to upload after the current one, with the batch tallies for its summary toast. */
+      readonly queue: readonly File[]
+      readonly total: number
+      readonly done: number
+      readonly failed: number
+    }
   | { readonly status: "disposed" }
 
 export type ProjectImportEvent =
   | { readonly type: "import.requested"; readonly target: ProjectImportTarget }
-  /** `file`: undefined when the picker was cancelled. */
-  | { readonly type: "picker.closed"; readonly attempt: number; readonly file: File | undefined }
+  /** `files`: empty when the picker was cancelled. */
+  | { readonly type: "picker.closed"; readonly attempt: number; readonly files: readonly File[] }
   | { readonly type: "picker.failed"; readonly attempt: number; readonly cause: unknown }
   | {
       readonly type: "import.succeeded"
@@ -44,6 +53,7 @@ export type ProjectImportEffect =
   | { readonly type: "toast.pending.show" }
   | { readonly type: "toast.pending.dismiss" }
   | { readonly type: "toast.failed"; readonly cause: unknown }
+  | { readonly type: "toast.summary"; readonly success: number; readonly failed: number }
   | { readonly type: "session.open"; readonly target: ProjectImportTarget; readonly session: SessionInfo }
   /** The imported session joins the lists without switching tabs. */
   | { readonly type: "session.remember"; readonly target: ProjectImportTarget; readonly session: SessionInfo }
@@ -98,21 +108,66 @@ export function transitionProjectImport(state: ProjectImportState, event: Projec
 
     if (event.type !== "picker.closed") return { state, effects: NO_EFFECTS }
 
-    if (!event.file) return { state: idle, effects: NO_EFFECTS }
+    if (event.files.length === 0) return { state: idle, effects: NO_EFFECTS }
+
+    const [first, ...rest] = event.files
 
     return {
-      state: { status: "importing", attempt: state.attempt, target: state.target },
+      state: {
+        status: "importing",
+        attempt: state.attempt,
+        target: state.target,
+        queue: rest,
+        total: event.files.length,
+        done: 0,
+        failed: 0,
+      },
       effects: [
         { type: "toast.pending.show" },
-        { type: "upload.start", attempt: state.attempt, target: state.target, file: event.file },
+        { type: "upload.start", attempt: state.attempt, target: state.target, file: first },
       ],
     }
   }
 
-  if (event.type === "import.failed")
-    return { state: idle, effects: [PENDING_DISMISS, { type: "toast.failed", cause: event.cause }] }
+  if (event.type === "import.failed") {
+    const failed = state.failed + 1
+
+    // A batch keeps uploading the rest; the summary reports what landed and what did not.
+    if (state.queue.length > 0) {
+      const [next, ...rest] = state.queue
+
+      return {
+        state: { ...state, queue: rest, failed },
+        effects: [{ type: "upload.start", attempt: state.attempt, target: state.target, file: next }],
+      }
+    }
+
+    return {
+      state: idle,
+      effects: [PENDING_DISMISS, { type: "toast.summary", success: state.done, failed }, { type: "toast.failed", cause: event.cause }],
+    }
+  }
 
   if (event.type !== "import.succeeded") return { state, effects: NO_EFFECTS }
+
+  const done = state.done + 1
+  const remember: ProjectImportEffect = { type: "session.remember", target: state.target, session: event.session }
+
+  if (state.total > 1) {
+    if (state.queue.length > 0) {
+      const [next, ...rest] = state.queue
+
+      return {
+        state: { ...state, queue: rest, done },
+        effects: [remember, { type: "upload.start", attempt: state.attempt, target: state.target, file: next }],
+      }
+    }
+
+    return {
+      state: idle,
+      effects: [PENDING_DISMISS, remember, { type: "toast.summary", success: done, failed: state.failed }],
+    }
+  }
 
   // The user moved on while the transcript uploaded: the import must not pull them away.
   return {

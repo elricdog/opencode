@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.10.2",
+    date: "2026-12-13",
+    notes: [
+      "Sidebar bulk actions: export the selected sessions one file each, delete every session no group holds, and import several transcripts at once",
+    ],
+  },
+  {
     version: "1.10.1",
     date: "2026-12-13",
     notes: [
