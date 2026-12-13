@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.1",
+    date: "2026-12-13",
+    notes: [
+      "The sidebar session search hides its clear button while the query is empty",
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-13",
     notes: [
