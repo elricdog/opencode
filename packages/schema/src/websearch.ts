@@ -20,6 +20,11 @@ export const Input = Schema.Struct({
 }).annotate({ identifier: "WebSearch.Input" })
 export type ProviderInput = Pick<Input, "query">
 
+export type Selection = typeof Selection.Type
+export const Selection = Schema.Union([ID, Schema.Literal("random"), Schema.Literal(false)]).annotate({
+  identifier: "WebSearch.Selection",
+})
+
 export interface Result extends Schema.Schema.Type<typeof Result> {}
 export const Result = Schema.Struct({
   url: Schema.String,

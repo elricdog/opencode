@@ -109,7 +109,10 @@ describe("WebSearch", () => {
     }),
   )
 
-  it.effect("keeps config transforms above the persisted selection", () =>
+  // The fork inverts the upstream priority: an explicit selection (consent form or Settings) persists in
+  // KV and wins over the config default, so a user choice survives config reloads. A config disable
+  // still wins over everything.
+  it.effect("keeps an explicit selection above the config default", () =>
     Effect.gen(function* () {
       const exa = yield* register("exa")
       const parallel = yield* register("parallel")
@@ -117,7 +120,18 @@ describe("WebSearch", () => {
       yield* websearch.select(parallel.providerID)
       yield* websearch.transform((editor) => editor.default.set(exa.providerID))
 
-      expect((yield* websearch.query({ query: "configured" })).providerID).toBe(exa.providerID)
+      expect((yield* websearch.query({ query: "configured" })).providerID).toBe(parallel.providerID)
+    }),
+  )
+
+  it.effect("keeps a config disable above a persisted selection", () =>
+    Effect.gen(function* () {
+      const parallel = yield* register("parallel")
+      const websearch = yield* WebSearch.Service
+      yield* websearch.select(parallel.providerID)
+      yield* websearch.transform((editor) => editor.default.set(false))
+
+      expect(yield* websearch.selection()).toBe(false)
     }),
   )
 

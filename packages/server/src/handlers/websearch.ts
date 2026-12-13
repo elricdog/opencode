@@ -16,6 +16,24 @@ export const WebSearchHandler = HttpApiBuilder.group(Api, "server.websearch", (h
         }),
       )
       .handle(
+        "websearch.selection",
+        Effect.fn("server.websearch.selection")(function* () {
+          const websearch = yield* WebSearch.Service
+          return yield* response(websearch.selection().pipe(Effect.map((selection) => ({ selection }))))
+        }),
+      )
+      .handle(
+        "websearch.select",
+        Effect.fn("server.websearch.select")(function* (request) {
+          const websearch = yield* WebSearch.Service
+          return yield* response(
+            websearch
+              .select(request.payload.provider)
+              .pipe(Effect.andThen(websearch.selection()), Effect.map((selection) => ({ selection }))),
+          )
+        }),
+      )
+      .handle(
         "websearch.query",
         Effect.fn("server.websearch.query")(function* (request) {
           const websearch = yield* WebSearch.Service

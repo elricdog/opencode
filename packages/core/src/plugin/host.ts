@@ -560,6 +560,13 @@ export const makeFactory = Effect.fn("PluginHost.makeFactory")(function* (plugin
     },
     websearch: {
       providers: () => response(websearch.providers()),
+      selection: () => response(websearch.selection().pipe(Effect.map((selection) => ({ selection })))),
+      select: (input) =>
+        response(
+          websearch
+            .select(input.provider === false || input.provider === "random" ? input.provider : WebSearch.ID.make(input.provider))
+            .pipe(Effect.andThen(websearch.selection()), Effect.map((selection) => ({ selection }))),
+        ),
       query: (input) =>
         response(
           websearch.query({

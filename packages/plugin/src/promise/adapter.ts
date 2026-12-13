@@ -663,6 +663,8 @@ export function fromPromise(plugin: Plugin) {
           },
           websearch: {
             providers: adaptApiMethod(WebSearchEndpoints["websearch.providers"], host.websearch.providers),
+            selection: adaptApiMethod(WebSearchEndpoints["websearch.selection"], host.websearch.selection),
+            select: adaptApiMethod(WebSearchEndpoints["websearch.select"], host.websearch.select),
             query: adaptApiMethod(WebSearchEndpoints["websearch.query"], host.websearch.query),
             reload: () => run(host.websearch.reload()),
             transform: (callback) =>

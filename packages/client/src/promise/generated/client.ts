@@ -393,6 +393,10 @@ import type {
   ExperimentalMigrationV1StatusOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
+  WebsearchSelectionInput,
+  WebsearchSelectionOutput,
+  WebsearchSelectInput,
+  WebsearchSelectOutput,
   WebsearchQueryInput,
   WebsearchQueryOutput,
   ExperimentalUsageLimitsInput,
@@ -3333,6 +3337,31 @@ export function make(options: ClientOptions) {
             method: "GET",
             path: `/api/websearch/provider`,
             query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404, 503],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      selection: (input?: WebsearchSelectionInput, requestOptions?: RequestOptions) =>
+        request<WebsearchSelectionOutput>(
+          {
+            method: "GET",
+            path: `/api/websearch/provider/selection`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404, 503],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      select: (input: WebsearchSelectInput, requestOptions?: RequestOptions) =>
+        request<WebsearchSelectOutput>(
+          {
+            method: "POST",
+            path: `/api/websearch/provider/select`,
+            query: { location: input["location"] },
+            body: { provider: input["provider"] },
             successStatus: 200,
             declaredStatuses: [400, 401, 404, 503],
             empty: false,

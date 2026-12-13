@@ -389,6 +389,10 @@ import type {
   ExperimentalMigrationV1StatusOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
+  WebsearchSelectionInput,
+  WebsearchSelectionOutput,
+  WebsearchSelectInput,
+  WebsearchSelectOutput,
   WebsearchQueryInput,
   WebsearchQueryOutput,
   ExperimentalUsageLimitsInput,
@@ -2461,6 +2465,18 @@ const EndpointWebsearchProviders = (raw: RawClient["server.websearch"]) => (inpu
     raw["websearch.providers"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointWebsearchSelection = (raw: RawClient["server.websearch"]) => (input?: WebsearchSelectionInput) =>
+  preserveEffect<WebsearchSelectionOutput>()(
+    raw["websearch.selection"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointWebsearchSelect = (raw: RawClient["server.websearch"]) => (input: WebsearchSelectInput) =>
+  preserveEffect<WebsearchSelectOutput>()(
+    raw["websearch.select"]({ query: { location: input["location"] }, payload: { provider: input["provider"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
 const EndpointWebsearchQuery = (raw: RawClient["server.websearch"]) => (input: WebsearchQueryInput) =>
   preserveEffect<WebsearchQueryOutput>()(
     raw["websearch.query"]({
@@ -2471,6 +2487,8 @@ const EndpointWebsearchQuery = (raw: RawClient["server.websearch"]) => (input: W
 
 const adaptGroupWebsearch = (raw: RawClient["server.websearch"]) => ({
   providers: EndpointWebsearchProviders(raw),
+  selection: EndpointWebsearchSelection(raw),
+  select: EndpointWebsearchSelect(raw),
   query: EndpointWebsearchQuery(raw),
 })
 

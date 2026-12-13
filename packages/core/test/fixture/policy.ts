@@ -87,6 +87,7 @@ export const registerIntegrationPolicy = Effect.fn(function* (input: {
       WebSearch.Service.of({
         available: () => Effect.die("unused WebSearch.available"),
         providers: () => Effect.die("unused WebSearch.providers"),
+        selection: () => Effect.die("unused WebSearch.selection"),
         default: () => Effect.die("unused WebSearch.default"),
         select: () => Effect.die("unused WebSearch.select"),
         query: () => Effect.die("unused WebSearch.query"),

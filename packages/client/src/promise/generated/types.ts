@@ -1307,6 +1307,8 @@ export type VcsInfo = { provider?: string; branch: VcsBranch }
 
 export type WebSearchProvider = { id: WebSearchID; name: string }
 
+export type WebSearchSelection = WebSearchID | "random" | false
+
 export type UsageLimitsGo = { rolling: UsageLimitsMeter; weekly: UsageLimitsMeter; monthly: UsageLimitsMeter }
 
 export type ConfigModelCapabilities = {
@@ -3112,6 +3114,7 @@ export type ConfigEntry =
           subagent_depth?: number
           location_idle_timeout?: string | false
           machine_relays?: Array<string> | false
+          opentunnel_api?: string
           policies?: Array<{
             action:
               | "provider.use"
@@ -5777,6 +5780,17 @@ export type ExperimentalMigrationV1StatusOutput =
 export type WebsearchProvidersInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type WebsearchProvidersOutput = { location: LocationPublicRef; data: Array<WebSearchProvider> }
+
+export type WebsearchSelectionInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+
+export type WebsearchSelectionOutput = { location: LocationPublicRef; data: { selection?: WebSearchSelection } }
+
+export type WebsearchSelectInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly provider: string | "random" | false
+}
+
+export type WebsearchSelectOutput = { location: LocationPublicRef; data: { selection?: WebSearchSelection } }
 
 export type WebsearchQueryInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined

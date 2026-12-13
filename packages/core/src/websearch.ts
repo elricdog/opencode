@@ -30,8 +30,8 @@ export const Response = WebSearch.Response
 export type Response = WebSearch.Response
 
 export const ProviderKey = "websearch:provider"
-export const Selection = Schema.Union([ID, Schema.Literal("random"), Schema.Literal(false)])
-export type Selection = typeof Selection.Type
+export const Selection = WebSearch.Selection
+export type Selection = WebSearch.Selection
 
 export interface ProviderImplementation extends Provider {
   readonly execute: (input: ProviderInput) => Effect.Effect<readonly Result[], unknown>
@@ -58,6 +58,7 @@ export type Error = ProviderRequiredError | ProviderNotFoundError | DisabledErro
 export interface Interface extends State.Transformable<Editor> {
   readonly available: () => Effect.Effect<boolean>
   readonly providers: () => Effect.Effect<readonly Provider[]>
+  readonly selection: () => Effect.Effect<Selection | undefined>
   readonly default: () => Effect.Effect<Provider | undefined, DisabledError>
   readonly select: (selection: Selection) => Effect.Effect<void>
   readonly query: (
@@ -130,16 +131,17 @@ const layer = Layer.effect(
 
     const selection = Effect.fn("WebSearch.selection")(function* () {
       const data = state.get()
-      if (
-        data.selection === false ||
-        data.selection === "random" ||
-        (data.selection && data.providers.has(data.selection))
-      )
-        return data.selection
+      // An explicit disable in config wins over everything.
+      if (data.selection === false) return false
+      // An explicit selection — the consent form or Settings — persists in the KV store and wins
+      // over the config default, so a user choice survives config reloads.
       const stored = yield* kv.get(ProviderKey)
       const decoded = Schema.decodeUnknownOption(Selection)(stored)
       if (stored !== undefined && Option.isNone(decoded)) yield* kv.remove(ProviderKey)
-      return Option.getOrUndefined(decoded)
+      const selected = Option.getOrUndefined(decoded)
+      if (selected !== undefined) return selected
+      if (data.selection === "random" || (data.selection && data.providers.has(data.selection))) return data.selection
+      return undefined
     })
 
     const randomProvider = (now: number, affinity: { provider?: ID }, attempted?: Set<ID>) => {
@@ -180,6 +182,7 @@ const layer = Layer.effect(
       providers: Effect.fn("WebSearch.providers")(function* () {
         return providers(state.get())
       }),
+      selection,
       default: Effect.fn("WebSearch.defaultInfo")(function* () {
         const provider = yield* defaultProvider(yield* selection())
         return provider && { id: provider.id, name: provider.name }

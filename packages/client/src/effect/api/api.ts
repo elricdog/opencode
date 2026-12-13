@@ -3278,6 +3278,27 @@ export type WebsearchProvidersOperation<E = never> = (
   input?: WebsearchProvidersInput,
 ) => Effect.Effect<WebsearchProvidersOutput, E>
 
+export type WebsearchSelectionInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type WebsearchSelectionOutput = {
+  readonly location: Location.PublicRef
+  readonly data: { readonly selection?: WebSearch.Selection | undefined }
+}
+export type WebsearchSelectionOperation<E = never> = (
+  input?: WebsearchSelectionInput,
+) => Effect.Effect<WebsearchSelectionOutput, E>
+
+export type WebsearchSelectInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly provider: WebSearch.Selection
+}
+export type WebsearchSelectOutput = {
+  readonly location: Location.PublicRef
+  readonly data: { readonly selection?: WebSearch.Selection | undefined }
+}
+export type WebsearchSelectOperation<E = never> = (
+  input: WebsearchSelectInput,
+) => Effect.Effect<WebsearchSelectOutput, E>
+
 export type WebsearchQueryInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly query: string
@@ -3288,6 +3309,8 @@ export type WebsearchQueryOperation<E = never> = (input: WebsearchQueryInput) =>
 
 export interface WebsearchApi<E = never> {
   readonly providers: WebsearchProvidersOperation<E>
+  readonly selection: WebsearchSelectionOperation<E>
+  readonly select: WebsearchSelectOperation<E>
   readonly query: WebsearchQueryOperation<E>
 }
 

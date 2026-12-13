@@ -183,6 +183,8 @@ export function host(overrides: Overrides = {}): Plugin.Context {
     },
     websearch: overrides.websearch ?? {
       providers: () => Effect.die("unused websearch.providers"),
+      selection: () => Effect.die("unused websearch.selection"),
+      select: () => Effect.die("unused websearch.select"),
       query: () => Effect.die("unused websearch.query"),
       transform: () => Effect.die("unused websearch.transform"),
       reload: () => Effect.die("unused websearch.reload"),
@@ -485,6 +487,13 @@ export function webSearchHost(websearch: WebSearch.Interface): Plugin.Context["w
   })
   return {
     providers: () => websearch.providers().pipe(Effect.map((data) => ({ location, data }))),
+    selection: () => websearch.selection().pipe(Effect.map((selection) => ({ location, data: { selection } }))),
+    select: (input) =>
+      websearch
+        .select(
+          input.provider === false || input.provider === "random" ? input.provider : WebSearch.ID.make(input.provider),
+        )
+        .pipe(Effect.andThen(websearch.selection()), Effect.map((selection) => ({ location, data: { selection } }))),
     query: (input) =>
       websearch
         .query({ query: input.query, providerID: input.providerID && WebSearch.ID.make(input.providerID) })
