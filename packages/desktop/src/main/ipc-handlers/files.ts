@@ -26,6 +26,7 @@ export const fileHandlers = FileRpcs.toLayer(
         Effect.sync(() => files.releasePickedFiles(sender(handoff, context).id, token)),
       FilesSaveFile: ({ options, content }) => files.saveFile(options, content).pipe(Effect.orDie),
       FilesExportPdf: ({ options, html }) => files.exportPdf(options, html).pipe(Effect.orDie),
+      FilesPrintToPdf: ({ html }) => files.printToPdf(html).pipe(Effect.orDie),
       FilesOpenExternal: ({ url }) => openExternalURL(url).pipe(Effect.asVoid),
       FilesOpenBrowser: ({ url }) => (/^https?:/i.test(url) ? openExternalURL(url) : Effect.succeed(false)),
       FilesOpenPath: ({ path, application }) =>

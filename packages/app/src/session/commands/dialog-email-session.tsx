@@ -1,18 +1,19 @@
 import { createSignal } from "solid-js"
 import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
 import { Button } from "@opencode/ui/button"
-import { Switch } from "@opencode/ui/switch"
 import { TextInput } from "@opencode/ui/text-input"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { formatSessionTranscript } from "@opencode/session-ui/export/transcript"
 import { useLanguage } from "@/runtime/i18n/language"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
-import { fetchSessionExport, sessionExportFilename } from "./export"
+import { fetchSessionExport, sessionExportFilename, transcriptHtml } from "./export"
 
-const base64 = (text: string) => {
-  const bytes = new TextEncoder().encode(text)
+type Attachment = "none" | "markdown" | "pdf"
+
+const base64 = (bytes: Uint8Array) => {
   let out = ""
 
   for (let index = 0; index < bytes.length; index += 0x8000) out += String.fromCharCode(...bytes.subarray(index, index + 0x8000))
@@ -23,17 +24,48 @@ const base64 = (text: string) => {
 export function DialogEmailSession(props: { sessionID: string; title: string }) {
   const dialog = useDialog()
   const language = useLanguage()
+  const platform = usePlatform()
   const serverSDK = useServerSDK()
 
   const [to, setTo] = createSignal("")
   const [subject, setSubject] = createSignal(props.title)
-  const [attach, setAttach] = createSignal(true)
+  const [attachment, setAttachment] = createSignal<Attachment>("markdown")
   const [sending, setSending] = createSignal(false)
 
   const loadTranscript = () =>
     fetchSessionExport({ sessionID: props.sessionID, api: serverSDK.api }).then((data) =>
       formatSessionTranscript(data.info, data.messages),
     )
+
+  const attachmentsFor = async (kind: Attachment, markdown: string) => {
+    if (kind === "none") return undefined
+
+    if (kind === "markdown")
+      return [
+        {
+          filename: sessionExportFilename({ id: props.sessionID, title: props.title }, "md"),
+          content_type: "text/markdown",
+          data_base64: base64(new TextEncoder().encode(markdown)),
+        },
+      ]
+
+    return pdfAttachment(markdown)
+  }
+
+  // The SMI2000 gateway trims attachments that are not application/octet-stream; the filename keeps the extension.
+  const pdfAttachment = async (markdown: string) => {
+    if (!platform.printToPdf) throw new Error(language.t("dialog.email.pdf.unavailable"))
+
+    const bytes = await platform.printToPdf(transcriptHtml(markdown, props.title))
+
+    return [
+      {
+        filename: sessionExportFilename({ id: props.sessionID, title: props.title }, "pdf"),
+        content_type: "application/octet-stream",
+        data_base64: base64(bytes),
+      },
+    ]
+  }
 
   const send = () => {
     const recipients = to()
@@ -46,15 +78,13 @@ export function DialogEmailSession(props: { sessionID: string; title: string }) 
     setSending(true)
     void loadTranscript()
       .then(async (markdown) => {
-        const filename = sessionExportFilename({ id: props.sessionID, title: props.title }, "md")
+        const attachments = await attachmentsFor(attachment(), markdown)
 
         await serverSDK.api.experimental.mail.send({
           to: recipients,
           subject: subject() || props.title,
           text: markdown,
-          attachments: attach()
-            ? [{ filename, content_type: "text/markdown", data_base64: base64(markdown) }]
-            : undefined,
+          attachments,
           tag: "smiopencode",
         })
         dialog.close()
@@ -101,9 +131,24 @@ export function DialogEmailSession(props: { sessionID: string; title: string }) 
             aria-label={language.t("dialog.email.subject")}
           />
         </div>
-        <Switch hideLabel checked={attach()} onChange={setAttach}>
-          {language.t("dialog.email.attach")}
-        </Switch>
+        <div class="flex flex-col gap-2">
+          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+            {language.t("dialog.email.attachment")}
+          </span>
+          <div class="flex items-center gap-2">
+            {(["none", "markdown", "pdf"] as const).map((kind) => (
+              <Button
+                type="button"
+                variant={attachment() === kind ? "contrast" : "ghost-muted"}
+                aria-pressed={attachment() === kind}
+                disabled={kind === "pdf" && !platform.printToPdf}
+                onClick={() => setAttachment(kind)}
+              >
+                {language.t(`dialog.email.attach.${kind}`)}
+              </Button>
+            ))}
+          </div>
+        </div>
         <div class="flex items-center justify-end gap-2">
           <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
             {language.t("common.cancel")}

@@ -107,6 +107,9 @@ type PlatformBase = {
   /** Render HTML to PDF in a hidden window and write it through a native save dialog (desktop only) */
   exportPdf?(opts: SaveFilePickerOptions, html: string): Promise<boolean>
 
+  /** Render HTML to PDF in a hidden window and return the bytes, for attachments (desktop only) */
+  printToPdf?(html: string): Promise<Uint8Array>
+
   /** Storage mechanism, defaults to localStorage */
   storage?: (name?: string) => SyncStorage | AsyncStorage
 

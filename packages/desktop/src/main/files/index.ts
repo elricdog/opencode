@@ -154,6 +154,11 @@ function make(
 
       return true
     }),
+    printToPdf: Effect.fn("DesktopFiles.printToPdf")(function* (html: string) {
+      const pdf = yield* printHtmlToPdf(html)
+
+      return new Uint8Array(pdf)
+    }),
     exportPdf: Effect.fn("DesktopFiles.exportPdf")(function* (options: SaveFilePickerOptions, html: string) {
       const defaultPath = yield* start(options?.defaultPath, true)
 

@@ -49,6 +49,7 @@ export type ElectronAPI = {
   getPathForFile(file: File): string
   saveFile(opts: SaveFilePickerOptions, content: string): Promise<boolean>
   exportPdf(opts: SaveFilePickerOptions, html: string): Promise<boolean>
+  printToPdf(html: string): Promise<Uint8Array>
   openExternal(url: string): void
   openBrowser(url: string): Promise<boolean>
   openPath(path: string, app?: string): Promise<string | undefined>

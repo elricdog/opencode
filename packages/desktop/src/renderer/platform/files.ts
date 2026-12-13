@@ -12,6 +12,7 @@ type DesktopFileAPI = Pick<
   | "getPathForFile"
   | "saveFile"
   | "exportPdf"
+  | "printToPdf"
   | "openExternal"
   | "openBrowser"
   | "resolveAppPath"
@@ -78,6 +79,7 @@ export function createDesktopFiles(api: DesktopFileAPI, os: DesktopOS) {
       api.saveFile({ title: options.title, defaultPath: options.defaultPath }, content),
     exportPdf: (options: { title?: string; defaultPath?: string }, html: string) =>
       api.exportPdf({ title: options.title, defaultPath: options.defaultPath }, html),
+    printToPdf: (html: string) => api.printToPdf(html),
     openExternal: (url: string) => api.openExternal(url),
     openBrowser: (url: string) => api.openBrowser(url),
     async openPath(path: string, app?: string) {
