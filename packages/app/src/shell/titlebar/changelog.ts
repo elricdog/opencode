@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.10.5",
+    date: "2026-12-13",
+    notes: [
+      "Fixed a sidebar TypeError when a draft or session row was removed while its number shortcut hint was showing",
+    ],
+  },
+  {
     version: "1.10.4",
     date: "2026-12-13",
     notes: [
