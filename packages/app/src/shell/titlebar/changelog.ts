@@ -7,10 +7,27 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-13",
+    notes: [
+      "A Tools tab in Settings lists every tool the server registers for sessions, grouped by family, with per-action permission switches and a details dialog showing each tool's full definition",
+    ],
+  },
+  {
+    version: "1.8.0",
+    date: "2026-12-13",
+    notes: [
+      "A paired server is labeled by the machine name of the computer it runs on, instead of a name derived from the tunnel URL",
+    ],
+  },
+  {
     version: "1.7.10",
     date: "2026-12-13",
     notes: [
       "Dragging a session shows a floating card under the cursor, outlines every group as a landing zone and rings the one under the pointer",
+      "Emailing a session attaches the transcript as markdown or a PDF rendered by the desktop print pipeline",
+      "The timeline filter gains a Prompts only preset that shows just the prompts you wrote",
+      "mod+alt+ArrowUp and mod+alt+ArrowDown jump between prompts",
     ],
   },
   {
