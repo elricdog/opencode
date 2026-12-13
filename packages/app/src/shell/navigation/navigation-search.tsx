@@ -11,7 +11,7 @@ export function NavigationSearchField(props: { query: string; onQuery: (value: s
       type="search"
       dir="auto"
       leadingIcon={<Icon name="magnifying-glass" />}
-      showClearButton
+      showClearButton={props.query.length > 0}
       clearIcon="close"
       onClearClick={() => props.onQuery("")}
       aria-label={language.t("navigation.search.placeholder")}
