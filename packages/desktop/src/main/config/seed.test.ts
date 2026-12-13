@@ -71,8 +71,6 @@ describe("seedConfigDirectory", () => {
 })
 
 describe("bundled MCP servers", () => {
-  const decodeConfig = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json))
-
   const decodeEntry = Schema.decodeUnknownOption(
     Schema.Struct({
       disabled: Schema.Boolean,
@@ -83,13 +81,19 @@ describe("bundled MCP servers", () => {
     }),
   )
 
+  // The seed writes the native `mcp.servers` shape; read the server record back out of a written config.
+  const serversOf = (raw: string) => {
+    // SAFETY: the seed and merge both write a JSON object whose mcp.servers is a record of server entries.
+    const written = JSON.parse(raw) as { mcp?: { servers?: Record<string, Schema.Json> } }
+
+    return written.mcp?.servers ?? {}
+  }
+
   test("the seed ships them disabled, each with a description", () => {
     const directory = dir()
     seedConfigDirectory(directory)
-    const written = decodeConfig(JSON.parse(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")))
-    const mcp = Option.getOrUndefined(decodeConfig(Option.getOrThrow(written).mcp))
+    const mcp = serversOf(readFileSync(path.join(directory, "opencode.jsonc"), "utf8"))
 
-    expect(mcp).toBeDefined()
     expect(Object.keys(mcp).length).toBeGreaterThanOrEqual(9)
 
     for (const entry of Object.values(mcp)) {
@@ -104,8 +108,7 @@ describe("bundled MCP servers", () => {
   test("the bundled commands carry the fixes verified against the servers", () => {
     const directory = dir()
     seedConfigDirectory(directory)
-    const written = decodeConfig(JSON.parse(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")))
-    const mcp = Option.getOrThrow(decodeConfig(Option.getOrThrow(written).mcp))
+    const mcp = serversOf(readFileSync(path.join(directory, "opencode.jsonc"), "utf8"))
     // The bare windows-mcp command only prints CLI usage, and the server rejects the legacy handshake.
     const windows = Option.getOrThrow(decodeEntry(mcp["windows-mcp"]))
     expect(windows.command).toEqual(["uvx", "windows-mcp", "serve"])
@@ -121,16 +124,37 @@ describe("bundled MCP servers", () => {
       path.join(directory, "opencode.jsonc"),
       JSON.stringify({
         model: "mine",
+        mcp: { servers: { fetch: { type: "local", command: ["custom"], disabled: false, description: "custom fetch" } } },
+      }),
+    )
+    mergeBundledMcp(directory)
+    const raw = readFileSync(path.join(directory, "opencode.jsonc"), "utf8")
+    const mcp = serversOf(raw)
+    // SAFETY: the fixture writes model: "mine"; the merge only adds mcp.servers entries and never touches model.
+    const merged = JSON.parse(raw) as { model?: string }
+
+    expect(merged.model).toBe("mine")
+    expect(Option.getOrThrow(decodeEntry(mcp.fetch)).disabled).toBe(false)
+    expect(Option.getOrThrow(decodeEntry(mcp.playwright)).disabled).toBe(true)
+  })
+
+  test("merge keeps a legacy flat entry and adds the missing bundled ones natively", () => {
+    const directory = dir()
+    writeFileSync(
+      path.join(directory, "opencode.jsonc"),
+      JSON.stringify({
         mcp: { fetch: { type: "local", command: ["custom"], disabled: false, description: "custom fetch" } },
       }),
     )
     mergeBundledMcp(directory)
-    const merged = decodeConfig(JSON.parse(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")))
-    const mcp = Option.getOrThrow(decodeConfig(Option.getOrThrow(merged).mcp))
+    const raw = readFileSync(path.join(directory, "opencode.jsonc"), "utf8")
+    const servers = serversOf(raw)
+    // SAFETY: the merge writes the flat entry through untouched and adds the bundled servers under mcp.servers.
+    const written = JSON.parse(raw) as { mcp?: { fetch?: { disabled?: boolean }; playwright?: unknown } }
 
-    expect(Option.getOrThrow(merged).model).toBe("mine")
-    expect(Option.getOrThrow(decodeEntry(mcp.fetch)).disabled).toBe(false)
-    expect(Option.getOrThrow(decodeEntry(mcp.playwright)).disabled).toBe(true)
+    expect(written.mcp?.fetch?.disabled).toBe(false)
+    expect(written.mcp?.playwright).toBeUndefined()
+    expect(Option.getOrThrow(decodeEntry(servers.playwright)).disabled).toBe(true)
   })
 
   test("merge leaves a commented config untouched", () => {

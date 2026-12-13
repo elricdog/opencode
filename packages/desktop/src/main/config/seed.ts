@@ -162,7 +162,9 @@ const SMI_DEFAULTS = {
   agents: { title: { model: "serveria/qwen-768k" } },
   // ServerIA is the default web search provider; Settings > Preferences switches it.
   websearch: { provider: "serveria" },
-  mcp: BUNDLED_MCP,
+  // The native `servers` shape, so the config decoder keeps each entry's description, disabled flag and protocol
+  // instead of routing them through the lossy legacy MCP schema.
+  mcp: { servers: BUNDLED_MCP },
   // The fork's self-hosted OpenTunnel relay, so remote access pairs through SMI2000's server, not the hosted default.
   experimental: {
     opentunnel_api: "https://serveriatunnel.smi2000.net:9091",
@@ -211,19 +213,22 @@ export function mergeBundledMcp(directory: string) {
       return // A commented config stays untouched rather than losing its comments.
     }
 
-    const merged: Record<string, Schema.Json> = Option.getOrUndefined(decodeMcp(current.mcp)) ?? {}
+    const mcp = Option.getOrUndefined(decodeConfig(current.mcp)) ?? {}
+    const servers: Record<string, Schema.Json> = Option.getOrUndefined(decodeMcp(mcp.servers)) ?? {}
     let added = false
 
     for (const [key, value] of Object.entries(BUNDLED_MCP)) {
-      if (merged[key] === undefined) {
-        merged[key] = value
+      // Skip an entry the config already carries, whether as a native server or a legacy flat one, so the merge never
+      // duplicates or replaces what is there.
+      if (servers[key] === undefined && mcp[key] === undefined) {
+        servers[key] = value
         added = true
       }
     }
 
     if (!added) return
 
-    current.mcp = merged
+    current.mcp = { ...mcp, servers }
     writeFileSync(file, `${JSON.stringify(current, null, 2)}\n`)
 
     return
