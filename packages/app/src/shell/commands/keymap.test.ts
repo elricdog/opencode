@@ -207,6 +207,7 @@ test.each([
   { keybind: "mod+alt+.", init: { key: "≥", code: "Period", ctrlKey: true, altKey: true } },
   { keybind: "mod+shift+[", init: { key: "{", code: "BracketLeft", ctrlKey: true, shiftKey: true } },
   { keybind: "alt+arrowup", init: { key: "ArrowUp", altKey: true } },
+  { keybind: "mod+alt+ArrowUp", init: { key: "ArrowUp", code: "ArrowUp", ctrlKey: true, altKey: true } },
   { keybind: "mod+comma", init: { key: ",", ctrlKey: true } },
   { keybind: "mod+shift+comma", init: { key: "<", code: "Comma", ctrlKey: true, shiftKey: true } },
   { keybind: "shift+enter", init: { key: "Enter", shiftKey: true } },
