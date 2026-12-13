@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.3",
+    date: "2026-12-13",
+    notes: ["Check for Updates moved into the Help menu, so it no longer takes a trip through Settings"],
+  },
+  {
     version: "1.7.2",
     date: "2026-12-13",
     notes: ["The settings preferences panel opens without a server context: the web search selector targets the first visible connection"],

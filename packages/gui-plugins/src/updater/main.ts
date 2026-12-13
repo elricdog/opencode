@@ -159,10 +159,10 @@ const setup: Plugin.MainSetup = async (ctx) => {
   ctx.add(
     MenubarItem,
     (): MenubarItem => ({
-      menu: "app",
+      menu: "help",
       id: "check",
       label: ctx.t("menu.check"),
-      after: "about",
+      after: "logs.export",
       enabled: () => enabled,
       run(window) {
         // Beta builds check in the focused window, which reports the result in-app.
