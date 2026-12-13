@@ -168,12 +168,9 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
     description: "settings.experimental.row.newCodeModeTimeline.description",
     keywords: "new code mode timeline flatten execute scripts tools",
   },
-  // Matches newNavigationAvailable in settings/model.tsx (local and dev builds, and any dev server); that module is
-  // too heavy to import here.
-  ...(import.meta.env?.VITE_OPENCODE_CHANNEL === "local" ||
-  import.meta.env?.VITE_OPENCODE_CHANNEL === "dev" ||
-  import.meta.env?.DEV
-    ? [
+  // New navigation is promoted to every channel, so these entries always show; newNavigationAvailable in
+  // settings/model.tsx is too heavy to import here.
+  ...[
         {
           tab: "experimental",
           label: "navigation.experiment.title",
@@ -221,8 +218,7 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
           section: "navigation.page.title",
           keywords: "compact detailed rows branch server project",
         } satisfies Entry<SettingsRootTab>,
-      ]
-    : []),
+  ],
   {
     tab: "experimental",
     label: "settings.experimental.row.transcriptMedia.title",

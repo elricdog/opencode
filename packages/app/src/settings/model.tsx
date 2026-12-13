@@ -431,8 +431,12 @@ function clampDays(days: number | undefined) {
   return Math.min(SHOW_DAYS.max, Math.max(SHOW_DAYS.min, Math.round(days)))
 }
 
+// New navigation is promoted to every channel. The parameters stay for callers and tests; the gate is gone.
 export function newNavigationAvailable(channel: ImportMetaEnv["VITE_OPENCODE_CHANNEL"], dev = false) {
-  return channel === "local" || channel === "dev" || dev
+  void channel
+  void dev
+
+  return true
 }
 
 /** Stored New navigation settings over their defaults, with row actions in their fixed order. */

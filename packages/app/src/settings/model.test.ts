@@ -338,12 +338,12 @@ describe("New navigation settings", () => {
     ])
   })
 
-  test("is offered on local and dev builds and on any dev server", () => {
+  test("is offered on every channel now that it is promoted to prod", () => {
     expect(newNavigationAvailable("local")).toBe(true)
     expect(newNavigationAvailable("dev")).toBe(true)
-    expect(newNavigationAvailable("beta")).toBe(false)
-    expect(newNavigationAvailable("prod")).toBe(false)
+    expect(newNavigationAvailable("beta")).toBe(true)
+    expect(newNavigationAvailable("prod")).toBe(true)
     expect(newNavigationAvailable(undefined, true)).toBe(true)
-    expect(newNavigationAvailable(undefined)).toBe(false)
+    expect(newNavigationAvailable(undefined)).toBe(true)
   })
 })
