@@ -42,6 +42,7 @@ import {
 import { SessionHeaderSpacer } from "@/session/header/session-header"
 import { SessionHeaderGap } from "@/session/header/drag-area"
 import { SessionWorkingIndicator } from "@/session/header/session-working-indicator"
+import { TimelineFilterButton } from "@/session/header/timeline-filter"
 import type { BlockingTask } from "@/session/requests/background"
 
 type SessionBackground = {
@@ -676,6 +677,9 @@ function MessageTimelineView(
                   {(_id) => (
                     <>
                       {props.search}
+                      <Show when={!fit.compact}>
+                        <TimelineFilterButton />
+                      </Show>
                       <PluginSlot
                         at="session.header"
                         input={{

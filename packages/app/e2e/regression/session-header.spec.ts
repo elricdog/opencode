@@ -9,11 +9,13 @@ import {
   historyMessages,
   openUserMessageMenu,
   partUpdated,
+  reasoningPart,
   setupTimeline,
   shell,
   textPart,
   userMessage,
 } from "../utils/timeline"
+import { timelinePresets } from "@opencode/session-ui/timeline/detail"
 import { expectSessionTitle } from "../utils/waits"
 import { mockRemoteServer, mockWorkspace, openSession } from "../utils/workspace"
 
@@ -373,9 +375,11 @@ test.describe("location", () => {
 
     // Keep the viewport fixed: a pane can narrow a session independently of the window.
     for (const state of [
+      // Widths include the filter button's 36px in the actions row; they track where each
+      // control collapses, not absolute layout constants.
       { width: 1000, project: true, worktree: true, usage: true, truncated: false },
       { width: 680, project: true, worktree: false, usage: true, truncated: false },
-      { width: 600, project: false, worktree: false, usage: true, truncated: false },
+      { width: 640, project: false, worktree: false, usage: true, truncated: false },
       { width: 550, project: false, worktree: false, usage: false, truncated: false },
       { width: 490, project: false, worktree: false, usage: false, truncated: true },
       { width: 680, project: true, worktree: false, usage: true, truncated: false },
@@ -1026,4 +1030,33 @@ test.describe("revert", () => {
     const menu = await openUserMessageMenu(page, page.locator('[data-message-id="msg_second"]'))
     await expect(menu.getByRole("menuitem", { name: /^(Revert to here|Undo)$/ })).toHaveCount(0)
   })
+})
+
+test("the header filter button hides and restores a timeline category", async ({ page }) => {
+  await setupTimeline(page, {
+    viewport: { width: 1440, height: 900 },
+    settings: { timelineDetail: { ...timelinePresets[0].value } },
+    messages: [
+      userMessage(),
+      assistantMessage([reasoningPart("prt_think", "Weighing the timeline."), textPart("prt_answer", "A visible answer.")]),
+    ],
+  })
+  const header = page.locator("[data-session-title]")
+  const filter = header.getByRole("button", { name: "Filter timeline", exact: true })
+  const thinking = page.getByRole("button", { name: "Thought" })
+
+  await expect(filter).toBeVisible()
+  await expect(thinking).toHaveCount(1)
+
+  await filter.click()
+  const menu = page.getByRole("menu")
+  await expect(menu).toBeVisible()
+  await menu.getByRole("menuitem", { name: "Thinking" }).click()
+  await expect(thinking).toHaveCount(0)
+
+  // Reopen and turn the category back on; the row returns.
+  await filter.click()
+  await expect(menu).toBeVisible()
+  await menu.getByRole("menuitem", { name: "Thinking" }).click()
+  await expect(thinking).toHaveCount(1)
 })
