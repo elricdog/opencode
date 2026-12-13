@@ -46,6 +46,8 @@ const SMI_DEFAULTS = {
     oribell: provider("ORIBELL", "https://smi2000.smi2000.net:8090/v1", "ORIBELL"),
   },
   agents: { title: { model: "serveria/qwen-768k" } },
+  // The fork's self-hosted OpenTunnel relay, so remote access pairs through SMI2000's server, not the hosted default.
+  experimental: { opentunnel_api: "https://serveriatunnel.smi2000.net:9091" },
 }
 
 export function globalConfigDirectory() {

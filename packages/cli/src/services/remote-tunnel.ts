@@ -1,7 +1,7 @@
 export * as RemoteTunnel from "./remote-tunnel"
 
 import type { OpenTunnelError } from "@opentunnel/client/effect"
-import { Global } from "@opencode/util/global"
+import { Global, Path } from "@opencode/util/global"
 import { Cause, Effect, FileSystem, Option, Schedule, Schema } from "effect"
 import { parse } from "jsonc-parser"
 import { EOL } from "os"
@@ -12,20 +12,23 @@ import path from "path"
 // hostname, which the CLI may route. Tunnel hostnames appear in public certificate logs but the certificate
 // covers subdomains with a wildcard, so a random route keeps the service's address unguessable.
 
-// The API URL is service-level: the global config files win, then OPENTUNNEL_API, then the hosted default. The
-// SDK resolves the same way, so passing the result to its layer keeps one source of truth.
+// The API URL is service-level: the channel config wins, then the global config (a relay set globally applies to
+// the fork's isolated channel too), then OPENTUNNEL_API, then the hosted default. The SDK resolves the same way,
+// so passing the result to its layer keeps one source of truth.
 const apiURL = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem
   const global = yield* Global.Service
   const decode = Schema.decodeUnknownOption(
     Schema.Struct({ experimental: Schema.optional(Schema.Struct({ opentunnel_api: Schema.optional(Schema.String) })) }),
   )
-  for (const name of ["config.json", "opencode.json", "opencode.jsonc"]) {
-    const text = yield* fs.readFileString(path.join(global.config, name)).pipe(Effect.orElseSucceed(() => undefined))
-    if (text === undefined) continue
-    const decoded = decode(parse(text))
-    if (Option.isSome(decoded) && decoded.value.experimental?.opentunnel_api !== undefined)
-      return decoded.value.experimental.opentunnel_api
+  for (const dir of [global.config, Path.config]) {
+    for (const name of ["config.json", "opencode.json", "opencode.jsonc"]) {
+      const text = yield* fs.readFileString(path.join(dir, name)).pipe(Effect.orElseSucceed(() => undefined))
+      if (text === undefined) continue
+      const decoded = decode(parse(text))
+      if (Option.isSome(decoded) && decoded.value.experimental?.opentunnel_api !== undefined)
+        return decoded.value.experimental.opentunnel_api
+    }
   }
   return process.env.OPENTUNNEL_API ?? "https://opentunnel.xyz"
 })
