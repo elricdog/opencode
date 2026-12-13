@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.4",
+    date: "2026-12-13",
+    notes: [
+      "Nine development MCP servers ship disabled in Settings > Extensions, each with a description: playwright, chrome-devtools, memory, sequential-thinking, context7, filesystem, everything, shadcn and fetch",
+    ],
+  },
+  {
     version: "1.7.3",
     date: "2026-12-13",
     notes: ["Check for Updates moved into the Help menu, so it no longer takes a trip through Settings"],
