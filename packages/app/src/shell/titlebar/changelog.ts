@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.5",
+    date: "2026-12-13",
+    notes: [
+      "Window controls (pin, screenshot, changelog) now show in the vertical tab layout too",
+      "The provider editor dialog keeps 16px insets around its controls",
+    ],
+  },
+  {
     version: "1.6.4",
     date: "2026-12-13",
     notes: [
