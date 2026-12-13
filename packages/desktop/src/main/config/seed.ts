@@ -194,7 +194,17 @@ const decodeConfig = Schema.decodeUnknownOption(Schema.Record(Schema.String, Sch
 
 const decodeMcp = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json))
 
-// Existing installs keep their config; add the bundled MCP entries they lack, never touching what is there.
+// A legacy flat MCP entry is a server object: it carries a `type` discriminator, unlike `servers` and `timeout`.
+const isLegacyServer = (value: Schema.Json): boolean => {
+  if (value === null) return false
+  // SAFETY: every mcp value is JSON; a primitive has no `type`, so it reads undefined and fails the discriminator.
+  const type = (value as { type?: string }).type
+
+  return type === "local" || type === "remote"
+}
+
+// Existing installs keep their config; lift any legacy flat MCP entries into the native `servers` shape and add the
+// bundled entries they lack, never dropping an entry the user configured.
 export function mergeBundledMcp(directory: string) {
   for (const name of ["opencode.jsonc", "opencode.json"]) {
     const file = path.join(directory, name)
@@ -215,20 +225,31 @@ export function mergeBundledMcp(directory: string) {
 
     const mcp = Option.getOrUndefined(decodeConfig(current.mcp)) ?? {}
     const servers: Record<string, Schema.Json> = Option.getOrUndefined(decodeMcp(mcp.servers)) ?? {}
-    let added = false
+    let changed = false
 
-    for (const [key, value] of Object.entries(BUNDLED_MCP)) {
-      // Skip an entry the config already carries, whether as a native server or a legacy flat one, so the merge never
-      // duplicates or replaces what is there.
-      if (servers[key] === undefined && mcp[key] === undefined) {
+    // A legacy flat entry (mcp.<name>) is decoded through the lossy V1 schema, which drops description, disabled and
+    // protocol. Lift it into the native `servers` shape, keeping every field, so those survive.
+    for (const [key, value] of Object.entries(mcp)) {
+      if (key === "servers" || key === "timeout" || !isLegacyServer(value)) continue
+
+      if (servers[key] === undefined) {
         servers[key] = value
-        added = true
+        changed = true
       }
     }
 
-    if (!added) return
+    for (const [key, value] of Object.entries(BUNDLED_MCP)) {
+      if (servers[key] === undefined) {
+        servers[key] = value
+        changed = true
+      }
+    }
 
-    current.mcp = { ...mcp, servers }
+    if (!changed) return
+
+    const timeout = mcp.timeout
+
+    current.mcp = timeout === undefined ? { servers } : { timeout, servers }
     writeFileSync(file, `${JSON.stringify(current, null, 2)}\n`)
 
     return

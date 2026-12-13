@@ -138,7 +138,7 @@ describe("bundled MCP servers", () => {
     expect(Option.getOrThrow(decodeEntry(mcp.playwright)).disabled).toBe(true)
   })
 
-  test("merge keeps a legacy flat entry and adds the missing bundled ones natively", () => {
+  test("merge lifts a legacy flat entry into servers, keeping its fields, and adds the missing bundled ones", () => {
     const directory = dir()
     writeFileSync(
       path.join(directory, "opencode.jsonc"),
@@ -149,11 +149,12 @@ describe("bundled MCP servers", () => {
     mergeBundledMcp(directory)
     const raw = readFileSync(path.join(directory, "opencode.jsonc"), "utf8")
     const servers = serversOf(raw)
-    // SAFETY: the merge writes the flat entry through untouched and adds the bundled servers under mcp.servers.
-    const written = JSON.parse(raw) as { mcp?: { fetch?: { disabled?: boolean }; playwright?: unknown } }
+    // SAFETY: the merge lifts the flat entry into mcp.servers and drops it from the flat shape.
+    const written = JSON.parse(raw) as { mcp?: { fetch?: unknown } }
 
-    expect(written.mcp?.fetch?.disabled).toBe(false)
-    expect(written.mcp?.playwright).toBeUndefined()
+    expect(written.mcp?.fetch).toBeUndefined()
+    expect(Option.getOrThrow(decodeEntry(servers.fetch)).disabled).toBe(false)
+    expect(Option.getOrThrow(decodeEntry(servers.fetch)).description).toBe("custom fetch")
     expect(Option.getOrThrow(decodeEntry(servers.playwright)).disabled).toBe(true)
   })
 
