@@ -35,6 +35,21 @@ export const SHOW_WINDOWS = ["day", "week", "month", "all", "custom"] as const
 
 export type ShowWindow = (typeof SHOW_WINDOWS)[number]
 
+/** A fixed view preset: the groupBy and Show window the view menu applies in one click. */
+export type SavedView = { id: string; labelKey: string; groupBy: GroupBy; show: ShowWindow }
+
+export const SAVED_VIEWS: readonly SavedView[] = [
+  { id: "all", labelKey: "navigation.view.preset.all", groupBy: "none", show: "all" },
+  { id: "recents", labelKey: "navigation.view.preset.recents", groupBy: "date", show: "week" },
+  { id: "attention", labelKey: "navigation.view.preset.attention", groupBy: "status", show: "all" },
+  { id: "project", labelKey: "navigation.view.preset.project", groupBy: "project", show: "week" },
+]
+
+/** The preset matching the current config, for the menu's radio; undefined when none matches. */
+export function activeViewId(groupBy: GroupBy, show: ShowWindow): string | undefined {
+  return SAVED_VIEWS.find((view) => view.groupBy === groupBy && view.show === show)?.id
+}
+
 /** The days a Custom window can reach back, and its value before you set one. */
 export const SHOW_DAYS = { min: 1, max: 365, default: 14 } as const
 

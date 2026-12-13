@@ -7,11 +7,13 @@ import { MenuScroll } from "@opencode/ui/menu-scroll"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
 import {
+  activeViewId,
   DEFAULT_CUSTOM_LAYOUT,
   effectiveGroupBy,
   GROUP_BYS,
   groupBysFor,
   ROW_DETAILS,
+  SAVED_VIEWS,
   SHOW_WINDOWS,
   STATUSES,
   type GroupBy,
@@ -83,6 +85,12 @@ export function NavigationViewMenu(props: {
 
   const filterCount = () => FILTER_KINDS.reduce((sum, kind) => sum + props.filters[kind].length, 0)
 
+  const activeViewLabel = () => {
+    const view = SAVED_VIEWS.find((item) => item.id === activeViewId(navigation().groupBy, navigation().show))
+
+    return view ? language.t(view.labelKey) : ""
+  }
+
   return (
     <Menu gutter={4} modal={false} placement="bottom-end">
       <Menu.Trigger
@@ -97,6 +105,31 @@ export function NavigationViewMenu(props: {
       <Menu.Portal>
         <Menu.Content class="w-max min-w-[220px] max-w-[280px] !p-0">
           <MenuScroll class="max-h-[min(32rem,70dvh)]" viewportClass="p-0.5">
+            <Menu.Sub gutter={4} overflowPadding={16} overlap>
+              <Menu.SubTrigger
+                data-action="navigation-view-views"
+                shortcut={activeViewLabel()}
+                class="[&_[data-slot=menu-v2-item-chevron]]:text-v2-icon-icon-muted"
+              >
+                <span>{language.t("navigation.view.views")}</span>
+              </Menu.SubTrigger>
+              <Menu.Portal>
+                <Menu.SubContent class="min-w-[160px]">
+                  <Menu.RadioGroup
+                    value={activeViewId(navigation().groupBy, navigation().show) ?? ""}
+                    onChange={(value) => {
+                      const view = SAVED_VIEWS.find((item) => item.id === value)
+
+                      if (view) settings.navigation.set({ groupBy: view.groupBy, show: view.show })
+                    }}
+                  >
+                    <For each={SAVED_VIEWS}>
+                      {(view) => <Menu.RadioItem value={view.id}>{language.t(view.labelKey)}</Menu.RadioItem>}
+                    </For>
+                  </Menu.RadioGroup>
+                </Menu.SubContent>
+              </Menu.Portal>
+            </Menu.Sub>
             <Menu.Sub gutter={4} overflowPadding={16} overlap>
               <Menu.SubTrigger
                 data-action="navigation-view-groupBy"

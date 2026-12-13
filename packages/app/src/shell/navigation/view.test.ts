@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { ServerConnection } from "@/runtime/server/registry"
 import {
+  activeViewId,
   DEFAULT_NAVIGATION,
   EMPTY_NAVIGATION_FILTERS,
   EMPTY_NAVIGATION_GROUPS,
@@ -691,5 +692,15 @@ describe("navigationView search and filters", () => {
     expect(flat({ sessions, filters: { ...EMPTY_NAVIGATION_FILTERS, server: [REMOTE] } })).toEqual([
       key("remote", REMOTE),
     ])
+  })
+})
+
+describe("activeViewId", () => {
+  test("matches the preset whose groupBy and show equal the current config", () => {
+    expect(activeViewId("none", "all")).toBe("all")
+    expect(activeViewId("date", "week")).toBe("recents")
+    expect(activeViewId("status", "all")).toBe("attention")
+    expect(activeViewId("project", "week")).toBe("project")
+    expect(activeViewId("server", "day")).toBeUndefined()
   })
 })
