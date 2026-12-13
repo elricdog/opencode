@@ -356,7 +356,8 @@ function constructRows(input: Input) {
   )
 
   const visible = (content: Content) =>
-    !(commentary.has(content) && input.place(content, true).placement === "hidden") && input.shows(content)
+    !(content.type === "text" && input.place(content, commentary.has(content)).placement === "hidden") &&
+    input.shows(content)
 
   const contentVisible = (content: Content) => {
     if (content.type === "tool" && content.name === "execute") {

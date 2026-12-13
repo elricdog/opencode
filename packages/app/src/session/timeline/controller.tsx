@@ -199,6 +199,7 @@ export function createTimelineController(input: {
       notices: { ...detail.notices },
       tools: { ...detail.tools },
       commentary: { ...detail.commentary },
+      responses: { ...detail.responses },
     }
   })
 

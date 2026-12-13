@@ -143,6 +143,7 @@ const generalSchema = Persistence.struct({
     notices: placementOnlySchema,
     tools: placementOnlySchema,
     commentary: placementOnlySchema,
+    responses: placementOnlySchema,
   }),
   showCustomAgents: Schema.Boolean,
   showTurnDiffs: Schema.Boolean,

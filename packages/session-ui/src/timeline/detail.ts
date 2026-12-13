@@ -1,7 +1,16 @@
 import type { SessionMessageInfo } from "@opencode/client/promise"
 import { shellResultFailed } from "../message/current-tool-state"
 
-export const timelineCategories = ["shell", "edit", "thinking", "subagents", "notices", "tools", "commentary"] as const
+export const timelineCategories = [
+  "shell",
+  "edit",
+  "thinking",
+  "subagents",
+  "notices",
+  "tools",
+  "commentary",
+  "responses",
+] as const
 
 export type TimelineCategory = (typeof timelineCategories)[number]
 
@@ -17,6 +26,7 @@ export type TimelineDetail = {
   notices: { placement: TimelinePlacement }
   tools: { placement: TimelinePlacement }
   commentary: { placement: TimelinePlacement }
+  responses: { placement: TimelinePlacement }
 }
 
 export const timelinePresets = [
@@ -30,6 +40,7 @@ export const timelinePresets = [
       notices: { placement: "separate" },
       tools: { placement: "separate" },
       commentary: { placement: "separate" },
+      responses: { placement: "separate" },
     },
   },
   {
@@ -42,6 +53,7 @@ export const timelinePresets = [
       notices: { placement: "grouped" },
       tools: { placement: "grouped" },
       commentary: { placement: "separate" },
+      responses: { placement: "separate" },
     },
   },
   {
@@ -54,6 +66,7 @@ export const timelinePresets = [
       notices: { placement: "grouped" },
       tools: { placement: "grouped" },
       commentary: { placement: "separate" },
+      responses: { placement: "separate" },
     },
   },
   {
@@ -66,6 +79,7 @@ export const timelinePresets = [
       notices: { placement: "hidden" },
       tools: { placement: "hidden" },
       commentary: { placement: "separate" },
+      responses: { placement: "separate" },
     },
   },
   {
@@ -78,6 +92,20 @@ export const timelinePresets = [
       notices: { placement: "hidden" },
       tools: { placement: "hidden" },
       commentary: { placement: "separate" },
+      responses: { placement: "separate" },
+    },
+  },
+  {
+    id: "prompts",
+    value: {
+      shell: { placement: "hidden", details: "collapsed" },
+      edit: { placement: "hidden", details: "collapsed" },
+      thinking: { placement: "hidden", details: "collapsed" },
+      subagents: { placement: "hidden" },
+      notices: { placement: "hidden" },
+      tools: { placement: "hidden" },
+      commentary: { placement: "hidden" },
+      responses: { placement: "hidden" },
     },
   },
 ] as const satisfies readonly { id: string; value: TimelineDetail }[]

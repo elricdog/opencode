@@ -429,8 +429,11 @@ export namespace Timeline {
     )
 
     const visible = (content: Content, showReasoning: boolean, detail?: TimelineDetail) =>
-      !(placeOf && commentary.has(content) && placeOf(content, true).placement === "hidden") &&
-      shows(content, showReasoning, detail)
+      !(
+        placeOf &&
+        content.type === "text" &&
+        placeOf(content, commentary.has(content)).placement === "hidden"
+      ) && shows(content, showReasoning, detail)
 
     const visibleNotice = (message: Notice) => !detail || placeNotice(message, detail, "current") !== "hidden"
 

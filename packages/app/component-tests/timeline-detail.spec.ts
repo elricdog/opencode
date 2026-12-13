@@ -8,7 +8,7 @@ test("maps grouped and collapsed switches to the timeline settings", async ({ mo
   const collapsed = shell.getByRole("switch", { name: "Shell collapsed", exact: true })
   const value = component.locator('[data-slot="timeline-detail-fixture-value"]')
 
-  await expect(component.getByRole("switch")).toHaveCount(10)
+  await expect(component.getByRole("switch")).toHaveCount(11)
   await expect(component.getByText("Activity", { exact: true })).toHaveCount(0)
   await expect(grouped).toBeChecked()
   await expect(collapsed).toBeChecked()
@@ -137,9 +137,16 @@ test("keeps visibility and switches in sync with the preset slider", async ({ mo
   const slider = component.getByRole("slider", { name: "Timeline detail" })
   await slider.focus()
   await slider.press("Home")
+  await expect(slider).toHaveAttribute("aria-valuetext", "Prompts only")
+  // Prompts only hides every category, including the text ones, so no switch is available.
+  await expect(component.getByRole("switch")).toHaveCount(0)
+  await expect(component.locator('[data-slot="timeline-detail-unavailable"]')).toHaveCount(11)
+  await expect(component.locator('[data-action="timeline-detail-visibility"][aria-pressed="false"]')).toHaveCount(8)
+  await slider.press("ArrowRight")
   await expect(slider).toHaveAttribute("aria-valuetext", "Messages only")
-  // Messages only hides every activity but keeps commentary, which is text.
-  await expect(component.getByRole("switch")).toHaveAccessibleName("Commentary grouped")
+  // Messages only hides every activity but keeps the text: commentary and responses.
+  await expect(component.getByRole("switch", { name: "Commentary grouped", exact: true })).toBeVisible()
+  await expect(component.getByRole("switch", { name: "Responses grouped", exact: true })).toBeVisible()
   await expect(component.locator('[data-slot="timeline-detail-unavailable"]')).toHaveCount(9)
   await expect(component.locator('[data-action="timeline-detail-visibility"][aria-pressed="false"]')).toHaveCount(6)
   await component.getByRole("button", { name: "Shell visibility" }).click()
@@ -148,9 +155,9 @@ test("keeps visibility and switches in sync with the preset slider", async ({ mo
   await slider.focus()
   await slider.press("End")
   await expect(slider).toHaveAttribute("aria-valuetext", "Everything")
-  await expect(component.getByRole("switch")).toHaveCount(10)
+  await expect(component.getByRole("switch")).toHaveCount(11)
   await expect(component.locator('[data-slot="timeline-detail-unavailable"]')).toHaveCount(0)
-  await expect(component.locator('[data-action="timeline-detail-visibility"][aria-pressed="true"]')).toHaveCount(7)
+  await expect(component.locator('[data-action="timeline-detail-visibility"][aria-pressed="true"]')).toHaveCount(8)
   await expect(component.getByRole("switch", { checked: true })).toHaveCount(0)
 })
 
@@ -273,9 +280,9 @@ for (const direction of ["ltr", "rtl"]) {
         await slider.focus()
         await slider.press("Home")
 
-        for (const position of [0, 1, 2, 3, 4]) {
+        for (const position of [0, 1, 2, 3, 4, 5]) {
           if (position > 0) await slider.press("ArrowUp")
-          await expect(track).toHaveCSS("--timeline-detail-progress", `${position * 25}%`)
+          await expect(track).toHaveCSS("--timeline-detail-progress", `${position * 20}%`)
           await expect(track.locator("span[data-selected]")).toHaveCount(position + 1)
           await expect(track.locator("span").nth(position)).toHaveCSS(
             "background-color",
@@ -293,7 +300,7 @@ for (const direction of ["ltr", "rtl"]) {
             }
           })
 
-          expect(fill.fraction).toBeCloseTo(position / 4, 2)
+          expect(fill.fraction).toBeCloseTo(position / 5, 2)
           expect(fill.start).toBe("0px")
           expect(fill.color).not.toBe(fill.remainder)
           const marker = await track.locator("span").nth(position).boundingBox()
@@ -301,7 +308,7 @@ for (const direction of ["ltr", "rtl"]) {
           expect(marker).not.toBeNull()
           expect(bounds).not.toBeNull()
           expect((marker!.x + marker!.width / 2 - bounds!.x) / bounds!.width).toBeCloseTo(
-            direction === "rtl" ? 1 - position / 4 : position / 4,
+            direction === "rtl" ? 1 - position / 5 : position / 5,
             2,
           )
         }

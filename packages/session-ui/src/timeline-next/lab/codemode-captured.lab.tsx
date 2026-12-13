@@ -52,6 +52,7 @@ const presetLabels = {
   compact: "Compact",
   quiet: "Quiet",
   "text-only": "Messages only",
+  prompts: "Prompts only",
 } as const
 
 // The control's default is a fixed 232px of equal segments, too narrow for these labels.

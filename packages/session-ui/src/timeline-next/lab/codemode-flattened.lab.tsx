@@ -28,6 +28,7 @@ const presetLabels = {
   compact: "Compact",
   quiet: "Quiet",
   "text-only": "Messages only",
+  prompts: "Prompts only",
 } as const
 
 const segments = { width: "auto" }

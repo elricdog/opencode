@@ -1734,7 +1734,7 @@ test("changes timeline presets and saves custom thinking details", async ({ page
   await expect(slider).toBeEnabled()
   await slider.press("Home")
 
-  for (const [index, name] of ["Messages only", "Quiet", "Compact", "Detailed", "Everything"].entries()) {
+  for (const [index, name] of ["Prompts only", "Messages only", "Quiet", "Compact", "Detailed", "Everything"].entries()) {
     if (index) await slider.press("ArrowRight")
     await expect(slider).toHaveValue(String(index))
     await expect(slider).toHaveAttribute("aria-valuetext", name)

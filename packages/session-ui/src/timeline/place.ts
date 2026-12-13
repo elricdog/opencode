@@ -133,7 +133,18 @@ function placeFact(fact: Placeable, detail: TimelineDetail, timeline: TimelineKi
   const category = categoryOf(fact)
 
   if (fact.kind === "text") {
-    if (!commentary) return { placement: "separate", group: "part", opens: timeline === "next" ? false : undefined }
+    // The answer a turn ends on is text of its own: the Responses setting shows or hides it.
+    if (!commentary) {
+      const placement = detail.responses.placement
+
+      return {
+        category: "responses",
+        placement,
+        group: placement === "separate" ? "part" : "context",
+        opens: timeline === "next" ? false : undefined,
+      }
+    }
+
     const placement = detail.commentary.placement
 
     return {

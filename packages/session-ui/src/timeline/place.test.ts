@@ -30,7 +30,7 @@ describe("place", () => {
 
     expect(placed.map((item) => [item.category, item.group])).toEqual([
       ["commentary", "context"],
-      [undefined, "part"],
+      ["responses", "part"],
     ])
   })
 
@@ -42,7 +42,21 @@ describe("place", () => {
 
     expect(placement(custom({ commentary: { placement: "grouped" } }))).toBe("grouped")
     expect(placement(custom({ commentary: { placement: "hidden" } }))).toBe("hidden")
-    expect(place(text, custom({}), { timeline: "current" })[0]).toEqual({ placement: "separate", group: "part" })
+    expect(place(text, custom({}), { timeline: "current" })[0]).toEqual({
+      category: "responses",
+      placement: "separate",
+      group: "part",
+    })
+  })
+
+  test("responses follow the responses setting", () => {
+    const text = [{ kind: "text" as const }]
+
+    const placement = (detail: TimelineDetail) => place(text, detail, { timeline: "current" })[0]!.placement
+
+    expect(placement(custom({ responses: { placement: "grouped" } }))).toBe("grouped")
+    expect(placement(custom({ responses: { placement: "hidden" } }))).toBe("hidden")
+    expect(placement(preset("prompts"))).toBe("hidden")
   })
 
   test("thoughts follow the thinking setting, and open only in the current timeline", () => {
