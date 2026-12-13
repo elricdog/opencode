@@ -7,6 +7,21 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.10.1",
+    date: "2026-12-13",
+    notes: [
+      "The Tools settings list refreshes when a plugin registers tools, so a new tool appears without reopening Settings",
+    ],
+  },
+  {
+    version: "1.10.0",
+    date: "2026-12-13",
+    notes: [
+      "Bundled MCP servers seed in the native config format, so each keeps its description, disabled state and protocol on a fresh install",
+      "Enable all and disable all buttons in Settings > Extensions toggle every MCP server at once",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-13",
     notes: [
