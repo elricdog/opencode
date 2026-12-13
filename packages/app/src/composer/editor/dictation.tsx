@@ -53,8 +53,17 @@ export const DictationControl: Component<{ controller: ComposerEditorModel; disa
     next.effects.forEach(run)
   }
 
+  // Plain HTTP LAN origins are not a secure context: mediaDevices and MediaRecorder are absent there.
+  const micAvailable = () => navigator.mediaDevices?.getUserMedia !== undefined && typeof MediaRecorder !== "undefined"
+
   const run = (effect: DictationEffect) => {
     if (effect.type === "mic.request") {
+      if (!micAvailable()) {
+        dispatch({ type: "mic.denied", attempt: effect.attempt })
+
+        return
+      }
+
       void navigator.mediaDevices
         .getUserMedia({ audio: true })
         .then((media) => {
@@ -102,10 +111,12 @@ export const DictationControl: Component<{ controller: ComposerEditorModel; disa
       void recorded.blob
         .arrayBuffer()
         .then(async (buffer) => {
-          let binary = ""
           const bytes = new Uint8Array(buffer)
+          // Chunked so a long recording does not call String.fromCharCode per byte.
+          let binary = ""
 
-          for (const byte of bytes) binary += String.fromCharCode(byte)
+          for (let start = 0; start < bytes.length; start += 0x8000)
+            binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000))
 
           const result = await server.ctx.sdk.api.experimental.generate.transcription({
             model: { id: target.id, providerID: target.providerID },
