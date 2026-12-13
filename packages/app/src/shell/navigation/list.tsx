@@ -10,6 +10,7 @@ import {
   Switch,
   type JSX,
 } from "solid-js"
+import { Portal } from "solid-js/web"
 import { ActivityRing } from "@opencode/ui/activity-ring"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Button } from "@opencode/ui/button"
@@ -303,6 +304,7 @@ export function NavigationList(props: NavigationListProps) {
       data-shortcut-hints={hints() ? "" : undefined}
       data-narrow={ctx.narrow ? "" : undefined}
       class="flex size-full min-h-0 flex-col [app-region:no-drag]"
+      classList={{ "cursor-grabbing": !!dragState.key }}
       onKeyDown={onKeyDown}
       onFocusIn={onFocusIn}
     >
@@ -386,6 +388,21 @@ export function NavigationList(props: NavigationListProps) {
             </div>
           </div>
         )}
+      </Show>
+      <Show when={dragState.key}>
+        <Portal>
+          <div
+            data-slot="navigation-drag-ghost"
+            aria-hidden="true"
+            class="pointer-events-none fixed z-50 flex max-w-[240px] -rotate-1 items-center gap-1.5 rounded-[6px] border border-v2-border-border-focus bg-v2-background-bg-raised px-2 py-1 text-[13px] leading-4 text-v2-text-text-base shadow-lg"
+            style={{ left: `${dragState.x + 12}px`, top: `${dragState.y + 14}px` }}
+          >
+            <span class="size-2 shrink-0 rounded-full bg-v2-background-bg-accent" aria-hidden="true" />
+            <span dir="auto" class="min-w-0 truncate">
+              {dragState.title}
+            </span>
+          </div>
+        </Portal>
       </Show>
     </div>
   )
@@ -514,6 +531,7 @@ function SectionView(props: {
       data-kind={props.section.kind}
       data-group-id={group()?.id}
       data-collapsed={props.section.collapsed && props.section.rows.length === 0 ? "" : undefined}
+      data-droppable={group() && dragState.key ? "" : undefined}
       data-drop-target={dragState.over === props.section.id ? "" : undefined}
       aria-label={label() === undefined ? language.t("sidebar.sessions") : undefined}
       aria-labelledby={label() === undefined ? undefined : headerId}

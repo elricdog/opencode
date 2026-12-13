@@ -212,3 +212,19 @@
 [data-kind="group"][data-collapsed] + [data-kind="group"] {
   margin-block-start: -6px;
 }
+
+/* While a session is dragged its row steps back, every group section shows a dashed landing outline and the
+   section under the pointer gets a solid ring, so the drop target reads at a glance. */
+[data-slot="navigation-row"][data-dragging] {
+  opacity: 0.45;
+}
+
+[data-droppable] {
+  outline: 1px dashed var(--v2-border-border-focus);
+  outline-offset: -1px;
+}
+
+[data-drop-target] {
+  outline: 2px solid var(--v2-border-border-focus);
+  outline-offset: -1px;
+}

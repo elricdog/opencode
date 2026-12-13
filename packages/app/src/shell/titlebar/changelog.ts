@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.10",
+    date: "2026-12-13",
+    notes: [
+      "Dragging a session shows a floating card under the cursor, outlines every group as a landing zone and rings the one under the pointer",
+    ],
+  },
+  {
     version: "1.7.9",
     date: "2026-12-13",
     notes: [

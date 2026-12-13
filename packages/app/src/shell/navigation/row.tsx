@@ -123,7 +123,7 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return
 
-    beginDrag(key(), event.clientX, event.clientY, (section) => {
+    beginDrag(key(), session().title, event.clientX, event.clientY, (section) => {
       const group = section?.getAttribute("data-group-id")
 
       if (group) props.ctx.actions.onAssignGroup(key(), group)
