@@ -255,15 +255,20 @@ export const SettingsExtensions: Component<{
                           <span class="settings-mcp-status">
                             <span class="mcp-status-dot" data-status={status()} aria-hidden="true" />
                           </span>
-                          <Show
-                            when={managed() && links()}
-                            fallback={<TruncatedText text={item.name} class="settings-extension-name" />}
-                          >
-                            {(current) => <ConsoleName name={item.name} href={current().manage} />}
-                          </Show>
-                          <Show when={sources.mcp(item.name)?.overridden && links()}>
-                            {(current) => <ConsoleReplaced name={item.name} href={current().manage} />}
-                          </Show>
+                          <div class="flex min-w-0 flex-col">
+                            <Show
+                              when={managed() && links()}
+                              fallback={<TruncatedText text={item.name} class="settings-extension-name" />}
+                            >
+                              {(current) => <ConsoleName name={item.name} href={current().manage} />}
+                            </Show>
+                            <Show when={sources.mcp(item.name)?.overridden && links()}>
+                              {(current) => <ConsoleReplaced name={item.name} href={current().manage} />}
+                            </Show>
+                            <Show when={item.description}>
+                              {(description) => <span class="text-11-regular text-v2-text-text-muted">{description()}</span>}
+                            </Show>
+                          </div>
                         </div>
                         <div class="settings-extension-trailing">
                           <Show when={item.status.status === "failed"}>

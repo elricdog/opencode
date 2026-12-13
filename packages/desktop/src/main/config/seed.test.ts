@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test"
+import { Option, Predicate, Schema } from "effect"
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { globalConfigDirectory, seedConfigDirectory, applyFactorySettings } from "./seed"
+import { globalConfigDirectory, seedConfigDirectory, mergeBundledMcp, applyFactorySettings } from "./seed"
 import { createSettingsStore } from "../storage/store"
 import {
   BACKGROUND_COLOR_KEY,
@@ -66,6 +67,55 @@ describe("seedConfigDirectory", () => {
     expect(seedConfigDirectory(directory)).toBe(false)
     expect(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")).toBe("// mine\n{}")
   })
+})
+
+describe("bundled MCP servers", () => {
+  const decodeConfig = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json))
+  const decodeEntry = Schema.decodeUnknownOption(Schema.Struct({ disabled: Schema.Boolean, description: Schema.String }))
+
+  test("the seed ships them disabled, each with a description", () => {
+    const directory = dir()
+    seedConfigDirectory(directory)
+    const written = decodeConfig(JSON.parse(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")))
+    const mcp = Option.getOrUndefined(decodeConfig(Option.getOrThrow(written).mcp))
+
+    expect(mcp).toBeDefined()
+    expect(Object.keys(mcp).length).toBeGreaterThanOrEqual(9)
+
+    for (const entry of Object.values(mcp)) {
+      const decoded = decodeEntry(entry)
+
+      expect(Option.isSome(decoded)).toBe(true)
+      expect(Option.getOrThrow(decoded).disabled).toBe(true)
+      expect(Option.getOrThrow(decoded).description.length).toBeGreaterThan(0)
+    }
+  })
+
+  test("merge adds missing entries to an existing config without touching what is there", () => {
+    const directory = dir()
+    writeFileSync(
+      path.join(directory, "opencode.jsonc"),
+      JSON.stringify({
+        model: "mine",
+        mcp: { fetch: { type: "local", command: ["custom"], disabled: false, description: "custom fetch" } },
+      }),
+    )
+    mergeBundledMcp(directory)
+    const merged = decodeConfig(JSON.parse(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")))
+    const mcp = Option.getOrThrow(decodeConfig(Option.getOrThrow(merged).mcp))
+
+    expect(Option.getOrThrow(merged).model).toBe("mine")
+    expect(Option.getOrThrow(decodeEntry(mcp.fetch)).disabled).toBe(false)
+    expect(Option.getOrThrow(decodeEntry(mcp.playwright)).disabled).toBe(true)
+  })
+
+  test("merge leaves a commented config untouched", () => {
+    const directory = dir()
+    writeFileSync(path.join(directory, "opencode.jsonc"), "// mine\n{}")
+    mergeBundledMcp(directory)
+    expect(readFileSync(path.join(directory, "opencode.jsonc"), "utf8")).toBe("// mine\n{}")
+  })
+
 })
 
 describe("applyFactorySettings", () => {

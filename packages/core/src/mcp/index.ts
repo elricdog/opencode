@@ -1340,6 +1340,7 @@ export const layer = (options?: Options) =>
                 name,
                 status: status(entry),
                 title: entry.connection.client?.title,
+                description: entry.config.description,
                 integrationID: entry.integrationID,
               }),
             )

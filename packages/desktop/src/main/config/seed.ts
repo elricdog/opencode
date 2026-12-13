@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { Option, Schema } from "effect"
 import os from "node:os"
 import path from "node:path"
 import { getStore, type SettingsStore } from "../storage/store"
@@ -11,8 +12,8 @@ import {
 } from "../storage/keys"
 
 // SMIOpenCode defaults: the SMI OpenAI-compatible providers and the default model, without credentials.
-// Recipients add their own API keys in Settings > Providers; machine-specific plugins and MCP servers
-// are deliberately not part of the seed.
+// Recipients add their own API keys in Settings > Providers; machine-specific plugins are deliberately
+// not part of the seed. The bundled development MCP servers ship disabled (see BUNDLED_MCP).
 const qwen = (name: string, context: number) => ({
   name,
   modelID: "qwen",
@@ -57,6 +58,60 @@ const imageModel = (modelID: string, name: string): MediaModel => ({
   capabilities: { input: ["text"], output: ["image"] },
 })
 
+// Development MCP servers shipped with the installer: listed in Settings > Extensions, disabled until
+// the developer enables them, each with a one-line description of what it is for.
+const bundledMcp = (description: string, command: readonly string[]) => ({
+  type: "local",
+  command: [...command],
+  disabled: true,
+  description,
+})
+
+const BUNDLED_MCP = {
+  playwright: bundledMcp("Drive a real browser: navigate, click, type and screenshot to test web apps end to end", [
+    "npx",
+    "-y",
+    "@playwright/mcp@latest",
+  ]),
+  "chrome-devtools": bundledMcp("Inspect and debug a live Chrome tab: console, network, DOM and traces", [
+    "npx",
+    "-y",
+    "chrome-devtools-mcp@latest",
+  ]),
+  memory: bundledMcp("Keep a persistent knowledge graph of facts across sessions", [
+    "npx",
+    "-y",
+    "@modelcontextprotocol/server-memory@latest",
+  ]),
+  "sequential-thinking": bundledMcp("Break complex problems into structured step-by-step reasoning", [
+    "npx",
+    "-y",
+    "@modelcontextprotocol/server-sequential-thinking@latest",
+  ]),
+  context7: bundledMcp("Fetch up-to-date library and framework documentation on demand", [
+    "npx",
+    "-y",
+    "@upstash/context7-mcp@latest",
+  ]),
+  filesystem: bundledMcp("Read, write and search files inside the workspace directory", [
+    "npx",
+    "-y",
+    "@modelcontextprotocol/server-filesystem@latest",
+    ".",
+  ]),
+  everything: bundledMcp("Reference server with one example tool per MCP feature, to test clients", [
+    "npx",
+    "-y",
+    "@modelcontextprotocol/server-everything@latest",
+  ]),
+  shadcn: bundledMcp("Browse and add shadcn/ui components to the project", ["npx", "-y", "shadcn@latest", "mcp"]),
+  fetch: bundledMcp("Fetch web pages and APIs over HTTP and return readable content", [
+    "npx",
+    "-y",
+    "@kazuph/mcp-fetch@latest",
+  ]),
+}
+
 const SMI_DEFAULTS = {
   $schema: "https://opencode.ai/config.json",
   model: "serveria/qwen",
@@ -82,6 +137,7 @@ const SMI_DEFAULTS = {
   agents: { title: { model: "serveria/qwen-768k" } },
   // ServerIA is the default web search provider; Settings > Preferences switches it.
   websearch: { provider: "serveria" },
+  mcp: BUNDLED_MCP,
   // The fork's self-hosted OpenTunnel relay, so remote access pairs through SMI2000's server, not the hosted default.
   experimental: {
     opentunnel_api: "https://serveriatunnel.smi2000.net:9091",
@@ -107,13 +163,64 @@ export function seedConfigDirectory(directory: string) {
   return true
 }
 
+const decodeConfig = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json))
+
+const decodeMcp = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json))
+
+// Existing installs keep their config; add the bundled MCP entries they lack, never touching what is there.
+export function mergeBundledMcp(directory: string) {
+  for (const name of ["opencode.jsonc", "opencode.json"]) {
+    const file = path.join(directory, name)
+
+    if (!existsSync(file)) continue
+
+    let current: Record<string, Schema.Json>
+
+    try {
+      const decoded = decodeConfig(JSON.parse(readFileSync(file, "utf8")))
+
+      if (Option.isNone(decoded)) return
+
+      current = decoded.value
+    } catch {
+      return // A commented config stays untouched rather than losing its comments.
+    }
+
+    const merged: Record<string, Schema.Json> = Option.getOrUndefined(decodeMcp(current.mcp)) ?? {}
+    let added = false
+
+    for (const [key, value] of Object.entries(BUNDLED_MCP)) {
+      if (merged[key] === undefined) {
+        merged[key] = value
+        added = true
+      }
+    }
+
+    if (!added) return
+
+    current.mcp = merged
+    writeFileSync(file, `${JSON.stringify(current, null, 2)}\n`)
+
+    return
+  }
+}
+
 export function seedGlobalConfig() {
   const store = getStore()
+  const directory = globalConfigDirectory()
 
-  if (store.get(GLOBAL_CONFIG_SEEDED_KEY) === true) return
+  if (store.get(GLOBAL_CONFIG_SEEDED_KEY) === true) {
+    try {
+      mergeBundledMcp(directory)
+    } catch {
+      // Merging must never block startup; the next launch retries.
+    }
+
+    return
+  }
 
   try {
-    seedConfigDirectory(globalConfigDirectory())
+    seedConfigDirectory(directory)
     store.set(GLOBAL_CONFIG_SEEDED_KEY, true)
   } catch {
     // Seeding must never block startup; the flag stays unset so the next launch retries.

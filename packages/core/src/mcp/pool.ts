@@ -122,6 +122,8 @@ export const key = (input: RemoteKey | LocalKey) => {
             } satisfies Record<keyof Mcp.OAuthConfig, Schema.Json>),
       // A remote server's URL gains ?codemode=false unless Code Mode is off.
       codemode: input.config.codemode !== false,
+      // The description is display copy, not connection behavior.
+      description: null,
       // Servers that use an identity are never pooled, so the key leaves it out and stays as it was.
     } satisfies Record<Exclude<keyof Mcp.RemoteConfig, "identity"> | "credential", Schema.Json>)
   }
@@ -136,6 +138,8 @@ export const key = (input: RemoteKey | LocalKey) => {
     environment: fingerprint(input.config.environment),
     // Decides how this Location exposes the tools, not how the connection behaves.
     codemode: null,
+    // The description is display copy, not connection behavior.
+    description: null,
   } satisfies Record<keyof Mcp.LocalConfig | "plane", Schema.Json>)
 }
 
