@@ -10,8 +10,6 @@ import {
   Switch,
   type JSX,
 } from "solid-js"
-import { PointerActivationConstraints } from "@dnd-kit/dom"
-import { DragDropProvider, PointerSensor, useDroppable } from "@dnd-kit/solid"
 import { ActivityRing } from "@opencode/ui/activity-ring"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Button } from "@opencode/ui/button"
@@ -53,6 +51,8 @@ import {
   type NavigationRowActions,
   type NavigationRowContext,
 } from "./row"
+import { dragState } from "./drag"
+import { useDoubleTap } from "./double-tap"
 import { shownLayout } from "./row-layout"
 import "@/shell/titlebar/tab-groups.css"
 import "@/shell/titlebar/titlebar.css"
@@ -296,21 +296,6 @@ export function NavigationList(props: NavigationListProps) {
   }
 
   return (
-    <DragDropProvider
-      sensors={[
-        PointerSensor.configure({
-          activationConstraints: [new PointerActivationConstraints.Distance({ value: 4 })],
-        }),
-      ]}
-      onDragEnd={(event) => {
-        if (event.canceled) return
-
-        const source = String(event.operation.source?.id ?? "")
-        const target = String(event.operation.target?.id ?? "")
-
-        if (source && target.startsWith("group:")) props.onAssignGroup(source, target.slice("group:".length))
-      }}
-    >
     <div
       ref={root}
       data-component="navigation-list"
@@ -403,7 +388,6 @@ export function NavigationList(props: NavigationListProps) {
         )}
       </Show>
     </div>
-    </DragDropProvider>
   )
 }
 
@@ -426,17 +410,7 @@ function SectionView(props: {
 
   const group = () => (props.section.heading?.type === "group" ? props.section.heading.group : undefined)
 
-  // A manual group section takes a dropped session, assigning it to the group.
-  const droppable = useDroppable({
-    get id() {
-      const value = group()
-
-      return value ? `group:${value.id}` : ""
-    },
-    get disabled() {
-      return !group()
-    },
-  })
+  const [renamingProject, setRenamingProject] = createSignal(false)
 
   const actions = () => props.groupActions
 
@@ -458,7 +432,17 @@ function SectionView(props: {
 
   const stopRenaming = () => {
     setRenaming(false)
+    setRenamingProject(false)
     requestAnimationFrame(() => document.getElementById(headerId)?.focus())
+  }
+
+  const renameProject = (target: { server: ServerConnection.Key; projectID: string }, name: string) => {
+    const ctx = global.serverCtx(target.server)
+
+    void ctx?.sdk.api.project
+      .update({ projectID: target.projectID, name })
+      .then((project) => ctx?.sync.project.update(project))
+      .catch((cause: unknown) => console.error(cause))
   }
 
   const groupMenu = () => (
@@ -525,12 +509,12 @@ function SectionView(props: {
 
   return (
     <div
-      ref={droppable.ref}
       role="group"
       data-section={props.section.id}
       data-kind={props.section.kind}
+      data-group-id={group()?.id}
       data-collapsed={props.section.collapsed && props.section.rows.length === 0 ? "" : undefined}
-      data-drop-target={droppable.isDropTarget() ? "" : undefined}
+      data-drop-target={dragState.over === props.section.id ? "" : undefined}
       aria-label={label() === undefined ? language.t("sidebar.sessions") : undefined}
       aria-labelledby={label() === undefined ? undefined : headerId}
       class="flex shrink-0 flex-col rounded-[6px] data-[drop-target]:bg-v2-overlay-simple-overlay-hover"
@@ -554,9 +538,28 @@ function SectionView(props: {
               </Show>
             }
           >
-            <SectionHeader
-              id={headerId}
-              label={text()}
+            <Show
+              when={!renamingProject() || !project()}
+              fallback={
+                <Show when={project()}>
+                  {(item) => (
+                    <ProjectNameField
+                      server={item().server}
+                      projectID={item().projectID}
+                      name={text()}
+                      onCommit={(name) => {
+                        renameProject(item(), name)
+                        stopRenaming()
+                      }}
+                      onCancel={stopRenaming}
+                    />
+                  )}
+                </Show>
+              }
+            >
+              <SectionHeader
+                id={headerId}
+                label={text()}
               leading={leading()}
               collapsible={props.section.collapsible}
               collapsed={props.section.collapsed}
@@ -569,9 +572,10 @@ function SectionView(props: {
               }
               menu={hasMenu() ? groupMenu : undefined}
               renaming={renaming()}
-              onRenameRequest={group() ? () => setRenaming(true) : undefined}
+              onRenameRequest={group() ? () => setRenaming(true) : project() ? () => setRenamingProject(true) : undefined}
               onToggle={() => props.onToggleSection(props.section.id)}
             />
+            </Show>
           </Show>
         )}
       </Show>
@@ -710,6 +714,8 @@ function SectionHeader(props: {
     if (props.renaming) event.preventDefault()
   }
 
+  const doubleTap = useDoubleTap(() => props.onRenameRequest?.())
+
   const body = () => (
     <>
       <Show
@@ -719,7 +725,7 @@ function SectionHeader(props: {
             id={props.id}
             class="flex h-6 min-w-0 flex-1 items-center gap-2 ps-2 text-[13px] leading-4 font-medium text-v2-text-text-faint"
             classList={{ "pe-2": !props.menu, "pe-8": !!props.menu }}
-            onDblClick={props.onRenameRequest}
+            onClick={doubleTap}
           >
             {leading()}
             <span class="min-w-0 truncate">{props.label}</span>
@@ -732,8 +738,10 @@ function SectionHeader(props: {
           aria-expanded={!props.collapsed}
           class="group/toggle flex h-6 min-w-0 flex-1 items-center gap-1 rounded-[6px] ps-2 text-start text-[13px] leading-4 font-medium text-v2-text-text-faint hover:text-v2-text-text-base focus-visible:-outline-offset-2"
           classList={{ "pe-8": !props.tray, "pe-2": !!props.tray }}
-          onClick={() => props.onToggle()}
-          onDblClick={props.onRenameRequest}
+          onClick={(event) => {
+            props.onToggle()
+            doubleTap(event)
+          }}
         >
           {leading()}
           <span class="min-w-0 truncate" classList={{ "ms-1": !!props.leading }}>
@@ -957,6 +965,71 @@ function GroupNameField(props: { group: NavigationGroup; onCommit: (name: string
         dir="auto"
         value={props.group.name}
         aria-label={language.t("navigation.tabGroup.name")}
+        spellcheck={false}
+        autocomplete="off"
+        onBlur={(event) => commit(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          event.stopPropagation()
+
+          if (event.key === "Enter") {
+            event.preventDefault()
+            commit(event.currentTarget.value)
+
+            return
+          }
+
+          if (event.key !== "Escape") return
+          event.preventDefault()
+          done = true
+          props.onCancel()
+        }}
+      />
+    </div>
+  )
+}
+
+/** A project section's name, edited in place after a double tap on its header. */
+function ProjectNameField(props: {
+  server: ServerConnection.Key
+  projectID: string
+  name: string
+  onCommit: (name: string) => void
+  onCancel: () => void
+}) {
+  const language = useLanguage()
+
+  // Enter and Escape unmount the field, and its blur must not commit a second time.
+  let done = false
+
+  const commit = (value: string) => {
+    if (done) return
+    done = true
+
+    const name = value.trim()
+
+    if (!name || name === props.name) return props.onCancel()
+
+    props.onCommit(name)
+  }
+
+  return (
+    <div data-slot="navigation-project-rename" class="flex h-6 w-full min-w-0 shrink-0 items-center">
+      <TextInput
+        ref={(el) => {
+          // Two frames on, after the closing menu has returned focus to its trigger.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              el.focus()
+              el.select()
+            }),
+          )
+        }}
+        appearance="base"
+        surface="layer-1"
+        class="!w-full min-w-0"
+        dir="auto"
+        value={props.name}
+        aria-label={language.t("navigation.project.name")}
         spellcheck={false}
         autocomplete="off"
         onBlur={(event) => commit(event.currentTarget.value)}

@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.9",
+    date: "2026-12-13",
+    notes: [
+      "Dragging a session row onto a group section joins them, with the row and the target section highlighting while dragging",
+      "A double click renames a session, a group or a project in place",
+    ],
+  },
+  {
     version: "1.7.8",
     date: "2026-12-13",
     notes: ["The Help menu carries About and a read-only last row with the running version and its build date"],

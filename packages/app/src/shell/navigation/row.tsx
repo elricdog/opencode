@@ -1,5 +1,4 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js"
-import { useDraggable } from "@dnd-kit/solid"
 import type { SessionInfo } from "@opencode/client/promise"
 import { ActivityRing } from "@opencode/ui/activity-ring"
 import { useDialog } from "@opencode/ui/context/dialog"
@@ -24,6 +23,8 @@ import {
 } from "@/shell/titlebar/sidebar-selection"
 import { DraftTabItem, TabNavItem } from "@/shell/titlebar/tab-nav"
 import { sessionTabTitle } from "@/shell/titlebar/tab-title"
+import { beginDrag, dragState } from "./drag"
+import { useDoubleTap } from "./double-tap"
 import type {
   DraftKey,
   DraftRow,
@@ -118,12 +119,16 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
 
   const key = () => props.row.key
 
-  // Drag the row onto a group section header to assign it; a click under the sensor's distance still opens it.
-  const draggable = useDraggable({
-    get id() {
-      return key()
-    },
-  })
+  // Drag the row onto a group section to assign it; a plain click, or a drop outside a group, changes nothing.
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0) return
+
+    beginDrag(key(), event.clientX, event.clientY, (section) => {
+      const group = section?.getAttribute("data-group-id")
+
+      if (group) props.ctx.actions.onAssignGroup(key(), group)
+    })
+  }
 
   // The server's own copy when it has one, so rename, export and read state act on the real session.
   const info = createMemo((): SessionInfo => {
@@ -255,12 +260,12 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
 
   return (
     <div
-      ref={draggable.ref}
       data-titlebar-tab-slot
       data-orientation="vertical"
       data-active={props.row.selected}
-      data-dragging={draggable.isDragSource() ? "" : undefined}
+      data-dragging={dragState.key === key() ? "" : undefined}
       data-slot="navigation-row"
+      onPointerDown={onPointerDown}
       data-row={key()}
       data-status={props.row.status}
       data-selected={props.row.selected ? "" : undefined}
@@ -572,6 +577,8 @@ function RowLines(props: {
 
   const global = useGlobal()
 
+  const doubleTap = useDoubleTap(() => props.onRenameRequest?.())
+
   const session = () => props.row.session
 
   const status = () => props.row.status
@@ -669,7 +676,7 @@ function RowLines(props: {
             data-slot="navigation-row-title"
             dir="auto"
             class="min-w-0 flex-1 truncate text-[13px] leading-4 font-normal tracking-[-0.04px] text-v2-text-text-base"
-            onDblClick={props.onRenameRequest}
+            onClick={doubleTap}
           >
             {sessionTabTitle(session().title, language.t("session.tab.session"))}
           </span>
