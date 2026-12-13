@@ -17,7 +17,9 @@ import {
 
 // The composer's dictation button: record from the microphone, transcribe through the first
 // available transcription model, and insert the text at the caret.
-export const DictationControl: Component<{ controller: ComposerEditorModel; disabled?: boolean }> = (props) => {
+export const DictationControl: Component<{ controller: ComposerEditorModel; disabled?: boolean; class?: string }> = (
+  props,
+) => {
   const i18n = useI18n()
   const server = useServer()
   const [state, setState] = createSignal(createDictationState())
@@ -161,6 +163,7 @@ export const DictationControl: Component<{ controller: ComposerEditorModel; disa
         data-action="composer-dictation"
         variant="ghost-muted"
         size="large"
+        class={props.class}
         icon={
           busy ? (
             <Loader class="size-4" />

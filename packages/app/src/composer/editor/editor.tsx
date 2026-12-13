@@ -1942,6 +1942,7 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
             />
           )}
         </For>
+        <DictationControl controller={props.controller} disabled={view.draftOnly} class="size-11 rounded-lg" />
       </Show>
       <div class="flex-1" />
       <Show
