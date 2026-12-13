@@ -13,7 +13,11 @@ import {
   groupBysFor,
   ROW_DETAILS,
   SHOW_WINDOWS,
+  STATUSES,
   type GroupBy,
+  type NavigationFilters,
+  type NavProject,
+  type NavServer,
   type RowDetails,
   type ShowWindow,
 } from "./model"
@@ -22,12 +26,20 @@ import { useNavigationServerCount } from "./source"
 
 const TOGGLES = ["subagents", "archived", "runningAtBottom"] as const
 
+const FILTER_KINDS = ["status", "server", "project"] as const satisfies readonly (keyof NavigationFilters)[]
+
 /**
  * The Sessions list's view menu: the list settings from Settings → Navigation, so they change without leaving the
  * list, each a submenu: Group by, Row details (Custom opens the row layout dialog) and Sessions name their current
  * choice; Show holds what else the list shows.
  */
-export function NavigationViewMenu(): JSX.Element {
+export function NavigationViewMenu(props: {
+  filters: NavigationFilters
+  servers: NavServer[]
+  projects: NavProject[]
+  onFilter: (kind: keyof NavigationFilters, value: string, on: boolean) => void
+  onResetFilters: () => void
+}): JSX.Element {
   const language = useLanguage()
 
   const settings = useSettings()
@@ -57,6 +69,19 @@ export function NavigationViewMenu(): JSX.Element {
         onSave={(rowLayout) => settings.navigation.set({ rowDetails: "custom", rowLayout })}
       />
     ))
+
+  const filterOptions = (kind: keyof NavigationFilters) => {
+    if (kind === "status") return STATUSES.map((value) => ({ value, label: language.t(`navigation.status.${value}`) }))
+
+    if (kind === "server") return props.servers.map((server) => ({ value: server.key, label: server.name }))
+
+    return [
+      ...props.projects.map((project) => ({ value: project.id, label: project.name })),
+      { value: "none", label: language.t("navigation.section.noProject") },
+    ]
+  }
+
+  const filterCount = () => FILTER_KINDS.reduce((sum, kind) => sum + props.filters[kind].length, 0)
 
   return (
     <Menu gutter={4} modal={false} placement="bottom-end">
@@ -190,6 +215,43 @@ export function NavigationViewMenu(): JSX.Element {
                 </Menu.SubContent>
               </Menu.Portal>
             </Menu.Sub>
+            <Menu.Separator />
+            <For each={FILTER_KINDS}>
+              {(kind) => (
+                <Menu.Sub gutter={4} overflowPadding={16} overlap>
+                  <Menu.SubTrigger
+                    data-action={`navigation-view-filter-${kind}`}
+                    class="[&_[data-slot=menu-v2-item-chevron]]:text-v2-icon-icon-muted"
+                  >
+                    <span>{language.t(`navigation.view.filter.${kind}`)}</span>
+                    <span class="ms-auto shrink-0 text-v2-text-text-faint">
+                      <Show when={props.filters[kind].length > 0}>{props.filters[kind].length}</Show>
+                    </span>
+                  </Menu.SubTrigger>
+                  <Menu.Portal>
+                    <Menu.SubContent class="w-max min-w-[172px] max-w-[280px] !p-0">
+                      <MenuScroll class="max-h-[min(20rem,50dvh)]" viewportClass="p-0.5">
+                        <For each={filterOptions(kind)}>
+                          {(option) => (
+                            <Menu.CheckboxItem
+                              closeOnSelect={false}
+                              checked={props.filters[kind].includes(option.value)}
+                              onChange={(on) => props.onFilter(kind, option.value, on)}
+                            >
+                              <span class="min-w-0 truncate">{option.label}</span>
+                            </Menu.CheckboxItem>
+                          )}
+                        </For>
+                      </MenuScroll>
+                    </Menu.SubContent>
+                  </Menu.Portal>
+                </Menu.Sub>
+              )}
+            </For>
+            <Menu.Separator />
+            <Menu.Item disabled={filterCount() === 0} onSelect={props.onResetFilters}>
+              {language.t("navigation.view.resetFilters")}
+            </Menu.Item>
           </MenuScroll>
         </Menu.Content>
       </Menu.Portal>

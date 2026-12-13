@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { ServerConnection } from "@/runtime/server/registry"
 import {
   DEFAULT_NAVIGATION,
+  EMPTY_NAVIGATION_FILTERS,
   EMPTY_NAVIGATION_GROUPS,
   draftKey,
   navigationKey,
@@ -618,5 +619,58 @@ describe("runningDescendants", () => {
     const row = list.sections.flatMap((section) => section.rows).find((item) => item.key === key("root"))
 
     expect(row?.kind === "session" ? row.runningChildren : undefined).toBe(1)
+  })
+})
+
+describe("navigationView search and filters", () => {
+  const flat = (patch: Partial<ViewInput>) =>
+    keys(section(view(patch, { groupBy: "none", show: "all" }).sections, "main")) ?? []
+
+  test("query keeps sessions whose title contains it, case-insensitive", () => {
+    const sessions = [session("Fix login bug"), session("Add dark mode"), session("fix the header")]
+
+    const shown = flat({ sessions, query: "FIX" })
+
+    expect(shown).toHaveLength(2)
+    expect(shown).toContain(key("Fix login bug"))
+    expect(shown).toContain(key("fix the header"))
+  })
+
+  test("a whitespace-only query matches every title", () => {
+    const sessions = [session("alpha"), session("beta")]
+
+    expect(flat({ sessions, query: "   " })).toHaveLength(2)
+  })
+
+  test("status filter keeps only the listed statuses", () => {
+    const sessions = [
+      session("working", { status: "working" }),
+      session("idle", { status: "idle" }),
+      session("failed", { status: "failed" }),
+    ]
+
+    expect(flat({ sessions, filters: { ...EMPTY_NAVIGATION_FILTERS, status: ["working"] } })).toEqual([key("working")])
+  })
+
+  test("project filter keeps matching projects and 'none' for no project", () => {
+    const sessions = [
+      session("app", { projectID: "app" }),
+      session("web", { projectID: "web" }),
+      session("loose", { projectID: undefined }),
+    ]
+
+    const shown = flat({ sessions, filters: { ...EMPTY_NAVIGATION_FILTERS, project: ["app", "none"] } })
+
+    expect(shown).toContain(key("app"))
+    expect(shown).toContain(key("loose"))
+    expect(shown).not.toContain(key("web"))
+  })
+
+  test("server filter keeps only the listed servers", () => {
+    const sessions = [session("local", { server: LOCAL }), session("remote", { server: REMOTE })]
+
+    expect(flat({ sessions, filters: { ...EMPTY_NAVIGATION_FILTERS, server: [REMOTE] } })).toEqual([
+      key("remote", REMOTE),
+    ])
   })
 })

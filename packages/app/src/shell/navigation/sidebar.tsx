@@ -14,19 +14,35 @@ import { useTabs } from "@/shell/tabs/tabs"
 import type { InboxEntry } from "@/shell/titlebar/inbox-model"
 import { usePins } from "@/shell/titlebar/pinned-area"
 import { nextManualGroupColor, nextManualGroupNumber } from "@/shell/titlebar/tab-groups"
-import { draftKey, navigationKey, type NavigationKey, type RowKey, type SessionRow } from "./model"
+import {
+  draftKey,
+  EMPTY_NAVIGATION_FILTERS,
+  navigationKey,
+  type NavigationFilters,
+  type NavigationKey,
+  type RowKey,
+  type SessionRow,
+} from "./model"
 import { createAutoArchive, createNavigationArchive } from "./archive"
 import type { NavigationGroupsStore } from "./groups"
 import { NavigationList } from "./list"
+import { NavigationSearchField } from "./navigation-search"
 import { NavigationViewMenu } from "./view-menu"
 import { NavigationRowActionButtons, toggleRowAction } from "./row-actions"
 import { layoutLines, shownLayout } from "./row-layout"
 import { createNavigationSource } from "./source"
 import { localeWeekStart, navigationView } from "./view"
 
+const FiltersSchema = Persistence.struct({
+  status: Persistence.array(Schema.String),
+  server: Persistence.array(Schema.String),
+  project: Persistence.array(Schema.String),
+})
+
 const SessionsViewSchema = Persistence.struct({
   collapsed: Persistence.record(Schema.Boolean),
   expanded: Persistence.record(Schema.Number),
+  filters: FiltersSchema,
 })
 
 /**
@@ -112,7 +128,11 @@ export function NavigationSessions(props: {
   const [state, setState] = persisted(Persist.window("navigation.sessions"), SessionsViewSchema, {
     collapsed: {},
     expanded: {},
+    filters: { status: [], server: [], project: [] },
   })
+
+  // The search query is transient; the filters persist per window with the collapsed sections.
+  const [query, setQuery] = createSignal("")
 
   const weekStart = localeWeekStart(navigator.language)
 
@@ -131,6 +151,8 @@ export function NavigationSessions(props: {
         projects: source.projects(),
         view: { collapsed: state.collapsed, expanded: state.expanded },
         hiddenUntilReply: source.hiddenUntilReply(),
+        query: query(),
+        filters: state.filters,
       },
       settings.navigation.get(),
     ),
@@ -248,6 +270,14 @@ export function NavigationSessions(props: {
     )
   }
 
+  const onFilter = (kind: keyof NavigationFilters, value: string, on: boolean) => {
+    const current = state.filters[kind]
+
+    setState("filters", kind, on ? [...current, value] : current.filter((item) => item !== value))
+  }
+
+  const onResetFilters = () => setState("filters", { ...EMPTY_NAVIGATION_FILTERS })
+
   return (
     <NavigationList
       view={view()}
@@ -257,7 +287,16 @@ export function NavigationSessions(props: {
       groups={props.groups.groups()}
       loading={source.inbox.loading()}
       actions={props.actions}
-      options={<NavigationViewMenu />}
+      options={
+        <NavigationViewMenu
+          filters={state.filters}
+          servers={source.servers()}
+          projects={source.projects()}
+          onFilter={onFilter}
+          onResetFilters={onResetFilters}
+        />
+      }
+      search={<NavigationSearchField query={query()} onQuery={setQuery} />}
       onOpen={open}
       onToggleSection={(id) => setState("collapsed", id, !state.collapsed[id])}
       onShowMore={(id) => {

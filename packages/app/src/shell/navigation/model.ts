@@ -222,6 +222,15 @@ export type NavigationGroups = {
 
 export const EMPTY_NAVIGATION_GROUPS: NavigationGroups = { groups: [], membership: {}, order: [] }
 
+/** Narrow the list by status, server and project. An empty array is no constraint on that facet. */
+export type NavigationFilters = {
+  status: string[]
+  server: string[]
+  project: string[]
+}
+
+export const EMPTY_NAVIGATION_FILTERS: NavigationFilters = { status: [], server: [], project: [] }
+
 /** Window-local view state the list owns (not persisted settings). */
 export type NavigationViewState = {
   /** Collapsed section ids. */
@@ -248,6 +257,10 @@ export type ViewInput = {
   view: NavigationViewState
   /** Hide until reply: every key present is hidden, so pass the record after `pruneReplied`. */
   hiddenUntilReply?: HiddenUntilReply
+  /** Substring a session title must contain, case-insensitive. Empty or absent matches every title. */
+  query?: string
+  /** Narrow by status, server and project. Absent or empty arrays match every session. */
+  filters?: NavigationFilters
 }
 
 /** The request a row shows: its own, or with Subagents off, the oldest one waiting anywhere below it. */

@@ -1,5 +1,6 @@
 import {
   DATE_SECTIONS,
+  EMPTY_NAVIGATION_FILTERS,
   effectiveGroupBy,
   navigationKey,
   SUBAGENT_LIMIT,
@@ -44,8 +45,23 @@ export function navigationView(input: ViewInput, settings: NavigationSettings): 
 
   const listed = (session: NavSession) => settings.subagents || parentOf(session) === undefined
 
+  const query = input.query?.trim().toLowerCase()
+  const filters = input.filters ?? EMPTY_NAVIGATION_FILTERS
+
+  // Search and filters narrow the roots; a subagent still needs its parent visible to attach below.
+  const matches = (session: NavSession): boolean => {
+    if (query !== undefined && query !== "" && !session.title.toLowerCase().includes(query)) return false
+
+    if (filters.status.length > 0 && !filters.status.includes(status(session))) return false
+
+    if (filters.server.length > 0 && !filters.server.includes(session.server)) return false
+
+    return filters.project.length === 0 || filters.project.includes(session.projectID ?? "none")
+  }
+
   const shown = input.sessions.filter(
-    (session) => listed(session) && (session.key === input.selected || active(session) || settings.archived),
+    (session) =>
+      listed(session) && matches(session) && (session.key === input.selected || active(session) || settings.archived),
   )
 
   const pins = new Set(input.pins)
