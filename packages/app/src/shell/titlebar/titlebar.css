@@ -196,10 +196,9 @@
   }
 }
 
+/* Fixed and portalled to the body: the titlebar row clips its overflow. */
 .titlebar-changelog {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  position: fixed;
   z-index: 40;
   display: flex;
   width: 380px;

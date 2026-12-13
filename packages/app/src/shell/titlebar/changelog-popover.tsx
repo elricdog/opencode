@@ -2,11 +2,21 @@ import { For } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { CHANGELOG } from "./changelog"
 
-export function ChangelogPopover() {
+export function ChangelogPopover(props: {
+  /** Viewport position of the panel's top-right corner, measured from the titlebar button. */
+  position: () => { top: number; right: number }
+  panelRef: (element: HTMLDivElement) => void
+}) {
   const language = useLanguage()
 
   return (
-    <div class="titlebar-changelog" data-scrollable>
+    <div
+      ref={props.panelRef}
+      class="titlebar-changelog"
+      data-scrollable
+      data-floating-overlay=""
+      style={{ top: `${props.position().top}px`, right: `${props.position().right}px` }}
+    >
       <p class="titlebar-changelog-title">{language.t("titlebar.window.changelog.title")}</p>
       <For each={CHANGELOG}>
         {(entry) => (

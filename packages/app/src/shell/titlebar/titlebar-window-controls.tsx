@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js"
+import { Portal } from "solid-js/web"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Icon } from "@opencode/ui/icon"
 import { Tooltip } from "@opencode/ui/tooltip"
@@ -13,19 +14,42 @@ export function TitlebarWindowControls() {
   const platform = usePlatform()
   const language = useLanguage()
   const [changelogOpen, setChangelogOpen] = createSignal(false)
+  const [panelPosition, setPanelPosition] = createSignal({ top: 0, right: 0 })
   let controls!: HTMLDivElement
+  let panel: HTMLDivElement | undefined
+
+  // The titlebar row clips its overflow, so the panel portals to the body and follows the button.
+  const placePanel = () => {
+    const rect = controls.getBoundingClientRect()
+
+    setPanelPosition({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) })
+  }
+
+  const toggleChangelog = () => {
+    if (changelogOpen()) {
+      setChangelogOpen(false)
+
+      return
+    }
+
+    placePanel()
+    setChangelogOpen(true)
+  }
 
   makeEventListener(document, "pointerdown", (event) => {
     if (!changelogOpen()) return
 
     const target = event.target
 
-    if (target instanceof Node && controls.contains(target)) return
+    if (target instanceof Node && (controls.contains(target) || panel?.contains(target))) return
 
     setChangelogOpen(false)
   })
   makeEventListener(window, "keydown", (event) => {
     if (event.key === "Escape") setChangelogOpen(false)
+  })
+  makeEventListener(window, "resize", () => {
+    if (changelogOpen()) placePanel()
   })
 
   const pinned = () => platform.alwaysOnTop?.() ?? false
@@ -74,13 +98,15 @@ export function TitlebarWindowControls() {
           class="!w-9 shrink-0"
           icon={<Icon name="info" />}
           state={changelogOpen() ? "pressed" : undefined}
-          onClick={() => setChangelogOpen((open) => !open)}
+          onClick={toggleChangelog}
           aria-label={language.t("titlebar.window.changelog")}
           aria-pressed={changelogOpen()}
         />
       </Tooltip>
       <Show when={changelogOpen()}>
-        <ChangelogPopover />
+        <Portal>
+          <ChangelogPopover position={panelPosition} panelRef={(element) => (panel = element)} />
+        </Portal>
       </Show>
     </div>
   )
