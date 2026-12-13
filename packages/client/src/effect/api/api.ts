@@ -2623,6 +2623,48 @@ export type ExperimentalMailSendOperation<E = never> = (
   input: ExperimentalMailSendInput,
 ) => Effect.Effect<ExperimentalMailSendOutput, E>
 
+export type ExperimentalDocsExtractInput = {
+  readonly name: string
+  readonly data_b64: string
+  readonly source?: string | undefined
+  readonly user?: string | undefined
+}
+export type ExperimentalDocsExtractOutput = {
+  readonly name: string
+  readonly text: string
+  readonly id: string
+  readonly format?: string | undefined
+  readonly units?: number | undefined
+  readonly unit_label?: string | undefined
+  readonly chars?: number | undefined
+  readonly extract_s?: number | undefined
+  readonly truncated?: boolean | undefined
+  readonly saved?: boolean | undefined
+  readonly status?: string | undefined
+  readonly n_images?: number | undefined
+  readonly n_tables?: number | undefined
+  readonly n_analyzed?: number | undefined
+  readonly images?:
+    | ReadonlyArray<{
+        readonly n: number
+        readonly where?: string | undefined
+        readonly context?: string | undefined
+        readonly w?: number | undefined
+        readonly h?: number | undefined
+        readonly mime?: string | undefined
+        readonly ext?: string | undefined
+        readonly hash?: string | undefined
+        readonly desc?: string | undefined
+        readonly file: string
+        readonly gallery_url?: string | undefined
+        readonly data_b64?: string | undefined
+      }>
+    | undefined
+}
+export type ExperimentalDocsExtractOperation<E = never> = (
+  input: ExperimentalDocsExtractInput,
+) => Effect.Effect<ExperimentalDocsExtractOutput, E>
+
 export type ExperimentalAutomationCreateInput = {
   readonly sessionID?: Session.ID | undefined
   readonly directory?: string | undefined
@@ -3046,6 +3088,7 @@ export interface ExperimentalApi<E = never> {
   }
   readonly browser: { readonly tunnel: ExperimentalBrowserTunnelOperation<E> }
   readonly mail: { readonly send: ExperimentalMailSendOperation<E> }
+  readonly docs: { readonly extract: ExperimentalDocsExtractOperation<E> }
   readonly automation: {
     readonly create: ExperimentalAutomationCreateOperation<E>
     readonly list: ExperimentalAutomationListOperation<E>

@@ -5402,6 +5402,46 @@ export type ExperimentalMailSendOutput = {
   data: { ok: boolean; id?: string; message_id?: string; accepted?: Array<string> }
 }["data"]
 
+export type ExperimentalDocsExtractInput = {
+  readonly name: string
+  readonly data_b64: string
+  readonly source?: string | undefined
+  readonly user?: string | undefined
+}
+
+export type ExperimentalDocsExtractOutput = {
+  data: {
+    name: string
+    text: string
+    id: string
+    format?: string
+    units?: number | "Infinity" | "-Infinity" | "NaN"
+    unit_label?: string
+    chars?: number | "Infinity" | "-Infinity" | "NaN"
+    extract_s?: number | "Infinity" | "-Infinity" | "NaN"
+    truncated?: boolean
+    saved?: boolean
+    status?: string
+    n_images?: number | "Infinity" | "-Infinity" | "NaN"
+    n_tables?: number | "Infinity" | "-Infinity" | "NaN"
+    n_analyzed?: number | "Infinity" | "-Infinity" | "NaN"
+    images?: Array<{
+      n: number | "Infinity" | "-Infinity" | "NaN"
+      where?: string
+      context?: string
+      w?: number | "Infinity" | "-Infinity" | "NaN"
+      h?: number | "Infinity" | "-Infinity" | "NaN"
+      mime?: string
+      ext?: string
+      hash?: string
+      desc?: string
+      file: string
+      gallery_url?: string
+      data_b64?: string
+    }>
+  }
+}["data"]
+
 export type ExperimentalAutomationCreateInput = {
   readonly sessionID?: string | undefined
   readonly directory?: string | undefined

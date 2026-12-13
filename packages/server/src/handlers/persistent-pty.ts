@@ -1,4 +1,5 @@
 import { ServerHandoff } from "@opencode/core/codemode/handoff-signal"
+import { ServeriaDocs } from "@opencode/core/docs/serveria"
 import { ServeriaMail } from "@opencode/core/mail/serveria"
 import { PersistentPty } from "@opencode/core/persistent-pty"
 import { PtyTicket } from "@opencode/core/pty/ticket"
@@ -108,6 +109,22 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
                 error instanceof ServeriaMail.MissingKeyError
                   ? new ServiceUnavailableError({
                       message: "ServerIA mail needs the API key. Set SERVERIA_API_KEY.",
+                    })
+                  : new InvalidRequestError({ message: error.message }),
+              ),
+            ),
+          }
+        }),
+      )
+      .handle(
+        "docs.extract",
+        Effect.fnUntraced(function* (ctx) {
+          return {
+            data: yield* ServeriaDocs.extract(ctx.payload).pipe(
+              Effect.mapError((error) =>
+                error instanceof ServeriaDocs.MissingKeyError
+                  ? new ServiceUnavailableError({
+                      message: "ServerIA docs needs the API key. Set SERVERIA_API_KEY.",
                     })
                   : new InvalidRequestError({ message: error.message }),
               ),

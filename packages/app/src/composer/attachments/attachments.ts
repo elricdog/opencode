@@ -5,8 +5,9 @@ import { dragOutText, draggingOut } from "@/runtime/platform/drag-out"
 import { uuid } from "@opencode/util/uuid"
 import type { ComposerPrompt } from "../types"
 import type { ImageAttachmentPart, PathAttachmentPart } from "../state"
-import { insertAttachmentMention, isAttachment } from "../prompt-parts"
+import { insertAttachmentMention, isAttachment, withOffsets } from "../prompt-parts"
 import type { AttachmentDestination } from "./destination"
+import type { ExtractedDocument } from "./extract"
 import { uploads } from "./uploads"
 
 type PromptTarget = {
@@ -34,6 +35,8 @@ export type ComposerAttachmentConfig = {
   getPathForFile?: (file: File) => string
   onDragCancel?: (callback: () => void) => () => void
   store?: (file: File) => Promise<{ id: string; url: string }>
+  /** Extracts a document attachment's text and images through the host's document API; undefined keeps the file routes. */
+  extract?: (file: File, report: (loaded: number) => void, signal: AbortSignal) => Promise<ExtractedDocument | undefined>
 }
 
 export function createComposerAttachments(
@@ -87,6 +90,10 @@ export function createComposerAttachments(
     if (!target) return false
     const mime = await attachmentMime(file)
     const destination = input.destination()
+
+    if (input.extract && isDocument(file.name) && file.size <= MAX_EXTRACT_BYTES) {
+      if (await extractDocument(file, mime, target)) return true
+    }
 
     if (native(mime, destination.input) && file.size <= MAX_INLINE_BYTES) return addInline(file, mime, target, options)
     const sourcePath = input.getPathForFile?.(file) || undefined
@@ -210,6 +217,57 @@ export function createComposerAttachments(
       })
 
     if (path) addPath(target, { filename: file.name, mime, path }, options)
+  }
+
+  // The extraction endpoint replaces the document with its text and images. A cancel leaves the document alone;
+  // a failure falls through to the routes below, so the attachment still arrives.
+  const extractDocument = async (file: File, mime: string, target: NonNullable<ReturnType<typeof capture>>) => {
+    const extract = input.extract
+
+    if (!extract) return false
+
+    let extracted: ExtractedDocument | undefined
+    let signal: AbortSignal | undefined
+
+    await uploads
+      .track(
+        { id: uuid(), scope: scopeOf(target.prompt), filename: file.name, mime, size: file.size },
+        async (report, runSignal) => {
+          signal = runSignal
+          extracted = await extract(file, report, runSignal)
+
+          return ""
+        },
+      )
+      .catch(() => undefined)
+
+    if (extracted !== undefined) {
+      await commitExtracted(target, file, extracted)
+
+      return true
+    }
+
+    return signal?.aborted ?? false
+  }
+
+  const commitExtracted = async (
+    target: NonNullable<ReturnType<typeof capture>>,
+    file: File,
+    extracted: ExtractedDocument,
+  ) => {
+    const images = await Promise.all(
+      extracted.images.map(async (image) => {
+        const blobFile = new File([base64ToBytes(image.data_b64)], image.filename, { type: image.mime })
+        const blob = input.store ? await input.store(blobFile) : await createBlobReference(blobFile)
+
+        return { type: "image" as const, id: uuid(), filename: image.filename, mime: image.mime, blob }
+      }),
+    )
+
+    const text = { type: "text" as const, content: `${file.name}\n\n${extracted.text}`, start: 0, end: 0 }
+    const cursor = target.prompt.cursor() ?? target.cursor
+
+    target.prompt.set(withOffsets([...target.prompt.current(), text, ...images]), cursor)
   }
 
   // Callers start this without awaiting it, so a failure (for example a blob write on a full disk)
@@ -357,6 +415,26 @@ const imageMimes = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"
 
 // The server rejects inline attachments above this size, so larger media takes the path route.
 const MAX_INLINE_BYTES = 20 * 1024 * 1024
+
+// Documents take the extraction endpoint up to this size; larger ones keep the file routes.
+const MAX_EXTRACT_BYTES = 30 * 1024 * 1024
+
+const documentExtensions = new Set(["pdf", "doc", "docx"])
+
+function isDocument(name: string) {
+  const index = name.lastIndexOf(".")
+
+  return index !== -1 && documentExtensions.has(name.slice(index + 1).toLowerCase())
+}
+
+function base64ToBytes(value: string) {
+  const binary = atob(value)
+  const bytes = new Uint8Array(binary.length)
+
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
+
+  return bytes
+}
 
 // Mirrors the media the server forwards to the model as message content.
 function native(mime: string, input: AttachmentDestination["input"]) {

@@ -274,6 +274,8 @@ import type {
   ExperimentalBrowserTunnelOutput,
   ExperimentalMailSendInput,
   ExperimentalMailSendOutput,
+  ExperimentalDocsExtractInput,
+  ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
   ExperimentalAutomationCreateOutput,
   ExperimentalAutomationListInput,
@@ -1859,6 +1861,17 @@ const EndpointExperimentalMailSend = (raw: RawClient["server.experimental"]) => 
     ),
   )
 
+const EndpointExperimentalDocsExtract =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalDocsExtractInput) =>
+    preserveEffect<ExperimentalDocsExtractOutput>()(
+      raw["docs.extract"]({
+        payload: { name: input["name"], data_b64: input["data_b64"], source: input["source"], user: input["user"] },
+      }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
 const EndpointExperimentalAutomationCreate =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalAutomationCreateInput) =>
     preserveEffect<ExperimentalAutomationCreateOutput>()(
@@ -2262,6 +2275,7 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
   },
   browser: { tunnel: EndpointExperimentalBrowserTunnel(raw) },
   mail: { send: EndpointExperimentalMailSend(raw) },
+  docs: { extract: EndpointExperimentalDocsExtract(raw) },
   automation: {
     create: EndpointExperimentalAutomationCreate(raw),
     list: EndpointExperimentalAutomationList(raw),

@@ -276,6 +276,8 @@ import type {
   ExperimentalBrowserTunnelOutput,
   ExperimentalMailSendInput,
   ExperimentalMailSendOutput,
+  ExperimentalDocsExtractInput,
+  ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
   ExperimentalAutomationCreateOutput,
   ExperimentalAutomationListInput,
@@ -1846,6 +1848,20 @@ export function make(options: ClientOptions) {
                 reply_to: input["reply_to"],
                 tag: input["tag"],
               },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+      },
+      docs: {
+        extract: (input: ExperimentalDocsExtractInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalDocsExtractOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/docs/extract`,
+              body: { name: input["name"], data_b64: input["data_b64"], source: input["source"], user: input["user"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,

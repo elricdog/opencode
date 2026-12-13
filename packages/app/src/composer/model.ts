@@ -37,6 +37,7 @@ import { createComposerSubmit } from "./submit"
 import { composerSubmitView } from "./machine"
 import { isComposerPopoverOpen } from "./suggestions/machine"
 import { useAttachmentDestination } from "./attachments/destination"
+import { useDocumentExtract } from "./attachments/extract"
 import { parseClientSlashCommand } from "./client-slash-command"
 import { composerSecrets, secretScopeKey } from "@/secrets/composer-secret-state"
 
@@ -611,6 +612,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
       getPathForFile: platform.getPathForFile,
       onDragCancel: platform.onDragCancel,
       store: platform.draftStore?.putBlob,
+      extract: useDocumentExtract(),
     },
     view: {
       placeholder,
