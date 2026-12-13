@@ -5,6 +5,8 @@ import type { SettingsRootTab } from "./surface"
 
 export const settingsOpenCommand = { id: "settings.open", keybind: "mod+comma" }
 
+export const settingsOpenAboutCommand = { id: "settings.openAbout" }
+
 export const settingsOpenWindowCommand = { id: "settings.openWindow", keybind: "mod+shift+comma" }
 
 export function useSettingsDialog(defaultValue?: SettingsRootTab) {
@@ -17,6 +19,7 @@ export function useSettingsCommand() {
   const command = useCommand()
   const language = useLanguage()
   const show = useSettingsDialog()
+  const showAbout = useSettingsDialog("about")
   const openWindow = useSettingsOpenWindowOptions()
 
   command.register("settings", () => [
@@ -25,6 +28,12 @@ export function useSettingsCommand() {
       title: language.t("command.settings.open"),
       category: language.t("command.category.settings"),
       onSelect: show,
+    },
+    {
+      ...settingsOpenAboutCommand,
+      title: language.t("command.settings.openAbout"),
+      category: language.t("command.category.settings"),
+      onSelect: showAbout,
     },
     ...openWindow(),
   ])

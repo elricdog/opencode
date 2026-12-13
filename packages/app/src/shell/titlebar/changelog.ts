@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.8",
+    date: "2026-12-13",
+    notes: ["The Help menu carries About and a read-only last row with the running version and its build date"],
+  },
+  {
     version: "1.7.7",
     date: "2026-12-13",
     notes: ["The uninstaller drops the npx execution cache, so a reinstall starts the bundled MCP servers from fresh trees"],

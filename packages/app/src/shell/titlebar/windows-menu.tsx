@@ -17,9 +17,10 @@ import {
 import { usePlatform } from "@/runtime/platform/platform"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useMenubarItems } from "@/runtime/plugin/menubar-items"
+import { CHANGELOG } from "./changelog"
 
 const accelerators = DESKTOP_MENU.flatMap((menu) => menu.items ?? []).flatMap((entry) => {
-  if (entry.type === "separator" || !entry.action || !entry.accelerator?.windows) return []
+  if (entry.type !== "item" || !entry.action || !entry.accelerator?.windows) return []
 
   // Let the focused editor handle editing shortcuts without restoring stale menu focus.
   if (entry.action.startsWith("edit.")) return []
@@ -38,6 +39,17 @@ export function WindowsAppMenu(props: {
   let lastFocused: HTMLElement | undefined
   const language = useLanguage()
   const menubar = useMenubarItems()
+
+  // The read-only row names the running build and the release the changelog dates it to.
+  const versionText = () => {
+    const version = props.platform.version
+    const entry = CHANGELOG.find((item) => item.version === version)
+    const label = version ?? language.t("settings.about.devVersion")
+
+    return entry
+      ? language.t("desktop.menu.versionInfo", { version: label, date: entry.date })
+      : language.t("desktop.menu.versionOnly", { version: label })
+  }
 
   const entries = (menu: DesktopMenu) =>
     desktopMenuWithPlugins(
@@ -71,7 +83,7 @@ export function WindowsAppMenu(props: {
   }
 
   const runEntry = (entry: DesktopMenuEntry) => {
-    if (entry.type === "separator") return
+    if (entry.type !== "item") return
 
     if (entry.command) {
       runCommand(entry.command)
@@ -143,6 +155,14 @@ export function WindowsAppMenu(props: {
                         )
 
                       if (entry.type === "separator") return <Menu.Separator />
+
+                      // A read-only row: disabled so no selection or keyboard stop reaches it.
+                      if (entry.type === "info")
+                        return (
+                          <Menu.Item disabled onSelect={() => {}}>
+                            {versionText()}
+                          </Menu.Item>
+                        )
 
                       // Plain accessors rather than conditional JSX expressions, which compile to memos created
                       // where the menu reads the prop, possibly outside this owner.

@@ -7,6 +7,7 @@ import {
   desktopMenuWithPlugins,
   type DesktopMenu,
   type DesktopMenuEntry,
+  type DesktopMenuInfo,
   type DesktopMenuRole,
 } from "@opencode/app/desktop-menu"
 import { MenuCommandTriggered } from "../../shared/ipc-rpc/events"
@@ -103,9 +104,13 @@ export function sendMenuCommand(win: BrowserWindow, id: string, accelerator: boo
 function nativeMenu(menu: DesktopMenu, extra: readonly MenubarEntry[], deps: Deps): MenuItemConstructorOptions {
   if (menu.role && !extra.length) return { role: nativeRole(menu.role), label: nativeT(menu.labelKey) }
 
+  // The version row is renderer copy; the macOS app menu carries the native about role instead.
   const items = desktopMenuWithPlugins(
     (menu.items ?? [])
-      .filter((entry) => desktopMenuVisible(entry, "macos"))
+      .filter(
+        (entry): entry is Exclude<DesktopMenuEntry, DesktopMenuInfo> =>
+          desktopMenuVisible(entry, "macos") && entry.type !== "info",
+      )
       .map((entry) => ({ key: desktopMenuKey(entry), entry })),
     extra,
   )
@@ -127,7 +132,7 @@ function nativeMenu(menu: DesktopMenu, extra: readonly MenubarEntry[], deps: Dep
   return options
 }
 
-function nativeItem(entry: DesktopMenuEntry, deps: Deps): MenuItemConstructorOptions {
+function nativeItem(entry: Exclude<DesktopMenuEntry, DesktopMenuInfo>, deps: Deps): MenuItemConstructorOptions {
   if (entry.type === "separator") return { type: "separator" }
 
   if (entry.role)

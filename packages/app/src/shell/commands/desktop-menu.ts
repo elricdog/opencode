@@ -57,7 +57,14 @@ export type DesktopMenuSeparator = {
   platforms?: DesktopMenuPlatform[]
 }
 
-export type DesktopMenuEntry = DesktopMenuItem | DesktopMenuSeparator
+/** A read-only row: the renderer fills its text, no selection reaches it. */
+export type DesktopMenuInfo = {
+  type: "info"
+  kind: "version"
+  platforms?: DesktopMenuPlatform[]
+}
+
+export type DesktopMenuEntry = DesktopMenuItem | DesktopMenuSeparator | DesktopMenuInfo
 
 // Chromium's zoom levels from 50% to 200%. Zoom In, Zoom Out and the Appearance setting all pick one.
 export const desktopZoomLevels = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const
@@ -275,6 +282,7 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       { type: "item", labelKey: "desktop.menu.documentation", href: "https://opencode.ai/docs" },
       { type: "item", labelKey: "desktop.menu.supportForum", href: "https://discord.com/invite/opencode" },
       { type: "item", labelKey: "desktop.menu.exportLogs", command: "logs.export" },
+      { type: "item", labelKey: "desktop.menu.about", command: "settings.openAbout" },
       { type: "separator" },
       {
         type: "item",
@@ -286,6 +294,8 @@ export const DESKTOP_MENU: DesktopMenu[] = [
         labelKey: "desktop.menu.reportBug",
         href: "https://github.com/anomalyco/opencode/issues/new?template=bug_report.yml",
       },
+      { type: "separator" },
+      { type: "info", kind: "version" },
     ],
   },
 ]
@@ -296,7 +306,7 @@ export function desktopMenuVisible(item: { platforms?: DesktopMenuPlatform[] }, 
 
 /** What a GUI plugin's menubar item names in `after`: a built-in item's command, action, or role. */
 export function desktopMenuKey(entry: DesktopMenuEntry) {
-  if (entry.type === "separator") return undefined
+  if (entry.type !== "item") return undefined
 
   return entry.command ?? entry.action ?? entry.role
 }
