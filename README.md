@@ -1,114 +1,45 @@
+<h1 align="center">SMIOpenCode</h1>
+
 <p align="center">
-  <a href="https://opencode.ai">
-    <picture>
-      <source srcset=".github/assets/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
-      <source srcset=".github/assets/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-      <img src=".github/assets/logo-ornate-light.svg" alt="OpenCode logo">
-    </picture>
-  </a>
-</p>
-<p align="center">The open source AI coding agent.</p>
-<p align="center">
-  <a href="https://opencode.ai/discord"><img alt="Discord" src="https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord" /></a>
-  <a href="https://www.npmjs.com/package/@opencode/cli"><img alt="npm" src="https://img.shields.io/npm/v/@opencode/cli?style=flat-square" /></a>
-  <a href="https://github.com/anomalyco/opencode/actions/workflows/release.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/anomalyco/opencode/release.yml?style=flat-square&branch=dev" /></a>
+  <b>SMI2000's self-hosted fork of</b> <a href="https://opencode.ai"><b>OpenCode</b></a><br/>
+  <sub>The open source AI coding agent, under SMI2000's own providers, relay and branding.</sub>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh.md">简体中文</a> |
-  <a href="README.zht.md">繁體中文</a> |
-  <a href="README.ko.md">한국어</a> |
-  <a href="README.de.md">Deutsch</a> |
-  <a href="README.es.md">Español</a> |
-  <a href="README.fr.md">Français</a> |
-  <a href="README.it.md">Italiano</a> |
-  <a href="README.da.md">Dansk</a> |
-  <a href="README.ja.md">日本語</a> |
-  <a href="README.pl.md">Polski</a> |
-  <a href="README.ru.md">Русский</a> |
-  <a href="README.bs.md">Bosanski</a> |
-  <a href="README.ar.md">العربية</a> |
-  <a href="README.no.md">Norsk</a> |
-  <a href="README.br.md">Português (Brasil)</a> |
-  <a href="README.th.md">ไทย</a> |
-  <a href="README.tr.md">Türkçe</a> |
-  <a href="README.uk.md">Українська</a> |
-  <a href="README.bn.md">বাংলা</a> |
-  <a href="README.gr.md">Ελληνικά</a> |
-  <a href="README.vi.md">Tiếng Việt</a>
+  <a href="https://github.com/elricdog/opencode/releases"><img src="https://img.shields.io/github/v/release/elricdog/opencode?label=release&color=00695C" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://github.com/elricdog/opencode/actions/workflows/smio-release.yml"><img src="https://img.shields.io/github/actions/workflow/status/elricdog/opencode/smio-release.yml?label=build" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white" alt="Windows">
 </p>
 
-[![OpenCode Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
+**SMIOpenCode** is a fork of [OpenCode](https://opencode.ai) created by **SMI2000**. It ships the same
+agent with SMI2000's identity baked in — providers, relay and defaults — as a **Windows desktop app**
+distributed through [GitHub Releases](https://github.com/elricdog/opencode/releases). An Android build
+lives in a separate repository.
+
+- **SMI providers, seeded.** `SERVERIA-1` and `ORIBELL` (OpenAI-compatible) are preconfigured on first
+  install; add your own API keys in **Settings → Providers**.
+- **Self-hosted relay.** Remote access pairs through SMI2000's OpenTunnel server
+  (`serveriatunnel.smi2000.net`), never a hosted default.
+- **Auto-update with a countdown.** When a newer version is staged and no session is working, a 60-second
+  counter appears beside the update arrow and installs at zero. Press the version text to stop it.
+- **Factory defaults.** A fresh install opens in Night Owl dark with the reference machine's settings and
+  no first-run wizard; uninstalling wipes every personal trace.
+- **Bundled MCP servers.** Nine development servers (playwright, chrome-devtools, memory, filesystem,
+  everything, shadcn, fetch, …) ship disabled in **Settings → Extensions**, each with a description.
+
+## Download
+
+| | |
+| --- | --- |
+| **Windows** | [`smiopencode-win-x64.exe`](https://github.com/elricdog/opencode/releases/latest) — unsigned build, SmartScreen may warn on first run |
+| **Landing page** | [serveriatunnel.smi2000.net:9091](https://serveriatunnel.smi2000.net:9091) · [serveria.smi2000.net:9091](https://serveria.smi2000.net:9091) |
+
+## About this fork
+
+SMIOpenCode is built on [OpenCode](https://opencode.ai). The upstream project's README — and all of its
+translations — is preserved at **[README-upstream.md](README-upstream.md)**.
 
 ---
 
-### Installation
-
-```bash
-# YOLO
-curl -fsSL https://opencode.ai/v2/install | bash
-
-# Package managers
-npm i -g @opencode/cli@latest      # or bun/pnpm/yarn
-brew install anomalyco/tap/opencode-v2 # macOS and Linux (recommended, always up to date)
-brew install opencode              # macOS and Linux (official brew formula, updated less)
-sudo pacman -S opencode            # Arch Linux (Stable)
-paru -S opencode-beta              # Arch Linux (Latest from AUR)
-mise use -g opencode               # Any OS
-nix run github:anomalyco/opencode  # Nix
-```
-
-> [!TIP]
-> Remove versions older than 0.1.x before installing.
-
-### Desktop App (BETA)
-
-OpenCode is also available as a desktop application. Download it from [opencode.ai/download](https://opencode.ai/download).
-
-| Platform              | Download                           |
-| --------------------- | ---------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg`   |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`     |
-| Windows               | `opencode-desktop-win-x64.exe`     |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`     |
-
-```bash
-# macOS (Homebrew)
-brew install --cask opencode-desktop
-```
-
-#### Installation Directory
-
-The install script installs OpenCode to `$HOME/.opencode/bin`.
-
-### Agents
-
-OpenCode includes two built-in agents you can switch between with the `Tab` key.
-
-- **build** - Default, full-access agent for development work
-- **plan** - Read-only agent for analysis and code exploration
-  - Denies file edits by default
-  - Asks permission before running bash commands
-  - Ideal for exploring unfamiliar codebases or planning changes
-
-Also included is a **general** subagent for complex searches and multistep tasks.
-This is used internally and can be invoked using `@general` in messages.
-
-Learn more about [agents](https://opencode.ai/docs/agents).
-
-### Documentation
-
-For more info on how to configure OpenCode, [**head over to our docs**](https://opencode.ai/docs).
-
-### Contributing
-
-If you're interested in contributing to OpenCode, please read our [contributing docs](./CONTRIBUTING.md) before submitting a pull request.
-
-### Building on OpenCode
-
-If you are working on a project that's related to OpenCode and is using "opencode" as part of its name, for example "opencode-dashboard" or "opencode-mobile", please add a note to your README to clarify that it is not built by the OpenCode team and is not affiliated with us in any way.
-
----
-
-**Join our community** [Discord](https://discord.gg/opencode) | [X.com](https://x.com/opencode)
+<sub>SMIOpenCode es un fork de OpenCode creat per SMI2000.</sub>
