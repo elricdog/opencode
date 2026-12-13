@@ -874,6 +874,11 @@ export function createComposerEditor(input: {
     setQuery(value: string) {
       dispatch({ type: "popover.query", value })
     },
+    insertText(content: string) {
+      draft.addText(content)
+      dispatch(DRAFT_EDITED)
+      restoreFocus()
+    },
   }
 }
 

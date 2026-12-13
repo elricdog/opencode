@@ -92,6 +92,7 @@ export type AppIconName =
   | "magnifying-glass-menu"
   | "mcp"
   | "menu"
+  | "mic"
   | "minus"
   | "models"
   | "monitor"

@@ -68,6 +68,7 @@ import {
 } from "./machine"
 import { composerHistoryPreviewHeight, composerPopoverActiveID, isComposerPopoverOpen } from "../suggestions/machine"
 import { QuoteCommentEditor } from "./quote-comment"
+import { DictationControl } from "./dictation"
 import { selectQuoteCommentView, type QuoteCommentController } from "../quote-comment-machine"
 import "../attachments/attachments.css"
 import "./editor.css"
@@ -568,6 +569,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
                 onContext={props.controller.openContext}
                 onShell={props.controller.openShell}
               />
+              <DictationControl controller={props.controller} disabled={view.draftOnly || mode() === "shell"} />
             </div>
           </Show>
           <div
