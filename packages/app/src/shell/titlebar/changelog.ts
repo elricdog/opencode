@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.10.3",
+    date: "2026-12-13",
+    notes: [
+      "MCP server descriptions show in Settings > Extensions for existing installs: legacy flat config entries migrate to the native servers format, keeping each description",
+    ],
+  },
+  {
     version: "1.10.2",
     date: "2026-12-13",
     notes: [
