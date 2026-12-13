@@ -2422,3 +2422,123 @@
 .settings-roles-control > button {
   min-width: 0;
 }
+
+/* Settings > Tools: the collapsible group tree, mode badges, and the details dialog. */
+.settings-tools-group {
+  border-bottom: 0.5px solid var(--v2-border-border-base);
+}
+
+.settings-tools-group:last-child {
+  border-bottom: 0;
+}
+
+.settings-tools-group-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding-block: 12px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  color: var(--v2-text-text-default);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: var(--line-height-compact);
+  text-align: left;
+}
+
+.settings-tools-group-label {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-tools-group-count {
+  flex-shrink: 0;
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: 440;
+}
+
+.settings-tools-row-controls {
+  display: flex;
+  min-width: 60px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.settings-tools-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 0.5px solid var(--v2-border-border-base);
+  padding: 2px 8px;
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: 440;
+  line-height: var(--line-height-compact);
+}
+
+.settings-tools-badge[data-mode="settings.tools.mode.both"],
+.settings-tools-badge[data-mode="settings.tools.mode.build"],
+.settings-tools-badge[data-mode="settings.tools.mode.plan"] {
+  color: var(--v2-text-text-default);
+  border-color: var(--v2-border-border-strong);
+}
+
+.settings-tools-badge[data-mode="settings.tools.mode.none"] {
+  opacity: 0.6;
+}
+
+.settings-tools-loading {
+  display: flex;
+  align-items: center;
+  padding-block: 16px;
+}
+
+.settings-tools-details {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-tools-detail-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-tools-detail-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-tools-detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: var(--line-height-base);
+}
+
+.settings-tools-detail-label {
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: 440;
+}
+
+.settings-tools-detail-schema pre {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  border-radius: 6px;
+  border: 0.5px solid var(--v2-border-border-base);
+  padding: 8px;
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

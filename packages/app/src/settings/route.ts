@@ -5,6 +5,7 @@ export type SettingsRootTab =
   | "appearance"
   | "notifications"
   | "shortcuts"
+  | "tools"
   | "projects"
   | "workspaces"
   | "providers"
@@ -59,6 +60,7 @@ const rootTabs: Record<SettingsRootTab, true> = {
   appearance: true,
   notifications: true,
   shortcuts: true,
+  tools: true,
   projects: true,
   workspaces: true,
   providers: true,

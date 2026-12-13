@@ -406,6 +406,8 @@ import type {
   ConfigShellsOutput,
   ExperimentalConfigUpdateInput,
   ExperimentalConfigUpdateOutput,
+  ToolListInput,
+  ToolListOutput,
 } from "../api/api.js"
 import { ClientError } from "./client-error.js"
 
@@ -2551,6 +2553,7 @@ const EndpointExperimentalConfigUpdate = (raw: RawClient["server.config"]) => (i
         shell: input?.["shell"],
         agents: input?.["agents"],
         providers: input?.["providers"],
+        permissions: input?.["permissions"],
         experimental: input?.["experimental"],
       },
     }).pipe(Effect.mapError(mapClientError)),
@@ -2559,6 +2562,13 @@ const EndpointExperimentalConfigUpdate = (raw: RawClient["server.config"]) => (i
 const adaptGroupExperimentalConfig = (raw: RawClient["server.config"]) => ({
   update: EndpointExperimentalConfigUpdate(raw),
 })
+
+const EndpointToolList = (raw: RawClient["server.tool"]) => (input?: ToolListInput) =>
+  preserveEffect<ToolListOutput>()(
+    raw["tool.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroupTool = (raw: RawClient["server.tool"]) => ({ list: EndpointToolList(raw) })
 
 const adaptClient = (raw: RawClient) => {
   const client = {
@@ -2602,6 +2612,7 @@ const adaptClient = (raw: RawClient) => {
     debug: adaptGroupDebug(raw["server.debug"]),
     websearch: adaptGroupWebsearch(raw["server.websearch"]),
     config: adaptGroupConfig(raw["server.config"]),
+    tool: adaptGroupTool(raw["server.tool"]),
   }
   return {
     ...client,

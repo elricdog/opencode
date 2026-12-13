@@ -410,6 +410,8 @@ import type {
   ConfigShellsOutput,
   ExperimentalConfigUpdateInput,
   ExperimentalConfigUpdateOutput,
+  ToolListInput,
+  ToolListOutput,
 } from "./types.js"
 import { ClientError } from "./client-error.js"
 
@@ -2456,6 +2458,7 @@ export function make(options: ClientOptions) {
                 shell: input?.["shell"],
                 agents: input?.["agents"],
                 providers: input?.["providers"],
+                permissions: input?.["permissions"],
                 experimental: input?.["experimental"],
               },
               successStatus: 204,
@@ -3426,6 +3429,20 @@ export function make(options: ClientOptions) {
           {
             method: "GET",
             path: `/api/config/shell`,
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    tool: {
+      list: (input?: ToolListInput, requestOptions?: RequestOptions) =>
+        request<ToolListOutput>(
+          {
+            method: "GET",
+            path: `/api/tool`,
+            query: { location: input?.["location"] },
             successStatus: 200,
             declaredStatuses: [400, 401, 404],
             empty: false,

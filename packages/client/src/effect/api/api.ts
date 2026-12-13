@@ -3523,6 +3523,7 @@ export type ExperimentalConfigUpdateInput = {
         } | null
       }
     | undefined
+  readonly permissions?: ReadonlyArray<Permission.Rule> | null | undefined
   readonly experimental?:
     | { readonly mcp_apps?: boolean | null | undefined; readonly env_secrets?: boolean | null | undefined }
     | undefined
@@ -3534,6 +3535,35 @@ export type ExperimentalConfigUpdateOperation<E = never> = (
 
 export interface ExperimentalConfigApi<E = never> {
   readonly update: ExperimentalConfigUpdateOperation<E>
+}
+
+export type ToolListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type ToolListOutput = {
+  readonly location: Location.PublicRef
+  readonly data: ReadonlyArray<{
+    readonly name: string
+    readonly namespace?: string | undefined
+    readonly description: string
+    readonly codemodeDescription?: string | undefined
+    readonly inputSchema: Schema.Json
+    readonly outputSchema?: Schema.Json | undefined
+    readonly freeform?:
+      | (
+          | { readonly type: "text"; readonly field?: string }
+          | { readonly type: "regex"; readonly pattern: string; readonly field?: string }
+          | { readonly type: "lark"; readonly grammar: string; readonly field?: string }
+        )
+      | undefined
+    readonly permissionAction: string
+    readonly placement: "direct" | "codemode" | "pinned"
+    readonly modes: { readonly build: boolean; readonly plan: boolean }
+    readonly disabled: boolean
+  }>
+}
+export type ToolListOperation<E = never> = (input?: ToolListInput) => Effect.Effect<ToolListOutput, E>
+
+export interface ToolApi<E = never> {
+  readonly list: ToolListOperation<E>
 }
 
 /** @deprecated Use `ExperimentalSessionStatsInput`. Removed in the next minor. */
@@ -3807,6 +3837,7 @@ export interface AppApi<E = never> {
   readonly debug: DebugApi<E>
   readonly websearch: WebsearchApi<E>
   readonly config: ConfigApi<E>
+  readonly tool: ToolApi<E>
 
   /** @deprecated Use `client.experimental.generate`. Removed in the next minor. */
   readonly generate: {

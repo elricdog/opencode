@@ -519,6 +519,15 @@ export type ConfigIdentityToken = "access" | "id"
 
 export type ConfigShellOption = { path: string; name: string; acceptable: boolean }
 
+export type ToolFreeform =
+  | { type: "text"; field?: string }
+  | { type: "regex"; pattern: string; field?: string }
+  | { type: "lark"; grammar: string; field?: string }
+
+export type ToolCatalogPlacement = "direct" | "codemode" | "pinned"
+
+export type ToolCatalogModes = { build: boolean; plan: boolean }
+
 export type LocationPublicRef = { directory: AbsolutePath }
 
 export type FileSystemWrite = { path: AbsolutePath }
@@ -1319,6 +1328,20 @@ export type ConfigModelCapabilities = {
   output?: Array<string>
   temperature?: boolean
   reasoning?: ConfigModelReasoning
+}
+
+export type ToolCatalogEntry = {
+  name: string
+  namespace?: string
+  description: string
+  codemodeDescription?: string
+  inputSchema: JsonValue
+  outputSchema?: JsonValue
+  freeform?: ToolFreeform
+  permissionAction: string
+  placement: ToolCatalogPlacement
+  modes: ToolCatalogModes
+  disabled: boolean
 }
 
 export type SessionMessageLocationSwitched = {
@@ -5975,10 +5998,18 @@ export type ExperimentalConfigUpdateInput = {
         } | null
       }
     | undefined
+  readonly permissions?:
+    | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
+    | null
+    | undefined
   readonly experimental?: { readonly mcp_apps?: boolean | null; readonly env_secrets?: boolean | null } | undefined
 }
 
 export type ExperimentalConfigUpdateOutput = void
+
+export type ToolListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+
+export type ToolListOutput = { location: LocationPublicRef; data: Array<ToolCatalogEntry> }
 
 /** @deprecated Use `ExperimentalSessionStatsInput`. Removed in the next minor. */
 export type SessionStatsInput = ExperimentalSessionStatsInput

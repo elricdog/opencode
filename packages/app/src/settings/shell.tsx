@@ -23,6 +23,7 @@ import { SettingsServerSwitcher } from "./servers/switcher"
 import { SettingsServerUnavailable } from "./servers/unavailable"
 import { useSettingsServers, useSettingsServersLoaded } from "./servers/inventory"
 import { serverPagesConnection } from "./servers/machine"
+import { SettingsTools } from "./tools/tools"
 import { SettingsWorkspaces } from "./workspaces/workspaces"
 import { useWorkspacesPrefetch } from "./workspaces/queries"
 import { SettingsProjects } from "./workspaces/projects"
@@ -45,6 +46,7 @@ const rootClientTabs = [
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
   { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },
+  { value: "tools", icon: pageIcons.tools, label: "settings.tab.tools" },
 ] as const
 
 const serverTabs = [
@@ -287,6 +289,32 @@ function RootSettings() {
       </SettingsPanel>
       <SettingsPanel value="shortcuts">
         <SettingsKeybinds active={surface.view().tab === "shortcuts"} />
+      </SettingsPanel>
+      <SettingsPanel value="tools">
+        <Show
+          when={reachable()}
+          keyed
+          fallback={
+            <Show when={surface.server()}>
+              {(entry) => (
+                <SettingsServerUnavailable
+                  entry={entry()}
+                  title={language.t("settings.tab.tools")}
+                  description={language.t("settings.tools.description")}
+                  headerAction={<SettingsServerSwitcher />}
+                  onManage={() => surface.openServers(entry().key)}
+                  onServerChange={selectServer}
+                />
+              )}
+            </Show>
+          }
+        >
+          {(server) => (
+            <SettingsServerDataScope server={server}>
+              <SettingsTools />
+            </SettingsServerDataScope>
+          )}
+        </Show>
       </SettingsPanel>
       <PluginSettingsPages />
       <SettingsPanel value="experimental">
