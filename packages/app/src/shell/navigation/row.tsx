@@ -314,7 +314,9 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
             attention={props.row.status === "approval" || props.row.status === "question"}
             loading={props.row.status === "working"}
             muted={session().muted}
-            shortcut={props.ctx.shortcut(key())}
+            // Guarded: Match deactivates the branch before its disposal effect runs, and this lazy prop
+            // getter re-runs in between, when the row accessor is already undefined.
+            shortcut={props.row ? props.ctx.shortcut(key()) : undefined}
             onNavigate={() => props.ctx.actions.onOpen(key())}
             active={props.row.selected}
             orientation="vertical"
@@ -436,7 +438,9 @@ export function NavigationDraftRow(props: { ctx: NavigationRowContext; row: Draf
       <DraftTabItem
         href={draftHref(props.row.draft.draftID)}
         title={props.row.draft.preview.trim() || language.t("command.session.new")}
-        shortcut={props.ctx.shortcut(props.row.key)}
+        // Guarded: Match deactivates the branch before its disposal effect runs, and this lazy prop
+        // getter re-runs in between, when the row accessor is already undefined.
+        shortcut={props.row ? props.ctx.shortcut(props.row.key) : undefined}
         active={props.row.selected}
         orientation="vertical"
         onNavigate={() => props.ctx.actions.onOpen(props.row.key)}
