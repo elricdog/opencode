@@ -279,7 +279,45 @@ export function createSoundSettingsController() {
   }
 }
 
+export type WebSearchProviderOption = { id: string; name: string }
+
+const webSearchDisable = "disable"
+
+export function createWebSearchController(server: Accessor<ServerConnection.Any>) {
+  const language = useLanguage()
+
+  // An unset selection shows no current pick; the row falls back to the first provider option.
+  const setting = createOptimisticSetting({
+    source: useServerCtx(server),
+    initial: "",
+    initialMeta: Array.of<WebSearchProviderOption>(),
+    load: async (context) => {
+      const [providers, selection] = await Promise.all([
+        context.sdk.api.websearch.providers().then((result) => result.data).catch(() => []),
+        context.sdk.api.websearch.selection().then((result) => result.data.selection).catch(() => undefined),
+      ])
+
+      return {
+        meta: providers,
+        value: selection === false ? webSearchDisable : (selection ?? ""),
+      }
+    },
+    write: async (value, context) => {
+      await context.sdk.api.websearch.select({ provider: value === webSearchDisable ? false : value })
+    },
+    onError: (failure) => notifyServerSettingError(language, failure),
+  })
+
+  return {
+    providers: setting.meta,
+    current: setting.value,
+    select: setting.select,
+  }
+}
+
 export type ShellSettingsController = ReturnType<typeof createServerShellController>
+
+export type WebSearchSettingsController = ReturnType<typeof createWebSearchController>
 
 export type AppearanceSettingsController = ReturnType<typeof createAppearanceSettingsController>
 

@@ -1621,6 +1621,10 @@ export const dict = {
     "Choose whether to queue follow-ups or steer the current turn. Use {{keybind}} to switch.",
   "settings.general.row.followUpBehavior.queue": "Queue",
   "settings.general.row.followUpBehavior.steer": "Steer",
+  "settings.general.row.webSearch.title": "Web search",
+  "settings.general.row.webSearch.description": "Search provider used by the websearch tool",
+  "settings.general.row.webSearch.random": "Random provider",
+  "settings.general.row.webSearch.disable": "Disable web search",
   "settings.general.row.questionSubmitKey.title": "Submit question answers with",
   "settings.general.row.questionSubmitKey.description":
     "The key that moves to the next question or submits. {{keybind}} selects an answer or starts a new line in your own answer.",

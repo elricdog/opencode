@@ -19,8 +19,9 @@ import {
 import { formatKeybind } from "@/shell/commands/command"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
+import { useServer } from "@/runtime/server/current"
 import { createShellOptions } from "./behavior"
-import { createOptimisticSetting, type ShellSettingsController } from "./controllers"
+import { createOptimisticSetting, createWebSearchController, type ShellSettingsController, type WebSearchSettingsController } from "./controllers"
 import { NavigationSettingsSection } from "@/shell/navigation/settings-page"
 import { InterfaceModeSetting } from "./interface-mode"
 import "@/settings/settings.css"
@@ -168,6 +169,34 @@ const QuestionSubmitKeySetting: Component = () => {
   )
 }
 
+const WebSearchSetting: Component<{ controller: WebSearchSettingsController }> = (props) => {
+  const language = useLanguage()
+
+  const options = createMemo(() => [
+    ...props.controller.providers().map((provider) => ({ value: provider.id, label: provider.name })),
+    { value: "random", label: language.t("settings.general.row.webSearch.random") },
+    { value: "disable", label: language.t("settings.general.row.webSearch.disable") },
+  ])
+
+  return (
+    <SettingsRow
+      title={language.t("settings.general.row.webSearch.title")}
+      description={language.t("settings.general.row.webSearch.description")}
+    >
+      <Select
+        data-action="settings-web-search"
+        options={options()}
+        current={options().find((option) => option.value === props.controller.current()) ?? options()[0]}
+        value={(option) => option.value}
+        label={(option) => option.label}
+        placement="bottom-end"
+        gutter={6}
+        onSelect={(option) => option && props.controller.select(option.value)}
+      />
+    </SettingsRow>
+  )
+}
+
 const BackgroundActivitySetting = () => {
   const language = useLanguage()
   const settings = useSettings()
@@ -262,6 +291,8 @@ export const SettingsGeneral: Component = () => {
   const language = useLanguage()
   const platform = usePlatform()
   const settings = useSettings()
+  const server = useServer()
+  const webSearch = createWebSearchController(() => server.conn)
   const mobile = createMediaQuery("(max-width: 767px)")
   const desktop = createMemo(() => platform.platform === "desktop")
   const linux = createMemo(() => platform.platform === "desktop" && platform.os === "linux")
@@ -309,6 +340,7 @@ export const SettingsGeneral: Component = () => {
 
         <WorkspaceDestinationSetting />
         <AutoApprovePermissionsSetting />
+        <WebSearchSetting controller={webSearch} />
 
         <SettingsRow
           title={language.t("settings.general.row.showCustomAgents.title")}
