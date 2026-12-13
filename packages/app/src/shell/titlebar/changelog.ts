@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.6",
+    date: "2026-12-13",
+    notes: [
+      "Timeline filter button in the session header",
+      "Correct the bundled Windows-MCP and memory commands",
+    ],
+  },
+  {
     version: "1.7.5",
     date: "2026-12-13",
     notes: ["Windows-MCP joins the bundled development servers: automate Windows files, applications and UI from the agent"],
