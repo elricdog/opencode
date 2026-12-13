@@ -1555,6 +1555,8 @@ export const dict = {
   "settings.extensions.tab.skills": "Skills",
   "settings.extensions.availableAll": "Available to all projects",
   "settings.extensions.manageConfig": "Manage in opencode.json",
+  "settings.extensions.enableAll": "Enable all",
+  "settings.extensions.disableAll": "Disable all",
   "settings.extensions.addSkills": "How to add skills",
   "settings.extensions.plugins.loadFailed": "Could not load plugins",
   "settings.extensions.sources.loadFailed": "Could not load extension sources",

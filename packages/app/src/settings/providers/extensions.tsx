@@ -24,7 +24,7 @@ import { ServerConnection } from "@/runtime/server/registry"
 import { formatServerError } from "@/runtime/server/errors"
 import { showToast } from "@/shell/notifications/toast"
 import { useMcpController } from "@/providers/connect/mcp"
-import { mcpRowView } from "@/providers/connect/mcp-machine"
+import { isMcpToggling, mcpRowView } from "@/providers/connect/mcp-machine"
 import { DialogMcp } from "@/providers/connect/mcp-dialog"
 import { ExtensionPlugins } from "@/runtime/plugin/extension-plugins"
 import { ExternalLink } from "@/runtime/platform/external-link"
@@ -85,6 +85,19 @@ export const SettingsExtensions: Component<{
 
   const toggle = (item: McpServer, enabled: boolean) =>
     mcp.dispatch({ type: "toggle.requested", name: item.name, enabled, status: item.status.status })
+
+  // Bulk actions fan one toggle per target server; the machine runs them concurrently and the list refreshes as each
+  // lands. A server already in the wanted state, or pending, is skipped by the machine's own guard.
+  const bulkToggle = (enabled: boolean) => {
+    for (const item of mcps()) {
+      const status = item.status.status
+
+      if (enabled ? status === "disabled" : status !== "disabled")
+        mcp.dispatch({ type: "toggle.requested", name: item.name, enabled, status })
+    }
+  }
+
+  const bulkBusy = () => isMcpToggling(mcp.state())
 
   const sources = createConsoleSources(() => props.directory)
 
@@ -220,9 +233,22 @@ export const SettingsExtensions: Component<{
                 <span class="settings-extension-heading text-13-medium">
                   {language.t("settings.extensions.availableAll")}
                 </span>
-                <span class="text-13-regular text-v2-text-text-muted">
-                  {language.t("settings.extensions.manageConfig")}
-                </span>
+                <div class="flex items-center gap-2">
+                  <Button size="small" variant="ghost-muted" disabled={bulkBusy()} onClick={() => bulkToggle(true)}>
+                    {language.t("settings.extensions.enableAll")}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="ghost-muted"
+                    disabled={bulkBusy()}
+                    onClick={() => bulkToggle(false)}
+                  >
+                    {language.t("settings.extensions.disableAll")}
+                  </Button>
+                  <span class="text-13-regular text-v2-text-text-muted">
+                    {language.t("settings.extensions.manageConfig")}
+                  </span>
+                </div>
               </div>
               <SettingsList variant="catalog">
                 <For each={mcps()}>
