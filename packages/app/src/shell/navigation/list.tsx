@@ -10,6 +10,8 @@ import {
   Switch,
   type JSX,
 } from "solid-js"
+import { PointerActivationConstraints } from "@dnd-kit/dom"
+import { DragDropProvider, PointerSensor, useDroppable } from "@dnd-kit/solid"
 import { ActivityRing } from "@opencode/ui/activity-ring"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Button } from "@opencode/ui/button"
@@ -294,6 +296,21 @@ export function NavigationList(props: NavigationListProps) {
   }
 
   return (
+    <DragDropProvider
+      sensors={[
+        PointerSensor.configure({
+          activationConstraints: [new PointerActivationConstraints.Distance({ value: 4 })],
+        }),
+      ]}
+      onDragEnd={(event) => {
+        if (event.canceled) return
+
+        const source = String(event.operation.source?.id ?? "")
+        const target = String(event.operation.target?.id ?? "")
+
+        if (source && target.startsWith("group:")) props.onAssignGroup(source, target.slice("group:".length))
+      }}
+    >
     <div
       ref={root}
       data-component="navigation-list"
@@ -386,6 +403,7 @@ export function NavigationList(props: NavigationListProps) {
         )}
       </Show>
     </div>
+    </DragDropProvider>
   )
 }
 
@@ -407,6 +425,18 @@ function SectionView(props: {
   const [renaming, setRenaming] = createSignal(false)
 
   const group = () => (props.section.heading?.type === "group" ? props.section.heading.group : undefined)
+
+  // A manual group section takes a dropped session, assigning it to the group.
+  const droppable = useDroppable({
+    get id() {
+      const value = group()
+
+      return value ? `group:${value.id}` : ""
+    },
+    get disabled() {
+      return !group()
+    },
+  })
 
   const actions = () => props.groupActions
 
@@ -495,13 +525,15 @@ function SectionView(props: {
 
   return (
     <div
+      ref={droppable.ref}
       role="group"
       data-section={props.section.id}
       data-kind={props.section.kind}
       data-collapsed={props.section.collapsed && props.section.rows.length === 0 ? "" : undefined}
+      data-drop-target={droppable.isDropTarget() ? "" : undefined}
       aria-label={label() === undefined ? language.t("sidebar.sessions") : undefined}
       aria-labelledby={label() === undefined ? undefined : headerId}
-      class="flex shrink-0 flex-col"
+      class="flex shrink-0 flex-col rounded-[6px] data-[drop-target]:bg-v2-overlay-simple-overlay-hover"
     >
       <Show when={label()}>
         {(text) => (

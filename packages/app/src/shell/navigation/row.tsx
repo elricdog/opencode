@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js"
+import { useDraggable } from "@dnd-kit/solid"
 import type { SessionInfo } from "@opencode/client/promise"
 import { ActivityRing } from "@opencode/ui/activity-ring"
 import { useDialog } from "@opencode/ui/context/dialog"
@@ -116,6 +117,13 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
   const session = () => props.row.session
 
   const key = () => props.row.key
+
+  // Drag the row onto a group section header to assign it; a click under the sensor's distance still opens it.
+  const draggable = useDraggable({
+    get id() {
+      return key()
+    },
+  })
 
   // The server's own copy when it has one, so rename, export and read state act on the real session.
   const info = createMemo((): SessionInfo => {
@@ -247,9 +255,11 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
 
   return (
     <div
+      ref={draggable.ref}
       data-titlebar-tab-slot
       data-orientation="vertical"
       data-active={props.row.selected}
+      data-dragging={draggable.isDragSource() ? "" : undefined}
       data-slot="navigation-row"
       data-row={key()}
       data-status={props.row.status}
