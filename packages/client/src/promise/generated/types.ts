@@ -5354,6 +5354,31 @@ export type ExperimentalBlobRemoveOutput = void
 
 export type ExperimentalBrowserTunnelOutput = boolean
 
+export type ExperimentalMailSendInput = {
+  readonly to: string | ReadonlyArray<string>
+  readonly cc?: string | ReadonlyArray<string> | undefined
+  readonly bcc?: string | ReadonlyArray<string> | undefined
+  readonly subject: string
+  readonly text?: string | undefined
+  readonly html?: string | undefined
+  readonly attachments?:
+    | ReadonlyArray<{
+        readonly filename: string
+        readonly content_type: string
+        readonly data_base64?: string
+        readonly url?: string
+        readonly inline?: boolean
+        readonly content_id?: string
+      }>
+    | undefined
+  readonly reply_to?: string | undefined
+  readonly tag?: string | undefined
+}
+
+export type ExperimentalMailSendOutput = {
+  data: { ok: boolean; id?: string; message_id?: string; accepted?: Array<string> }
+}["data"]
+
 export type ExperimentalAutomationCreateInput = {
   readonly sessionID?: string | undefined
   readonly directory?: string | undefined

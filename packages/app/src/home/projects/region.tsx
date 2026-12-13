@@ -52,6 +52,7 @@ export function HomeProjects(props: {
       canImportSession={props.projects.project.canImportSession}
       importingSession={props.projects.project.importingSession()}
       onImportSession={props.projects.project.importSession}
+      onImportFile={props.projects.project.importFile}
       onEditProject={props.projects.project.edit}
       onRevealProject={props.projects.project.reveal}
       onClearNotifications={props.projects.project.clearNotifications}

@@ -5,6 +5,7 @@ import {
   createSessionExportState,
   selectSessionExporting,
   transitionSessionExport,
+  DEFAULT_SESSION_EXPORT_OPTIONS,
   type SessionExportEvent,
   type SessionExportState,
   type SessionExportTransition,
@@ -17,6 +18,8 @@ const server = ServerConnection.Key.make("srv_1")
 
 const target = { server, sessionID: "ses_1" }
 
+const options = DEFAULT_SESSION_EXPORT_OPTIONS
+
 function replay(events: SessionExportEvent[], from: SessionExportState = createSessionExportState()) {
   return events.reduce<SessionExportTransition[]>((steps, event) => {
     steps.push(transitionSessionExport(steps.at(-1)?.state ?? from, event))
@@ -27,19 +30,19 @@ function replay(events: SessionExportEvent[], from: SessionExportState = createS
 
 test("Export from the header menu while /export runs, or a second click on a Home row, fetches and saves once", () => {
   const [first, repeat, fetched, again, saved] = replay([
-    { type: "export.requested", target },
-    { type: "export.requested", target: { ...target } },
-    { type: "export.fetched", attempt: 1, target, data: exported },
-    { type: "export.requested", target },
+    { type: "export.requested", target, options },
+    { type: "export.requested", target: { ...target }, options },
+    { type: "export.fetched", attempt: 1, target, options, data: exported },
+    { type: "export.requested", target, options },
     { type: "export.saved", attempt: 1, target, filename: "ses_1.json", saved: true },
   ])
 
-  expect(first?.effects).toEqual([{ type: "export.fetch", attempt: 1, target }])
+  expect(first?.effects).toEqual([{ type: "export.fetch", attempt: 1, target, options }])
   expect(repeat?.state).toBe(first!.state)
   expect(repeat?.effects).toEqual([])
   // The save dialog may stay open a long time; the export still holds the session until it answers.
   expect(fetched?.state).toBe(first!.state)
-  expect(fetched?.effects).toEqual([{ type: "export.save", attempt: 1, target, data: exported }])
+  expect(fetched?.effects).toEqual([{ type: "export.save", attempt: 1, target, options, data: exported }])
   expect(selectSessionExporting(fetched!.state, target)).toBe(true)
   expect(again?.effects).toEqual([])
   expect(saved?.effects).toEqual([{ type: "toast.exported", filename: "ses_1.json" }])
@@ -48,43 +51,45 @@ test("Export from the header menu while /export runs, or a second click on a Hom
 
 test("another session, or the same session on another server, exports alongside", () => {
   const [, otherSession, otherServer] = replay([
-    { type: "export.requested", target },
-    { type: "export.requested", target: { server, sessionID: "ses_2" } },
-    { type: "export.requested", target: { server: ServerConnection.Key.make("srv_2"), sessionID: "ses_1" } },
+    { type: "export.requested", target, options },
+    { type: "export.requested", target: { server, sessionID: "ses_2" }, options },
+    { type: "export.requested", target: { server: ServerConnection.Key.make("srv_2"), sessionID: "ses_1" }, options },
   ])
 
-  expect(otherSession?.effects).toEqual([{ type: "export.fetch", attempt: 2, target: { server, sessionID: "ses_2" } }])
+  expect(otherSession?.effects).toEqual([
+    { type: "export.fetch", attempt: 2, target: { server, sessionID: "ses_2" }, options },
+  ])
   expect(otherServer?.effects).toMatchObject([{ type: "export.fetch", attempt: 3 }])
 })
 
 test("a cancelled save is quiet, a failure toasts, and a stale result is dropped", () => {
   const [, , cancelled] = replay([
-    { type: "export.requested", target },
-    { type: "export.fetched", attempt: 1, target, data: exported },
+    { type: "export.requested", target, options },
+    { type: "export.fetched", attempt: 1, target, options, data: exported },
     { type: "export.saved", attempt: 1, target, filename: "ses_1.json", saved: false },
   ])
 
   const [, failed, retried, stale] = replay([
-    { type: "export.requested", target },
+    { type: "export.requested", target, options },
     { type: "export.failed", attempt: 1, target, message: "timed out" },
-    { type: "export.requested", target },
-    { type: "export.fetched", attempt: 1, target, data: exported },
+    { type: "export.requested", target, options },
+    { type: "export.fetched", attempt: 1, target, options, data: exported },
   ])
 
   expect(cancelled?.effects).toEqual([])
   expect(selectSessionExporting(cancelled!.state, target)).toBe(false)
   expect(failed?.effects).toEqual([{ type: "toast.export-failed", message: "timed out" }])
-  expect(retried?.effects).toEqual([{ type: "export.fetch", attempt: 2, target }])
+  expect(retried?.effects).toEqual([{ type: "export.fetch", attempt: 2, target, options }])
   expect(stale?.state).toBe(retried!.state)
   expect(stale?.effects).toEqual([])
 })
 
 test("leaving the screen aborts the fetches still paging, and no save dialog or toast follows", () => {
   const [, , disposed, lateFetch, lateFailure] = replay([
-    { type: "export.requested", target },
-    { type: "export.requested", target: { server, sessionID: "ses_2" } },
+    { type: "export.requested", target, options },
+    { type: "export.requested", target: { server, sessionID: "ses_2" }, options },
     { type: "disposed" },
-    { type: "export.fetched", attempt: 1, target, data: exported },
+    { type: "export.fetched", attempt: 1, target, options, data: exported },
     { type: "export.failed", attempt: 2, target: { server, sessionID: "ses_2" }, message: "aborted" },
   ])
 

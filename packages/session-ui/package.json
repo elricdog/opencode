@@ -13,6 +13,7 @@
     "./timeline/row": "./src/timeline/session-timeline-row.tsx",
     "./timeline": "./src/timeline/session-timeline.tsx",
     "./timeline-next": "./src/timeline-next/index.ts",
+    "./export/transcript": "./src/export/transcript.ts",
     "./basic-tool": "./src/components/basic-tool.tsx",
     "./copy": "./src/components/copy.ts",
     "./dock-prompt": "./src/components/dock-prompt.tsx",

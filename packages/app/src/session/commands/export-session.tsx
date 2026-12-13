@@ -1,10 +1,13 @@
 import { createSimpleContext } from "@opencode/ui/context"
+import { useDialog } from "@opencode/ui/context/dialog"
 import { createSignal, onCleanup, untrack } from "solid-js"
+import { formatSessionTranscript } from "@opencode/session-ui/export/transcript"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useGlobal } from "@/runtime/server/runtime"
 import { showToast } from "@/shell/notifications/toast"
-import { fetchSessionExport, saveSessionExport, sessionExportFilename } from "./export"
+import { DialogExportOptions } from "./dialog-export-options"
+import { fetchSessionExport, saveSessionExport, saveSessionText, sessionExportFilename, transcriptHtml } from "./export"
 import {
   createSessionExportState,
   selectSessionExporting,
@@ -14,11 +17,14 @@ import {
   type SessionExportTarget,
 } from "./export-machine"
 
+const EXTENSIONS = { json: "json", markdown: "md", pdf: "pdf" } as const
+
 /** Runs session exports for its owner's lifetime; leaving the owner aborts the fetches still paging. */
 export function createSessionExporter() {
   const global = useGlobal()
   const language = useLanguage()
   const platform = usePlatform()
+  const dialog = useDialog()
   const [exportState, setExportState] = createSignal(createSessionExportState())
   const fetches = new Map<number, AbortController>()
 
@@ -45,12 +51,25 @@ export function createSessionExporter() {
       const api = untrack(() => global.serverCtx(effect.target.server))?.sdk.api
 
       if (!api) return dispatch({ type: "export.failed", attempt: effect.attempt, target: effect.target })
+
       const controller = new AbortController()
       fetches.set(effect.attempt, controller)
-      void fetchSessionExport({ sessionID: effect.target.sessionID, api, signal: controller.signal })
+
+      const load = effect.options.sanitize
+        ? api.experimental.session.export({ sessionID: effect.target.sessionID, sanitize: true })
+        : fetchSessionExport({ sessionID: effect.target.sessionID, api, signal: controller.signal })
+
+      void load
         .finally(() => fetches.delete(effect.attempt))
         .then(
-          (data) => dispatch({ type: "export.fetched", attempt: effect.attempt, target: effect.target, data }),
+          (data) =>
+            dispatch({
+              type: "export.fetched",
+              attempt: effect.attempt,
+              target: effect.target,
+              options: effect.options,
+              data,
+            }),
           failed(effect.attempt, effect.target),
         )
 
@@ -65,8 +84,24 @@ export function createSessionExporter() {
     }
 
     if (effect.type === "export.save") {
-      const filename = sessionExportFilename(effect.data.info)
-      void Promise.try(() => saveSessionExport(filename, effect.data, platform)).then(
+      const options = effect.options
+      const filename = sessionExportFilename(effect.data.info, EXTENSIONS[options.format])
+
+      const markdown = () =>
+        formatSessionTranscript(effect.data.info, effect.data.messages, options.thinking, options.tools)
+
+      void Promise.try(() => {
+        if (options.format === "json") return saveSessionExport(filename, effect.data, platform)
+
+        if (options.format === "markdown") return saveSessionText(filename, markdown(), platform)
+
+        if (!platform.exportPdf) throw new Error(language.t("dialog.export.pdf.unavailable"))
+
+        return platform.exportPdf(
+          { defaultPath: filename },
+          transcriptHtml(markdown(), effect.data.info.title ?? effect.data.info.id),
+        )
+      }).then(
         (saved) => dispatch({ type: "export.saved", attempt: effect.attempt, target: effect.target, filename, saved }),
         failed(effect.attempt, effect.target),
       )
@@ -95,7 +130,16 @@ export function createSessionExporter() {
   onCleanup(() => dispatch({ type: "disposed" }))
 
   return {
-    export: (target: SessionExportTarget) => dispatch({ type: "export.requested", target }),
+    export: (target: SessionExportTarget) => {
+      dialog.show(() => (
+        <DialogExportOptions
+          onConfirm={(options) => {
+            dialog.close()
+            dispatch({ type: "export.requested", target, options })
+          }}
+        />
+      ))
+    },
     exporting: (target: SessionExportTarget) => selectSessionExporting(exportState(), target),
   }
 }

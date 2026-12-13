@@ -104,6 +104,9 @@ type PlatformBase = {
   /** Open a native save file dialog and write content to the selected path (desktop only) */
   saveFile?(opts: SaveFilePickerOptions, content: string): Promise<boolean>
 
+  /** Render HTML to PDF in a hidden window and write it through a native save dialog (desktop only) */
+  exportPdf?(opts: SaveFilePickerOptions, html: string): Promise<boolean>
+
   /** Storage mechanism, defaults to localStorage */
   storage?: (name?: string) => SyncStorage | AsyncStorage
 

@@ -2593,6 +2593,36 @@ export type ExperimentalBlobRemoveOperation<E = never> = (
 export type ExperimentalBrowserTunnelOutput = boolean
 export type ExperimentalBrowserTunnelOperation<E = never> = () => Effect.Effect<ExperimentalBrowserTunnelOutput, E>
 
+export type ExperimentalMailSendInput = {
+  readonly to: string | ReadonlyArray<string>
+  readonly cc?: string | ReadonlyArray<string> | undefined
+  readonly bcc?: string | ReadonlyArray<string> | undefined
+  readonly subject: string
+  readonly text?: string | undefined
+  readonly html?: string | undefined
+  readonly attachments?:
+    | ReadonlyArray<{
+        readonly filename: string
+        readonly content_type: string
+        readonly data_base64?: string | undefined
+        readonly url?: string | undefined
+        readonly inline?: boolean | undefined
+        readonly content_id?: string | undefined
+      }>
+    | undefined
+  readonly reply_to?: string | undefined
+  readonly tag?: string | undefined
+}
+export type ExperimentalMailSendOutput = {
+  readonly ok: boolean
+  readonly id?: string | undefined
+  readonly message_id?: string | undefined
+  readonly accepted?: ReadonlyArray<string> | undefined
+}
+export type ExperimentalMailSendOperation<E = never> = (
+  input: ExperimentalMailSendInput,
+) => Effect.Effect<ExperimentalMailSendOutput, E>
+
 export type ExperimentalAutomationCreateInput = {
   readonly sessionID?: Session.ID | undefined
   readonly directory?: string | undefined
@@ -3015,6 +3045,7 @@ export interface ExperimentalApi<E = never> {
     readonly remove: ExperimentalBlobRemoveOperation<E>
   }
   readonly browser: { readonly tunnel: ExperimentalBrowserTunnelOperation<E> }
+  readonly mail: { readonly send: ExperimentalMailSendOperation<E> }
   readonly automation: {
     readonly create: ExperimentalAutomationCreateOperation<E>
     readonly list: ExperimentalAutomationListOperation<E>

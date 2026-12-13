@@ -1,4 +1,4 @@
-import { createMemo, For, type JSX, onCleanup, Show, splitProps } from "solid-js"
+import { createMemo, createSignal, For, type JSX, onCleanup, Show, splitProps } from "solid-js"
 import { createStore } from "solid-js/store"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Popover } from "@kobalte/core/popover"
@@ -75,6 +75,7 @@ export type HomeProjectsViewProps = {
   canImportSession: boolean
   importingSession?: boolean
   onImportSession: (server: ServerConnection.Any, project: LocalProject) => void
+  onImportFile: (server: ServerConnection.Any, project: LocalProject, file: File) => void
   onEditProject: (server: ServerConnection.Any, project: LocalProject) => void
   onRevealProject: (server: ServerConnection.Any, project: LocalProject) => void
   onClearNotifications: (server: ServerConnection.Any, project: LocalProject) => void
@@ -669,6 +670,7 @@ function HomeProjectRow(
     },
 ) {
   const serverUnreachable = () => isServerFailed(props.serverHealth(props.server))
+  const [dropping, setDropping] = createSignal(false)
 
   const contextMenuID = () => projectContextMenuID(props.server, props.project.worktree)
   onCleanup(() => {
@@ -683,9 +685,25 @@ function HomeProjectRow(
       data-home-row
       data-dimmed={serverUnreachable()}
       data-selected={props.selected ? "" : undefined}
+      data-dropping={dropping() ? "" : undefined}
+      style={dropping() ? { outline: "1px solid var(--v2-border-border-focus)", "outline-offset": "-1px" } : undefined}
       onContextMenu={(event) => {
         event.preventDefault()
         props.onSetContextMenuOpen(contextMenuID(), true)
+      }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer?.types.includes("Files")) return
+        event.preventDefault()
+        setDropping(true)
+      }}
+      onDragLeave={() => setDropping(false)}
+      onDrop={(event) => {
+        setDropping(false)
+        const file = [...(event.dataTransfer?.files ?? [])].find((item) => item.name.endsWith(".json"))
+
+        if (!file) return
+        event.preventDefault()
+        props.onImportFile(props.server, props.project, file)
       }}
     >
       <HomeProjectNavButton

@@ -866,6 +866,7 @@
         "@opencode/merman": "workspace:*",
         "@opencode/plugin": "workspace:*",
         "@opencode/schema": "workspace:*",
+        "@opencode/session-ui": "workspace:*",
         "@opencode/simulation": "workspace:*",
         "@opencode/theme": "workspace:*",
         "@opencode/ui": "workspace:*",

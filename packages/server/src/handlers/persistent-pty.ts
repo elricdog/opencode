@@ -1,4 +1,5 @@
 import { ServerHandoff } from "@opencode/core/codemode/handoff-signal"
+import { ServeriaMail } from "@opencode/core/mail/serveria"
 import { PersistentPty } from "@opencode/core/persistent-pty"
 import { PtyTicket } from "@opencode/core/pty/ticket"
 import {
@@ -98,6 +99,22 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handle("artifacts.update", (ctx) => artifact.update(ctx.params.artifactID, ctx.query, ctx.payload, ctx.request))
       .handle("artifacts.delete", (ctx) => artifact.remove(ctx.params.artifactID, ctx.query, ctx.request))
       .handleRaw("artifacts.view", (ctx) => artifact.view(ctx.params.artifactID, ctx.query, ctx.request))
+      .handle(
+        "mail.send",
+        Effect.fnUntraced(function* (ctx) {
+          return {
+            data: yield* ServeriaMail.send(ctx.payload).pipe(
+              Effect.mapError((error) =>
+                error instanceof ServeriaMail.MissingKeyError
+                  ? new ServiceUnavailableError({
+                      message: "ServerIA mail needs the API key. Set SERVERIA_API_KEY.",
+                    })
+                  : new InvalidRequestError({ message: error.message }),
+              ),
+            ),
+          }
+        }),
+      )
       .handle("automation.create", (ctx) => automation.create(ctx.payload))
       .handle("automation.update", (ctx) => automation.update(ctx.params.automationID, ctx.payload))
       .handle("automation.list", (ctx) => automation.list(ctx.query))

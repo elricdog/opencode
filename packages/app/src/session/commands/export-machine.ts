@@ -6,6 +6,23 @@ export type SessionExportTarget = {
   readonly sessionID: string
 }
 
+export type SessionExportFormat = "json" | "markdown" | "pdf"
+
+/** What the export dialog chose: the file shape and which transcript parts it carries. */
+export type SessionExportOptions = {
+  readonly format: SessionExportFormat
+  readonly thinking: boolean
+  readonly tools: boolean
+  readonly sanitize: boolean
+}
+
+export const DEFAULT_SESSION_EXPORT_OPTIONS: SessionExportOptions = {
+  format: "json",
+  thinking: true,
+  tools: true,
+  sanitize: false,
+}
+
 /**
  * Session exports, keyed by server and session: /export, the session header's menu and Home's rows share one export
  * per session, which holds it from the first page fetch until the save dialog answers.
@@ -19,11 +36,12 @@ export type SessionExportState =
   | { readonly status: "disposed" }
 
 export type SessionExportEvent =
-  | { readonly type: "export.requested"; readonly target: SessionExportTarget }
+  | { readonly type: "export.requested"; readonly target: SessionExportTarget; readonly options: SessionExportOptions }
   | {
       readonly type: "export.fetched"
       readonly attempt: number
       readonly target: SessionExportTarget
+      readonly options: SessionExportOptions
       readonly data: SessionExportData
     }
   | {
@@ -42,11 +60,17 @@ export type SessionExportEvent =
   | { readonly type: "disposed" }
 
 export type SessionExportEffect =
-  | { readonly type: "export.fetch"; readonly attempt: number; readonly target: SessionExportTarget }
+  | {
+      readonly type: "export.fetch"
+      readonly attempt: number
+      readonly target: SessionExportTarget
+      readonly options: SessionExportOptions
+    }
   | {
       readonly type: "export.save"
       readonly attempt: number
       readonly target: SessionExportTarget
+      readonly options: SessionExportOptions
       readonly data: SessionExportData
     }
   | { readonly type: "export.abort"; readonly attempt: number }
@@ -83,7 +107,7 @@ export function transitionSessionExport(state: SessionExportState, event: Sessio
 
     return {
       state: { status: "active", issued: attempt, exporting: { ...state.exporting, [key]: attempt } },
-      effects: [{ type: "export.fetch", attempt, target: event.target }],
+      effects: [{ type: "export.fetch", attempt, target: event.target, options: event.options }],
     }
   }
 
@@ -93,7 +117,15 @@ export function transitionSessionExport(state: SessionExportState, event: Sessio
   if (event.type === "export.fetched")
     return {
       state,
-      effects: [{ type: "export.save", attempt: event.attempt, target: event.target, data: event.data }],
+      effects: [
+        {
+          type: "export.save",
+          attempt: event.attempt,
+          target: event.target,
+          options: event.options,
+          data: event.data,
+        },
+      ],
     }
 
   const next: SessionExportState = {

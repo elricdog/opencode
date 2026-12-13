@@ -274,6 +274,8 @@ import type {
   ExperimentalBlobRemoveInput,
   ExperimentalBlobRemoveOutput,
   ExperimentalBrowserTunnelOutput,
+  ExperimentalMailSendInput,
+  ExperimentalMailSendOutput,
   ExperimentalAutomationCreateInput,
   ExperimentalAutomationCreateOutput,
   ExperimentalAutomationListInput,
@@ -1824,6 +1826,30 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+      },
+      mail: {
+        send: (input: ExperimentalMailSendInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalMailSendOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/mail/send`,
+              body: {
+                to: input["to"],
+                cc: input["cc"],
+                bcc: input["bcc"],
+                subject: input["subject"],
+                text: input["text"],
+                html: input["html"],
+                attachments: input["attachments"],
+                reply_to: input["reply_to"],
+                tag: input["tag"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
       },
       automation: {
         create: (input: ExperimentalAutomationCreateInput, requestOptions?: RequestOptions) =>

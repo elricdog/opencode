@@ -97,6 +97,7 @@ export function createHomeProjectsController(home: HomeController, options?: { a
       canImportSession: actions.canImportSession,
       importingSession: actions.importingSession,
       importSession: actions.importSession,
+      importFile: actions.importFile,
       edit: actions.edit,
       hasUnread: actions.hasUnread,
       clearNotifications: actions.clearNotifications,

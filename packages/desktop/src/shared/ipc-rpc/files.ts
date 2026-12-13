@@ -50,6 +50,11 @@ export const FilesSaveFile = Rpc.make("FilesSaveFile", {
   success: Schema.Boolean,
 })
 
+export const FilesExportPdf = Rpc.make("FilesExportPdf", {
+  payload: { options: SavePickerOptions, html: Schema.String },
+  success: Schema.Boolean,
+})
+
 export const FilesOpenExternal = Rpc.make("FilesOpenExternal", {
   payload: { url: Schema.String },
 })
@@ -90,6 +95,7 @@ export const FileRpcs = RpcGroup.make(
   FilesReadPickedFile,
   FilesReleasePickedFiles,
   FilesSaveFile,
+  FilesExportPdf,
   FilesOpenExternal,
   FilesOpenBrowser,
   FilesOpenPath,

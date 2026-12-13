@@ -11,6 +11,7 @@ type DesktopFileAPI = Pick<
   | "releasePickedFiles"
   | "getPathForFile"
   | "saveFile"
+  | "exportPdf"
   | "openExternal"
   | "openBrowser"
   | "resolveAppPath"
@@ -75,6 +76,8 @@ export function createDesktopFiles(api: DesktopFileAPI, os: DesktopOS) {
     getPathForFile: (file: File) => attachmentPaths.get(file) ?? api.getPathForFile(file),
     saveFile: (options: { title?: string; defaultPath?: string }, content: string) =>
       api.saveFile({ title: options.title, defaultPath: options.defaultPath }, content),
+    exportPdf: (options: { title?: string; defaultPath?: string }, html: string) =>
+      api.exportPdf({ title: options.title, defaultPath: options.defaultPath }, html),
     openExternal: (url: string) => api.openExternal(url),
     openBrowser: (url: string) => api.openBrowser(url),
     async openPath(path: string, app?: string) {

@@ -272,6 +272,8 @@ import type {
   ExperimentalBlobRemoveInput,
   ExperimentalBlobRemoveOutput,
   ExperimentalBrowserTunnelOutput,
+  ExperimentalMailSendInput,
+  ExperimentalMailSendOutput,
   ExperimentalAutomationCreateInput,
   ExperimentalAutomationCreateOutput,
   ExperimentalAutomationListInput,
@@ -1835,6 +1837,26 @@ const EndpointExperimentalBlobRemove =
 const EndpointExperimentalBrowserTunnel = (raw: RawClient["server.experimental"]) => () =>
   preserveEffect<ExperimentalBrowserTunnelOutput>()(raw["browser.tunnel"]({}).pipe(Effect.mapError(mapClientError)))
 
+const EndpointExperimentalMailSend = (raw: RawClient["server.experimental"]) => (input: ExperimentalMailSendInput) =>
+  preserveEffect<ExperimentalMailSendOutput>()(
+    raw["mail.send"]({
+      payload: {
+        to: input["to"],
+        cc: input["cc"],
+        bcc: input["bcc"],
+        subject: input["subject"],
+        text: input["text"],
+        html: input["html"],
+        attachments: input["attachments"],
+        reply_to: input["reply_to"],
+        tag: input["tag"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
 const EndpointExperimentalAutomationCreate =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalAutomationCreateInput) =>
     preserveEffect<ExperimentalAutomationCreateOutput>()(
@@ -2237,6 +2259,7 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     remove: EndpointExperimentalBlobRemove(raw),
   },
   browser: { tunnel: EndpointExperimentalBrowserTunnel(raw) },
+  mail: { send: EndpointExperimentalMailSend(raw) },
   automation: {
     create: EndpointExperimentalAutomationCreate(raw),
     list: EndpointExperimentalAutomationList(raw),

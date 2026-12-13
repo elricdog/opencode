@@ -1,7 +1,7 @@
 export * as DesktopFiles from "./index"
 
 import { execFile, spawn } from "node:child_process"
-import { app, clipboard, dialog, nativeImage, shell, webContents } from "electron"
+import { app, BrowserWindow, clipboard, dialog, nativeImage, shell, webContents } from "electron"
 import { Context, Effect, FileSystem, Layer, Path } from "effect"
 import type { DirectoryPickerOptions, FilePickerOptions, SaveFilePickerOptions } from "../../shared/ipc-contract"
 import { scoped } from "../native/logging"
@@ -30,6 +30,21 @@ export const layer = Layer.effect(
     return Service.of(make(fs, path, pickedFiles))
   }),
 )
+
+// The transcript PDF export prints in a hidden window: a real PDF, not the reader's print dialog.
+function printHtmlToPdf(html: string) {
+  return Effect.tryPromise(async () => {
+    const window = new BrowserWindow({ show: false })
+
+    try {
+      await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+
+      return await window.webContents.printToPDF({})
+    } finally {
+      window.destroy()
+    }
+  })
+}
 
 // A renderer that reloads or closes drops its picked files: the next document never asked for them.
 function watchRenderer(sender: number, clear: () => void) {
@@ -136,6 +151,24 @@ function make(
 
       if (!result.filePath) return false
       yield* fs.writeFile(result.filePath, new TextEncoder().encode(content))
+
+      return true
+    }),
+    exportPdf: Effect.fn("DesktopFiles.exportPdf")(function* (options: SaveFilePickerOptions, html: string) {
+      const defaultPath = yield* start(options?.defaultPath, true)
+
+      const result = yield* Effect.promise(() =>
+        dialog.showSaveDialog({
+          title: options?.title ?? nativeT("desktop.dialog.saveFile"),
+          defaultPath,
+          filters: [{ name: "PDF", extensions: ["pdf"] }],
+        }),
+      )
+
+      if (result.canceled || !result.filePath) return false
+
+      const pdf = yield* printHtmlToPdf(html)
+      yield* fs.writeFile(result.filePath, pdf)
 
       return true
     }),

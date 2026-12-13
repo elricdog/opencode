@@ -13,6 +13,8 @@ import { formatServerError } from "@/runtime/server/errors"
 import { projectSettingsKey, useSettings } from "@/settings/model"
 import { showToast } from "@/shell/notifications/toast"
 import { useSessionExporter } from "@/session/commands/export-session"
+import { useProjectImport } from "@/home/projects/import-session"
+import { DialogEmailSession } from "./dialog-email-session"
 import { usePlatform } from "@/runtime/platform/platform"
 import type { SessionModel } from "@/session/model"
 import type { SessionRevert } from "@/session/revert"
@@ -107,6 +109,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
   const settings = useSettings()
   const platform = usePlatform()
   const exporter = useSessionExporter()
+  const importFlow = useProjectImport()
   const pluginScoped = usePluginScoped()
   const pluginClaims = usePluginClaims()
   const tabs = useTabs()
@@ -313,6 +316,21 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     const sessionID = actions.session.identity.params.id
 
     if (sessionID) exporter.export({ server: server.key, sessionID })
+  }
+
+  // The palette entry imports a transcript into the project the open session belongs to.
+  const importToSessionProject = () => {
+    const directory = actions.session.data.info()?.location.directory
+
+    if (directory) importFlow.importSession(server.conn, directory)
+  }
+
+  const emailSession = () => {
+    const info = actions.session.data.info()
+    const sessionID = actions.session.identity.params.id
+
+    if (!info || !sessionID) return
+    dialog.show(() => <DialogEmailSession sessionID={sessionID} title={info.title ?? ""} />)
   }
 
   const copySessionID = async () => {
@@ -604,6 +622,22 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       title: language.t("command.session.copyID"),
       disabled: !actions.session.identity.params.id,
       onSelect: copySessionID,
+    }),
+    sessionCommand({
+      id: "session.import",
+      title: language.t("command.session.import"),
+      description: language.t("command.session.import.description"),
+      slash: "import",
+      disabled: !importFlow.canImportSession || !actions.session.identity.params.id,
+      onSelect: importToSessionProject,
+    }),
+    sessionCommand({
+      id: "session.email",
+      title: language.t("command.session.email"),
+      description: language.t("command.session.email.description"),
+      slash: "email",
+      disabled: !actions.session.identity.params.id,
+      onSelect: emailSession,
     }),
     sessionCommand({
       id: "session.archive",
