@@ -140,7 +140,7 @@ export type NavigationSettings = {
 
 /** What a never-seeded store reads as. Seeding replaces mode and the rest from the current layout on first enable. */
 export const DEFAULT_NAVIGATION: NavigationSettings = {
-  enabled: false,
+  enabled: true,
   seeded: false,
   mode: "sessions",
   tabPosition: "side",

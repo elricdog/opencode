@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-13",
+    notes: [
+      "New navigation is now the default sidebar: inline session search and status/server/project filters, fixed view presets (Everything, Recent, Needs attention, By project)",
+      "Group by Server nests each server's projects under it as a collapsible tree, and sessions drag onto group sections to join them",
+      "ServerIA web search provider, a web search provider selector in preferences, and composer dictation through the STT model",
+    ],
+  },
+  {
     version: "1.6.5",
     date: "2026-12-13",
     notes: [
