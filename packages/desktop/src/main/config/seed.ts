@@ -110,6 +110,10 @@ const BUNDLED_MCP = {
     "-y",
     "@kazuph/mcp-fetch@latest",
   ]),
+  "windows-mcp": bundledMcp("Automate Windows: navigate files, control applications and interact with the UI", [
+    "uvx",
+    "windows-mcp",
+  ]),
 }
 
 const SMI_DEFAULTS = {
