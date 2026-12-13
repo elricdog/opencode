@@ -51,8 +51,10 @@ export const SettingsTools: Component = () => {
     task: (_, signal) => serverSdk.api.tool.list(undefined, { signal }),
   })
 
-  // A toggle writes the global permissions ruleset; the list re-reads so badges and switches reflect it.
+  // A toggle writes the global permissions ruleset; the list re-reads so badges and switches reflect it. Tools also
+  // arrive as plugins register and MCP servers connect, so refresh on those too, not only on config changes.
   onCleanup(serverSdk.event.on("config.updated", () => load.invalidate()))
+  onCleanup(serverSdk.event.on("plugin.updated", () => load.invalidate()))
 
   const [pending, setPending] = createStore<Record<string, boolean>>({})
 
