@@ -39,7 +39,7 @@ export const CustomProviderEditor: Component<{
           description={language.t("settings.providers.custom.editor.description")}
         />
       </DialogHeader>
-      <DialogBody class="flex min-h-0 flex-col gap-4 overflow-y-auto">
+      <DialogBody class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-4">
         <div class="flex flex-col gap-3">
           <TextField
             label={language.t("settings.providers.custom.provider.id")}
