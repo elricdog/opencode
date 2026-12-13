@@ -19,7 +19,7 @@ import {
 import { formatKeybind } from "@/shell/commands/command"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
-import { useServer } from "@/runtime/server/current"
+import { useServers } from "@/runtime/server/registry"
 import { createShellOptions } from "./behavior"
 import { createOptimisticSetting, createWebSearchController, type ShellSettingsController, type WebSearchSettingsController } from "./controllers"
 import { NavigationSettingsSection } from "@/shell/navigation/settings-page"
@@ -291,8 +291,10 @@ export const SettingsGeneral: Component = () => {
   const language = useLanguage()
   const platform = usePlatform()
   const settings = useSettings()
-  const server = useServer()
-  const webSearch = createWebSearchController(() => server.conn)
+  // Settings is global: no current server context wraps it, so the web search row targets
+  // the first visible connection instead of throwing outside a ServerProvider.
+  const servers = useServers()
+  const webSearch = createWebSearchController(createMemo(() => servers.visible[0] ?? servers.list[0]))
   const mobile = createMediaQuery("(max-width: 767px)")
   const desktop = createMemo(() => platform.platform === "desktop")
   const linux = createMemo(() => platform.platform === "desktop" && platform.os === "linux")
