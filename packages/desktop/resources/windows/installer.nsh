@@ -108,6 +108,14 @@
       Sleep 500
     ${Loop}
   ${EndIf}
+  ; The bundled MCP servers run through npx, and its execution cache keeps one tree per spec that
+  ; npm never refreshes: a tree left by an older install keeps resolving imports against packages
+  ; it no longer ships, so the servers fail with ERR_MODULE_NOT_FOUND after a reinstall. The cache
+  ; is disposable (npx re-downloads what it needs), so a manual uninstall drops it; an update
+  ; leaves it alone, like the personal data above.
+  ${IfNot} ${isUpdated}
+    RMDir /r "$LOCALAPPDATA\npm-cache\_npx"
+  ${EndIf}
   RMDir /r "$LOCALAPPDATA\smiopencode-updater"
   Delete "$PROFILE\.local\state\opencode\service-prod.json"
 !macroend
