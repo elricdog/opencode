@@ -22,6 +22,12 @@ describe("seedConfigDirectory", () => {
     expect(Object.keys(written.providers)).toEqual(["serveria", "oribell"])
     expect(written.providers.serveria.models["qwen-768k"].limit.context).toBe(786432)
     expect(written.agents.title.model).toBe("serveria/qwen-768k")
+    expect(written.websearch.provider).toBe("serveria")
+    expect(written.experimental.image_generate.model).toBe("serveria/image-9b")
+    expect(written.providers.serveria.models["image-9b"].modelID).toBe("flux2-klein-9b")
+    expect(written.providers.serveria.models["image-4b"].modelID).toBe("flux2-klein-4b")
+    expect(written.providers.serveria.models.stt.type).toBe("transcription")
+    expect(written.providers.serveria.models.tts.type).toBe("speech")
   })
 
   test("never carries credentials into the seed", () => {

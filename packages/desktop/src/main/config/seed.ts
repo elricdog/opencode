@@ -27,7 +27,16 @@ const qwen = (name: string, context: number) => ({
   limit: { context, output: 32768 },
 })
 
-const provider = (name: string, baseURL: string, label: string) => ({
+// ServerIA media models share the chat provider; each declares its own AI package entrypoint.
+type MediaModel = {
+  readonly name: string
+  readonly modelID: string
+  readonly type: "image" | "transcription" | "speech"
+  readonly package: string
+  readonly capabilities?: { readonly input: readonly string[]; readonly output: readonly string[] }
+}
+
+const provider = (name: string, baseURL: string, label: string, extra: Record<string, MediaModel> = {}) => ({
   name,
   package: "@opencode/ai/providers/openai-compatible",
   settings: { baseURL },
@@ -35,19 +44,49 @@ const provider = (name: string, baseURL: string, label: string) => ({
     qwen: qwen(`${label} Qwen (512K)`, 524288),
     "qwen-768k": qwen(`${label} Qwen (768K)`, 786432),
     "qwen-1m": qwen(`${label} Qwen (1M)`, 1048576),
+    ...extra,
   },
+})
+
+// ServerIA media models: the self-hosted server's OpenAI-compatible image, STT and TTS endpoints.
+const imageModel = (modelID: string, name: string): MediaModel => ({
+  name,
+  modelID,
+  type: "image",
+  package: "@opencode/ai/providers/openai-compatible/images",
+  capabilities: { input: ["text"], output: ["image"] },
 })
 
 const SMI_DEFAULTS = {
   $schema: "https://opencode.ai/config.json",
   model: "serveria/qwen",
   providers: {
-    serveria: provider("SERVERIA-1", "https://serveria.smi2000.net:9090/v1", "SERVERIA-1"),
+    serveria: provider("SERVERIA-1", "https://serveria.smi2000.net:9090/v1", "SERVERIA-1", {
+      "image-9b": imageModel("flux2-klein-9b", "SERVERIA-1 Image (Flux 2 Klein 9B)"),
+      "image-4b": imageModel("flux2-klein-4b", "SERVERIA-1 Image (Flux 2 Klein 4B)"),
+      stt: {
+        name: "SERVERIA-1 Speech to Text",
+        modelID: "whisper-large-v3-turbo",
+        type: "transcription",
+        package: "@opencode/ai/providers/openai-compatible/transcriptions",
+      },
+      tts: {
+        name: "SERVERIA-1 Text to Speech",
+        modelID: "omnivoice",
+        type: "speech",
+        package: "@opencode/ai/providers/openai-compatible/speech",
+      },
+    }),
     oribell: provider("ORIBELL", "https://smi2000.smi2000.net:8090/v1", "ORIBELL"),
   },
   agents: { title: { model: "serveria/qwen-768k" } },
+  // ServerIA is the default web search provider; Settings > Preferences switches it.
+  websearch: { provider: "serveria" },
   // The fork's self-hosted OpenTunnel relay, so remote access pairs through SMI2000's server, not the hosted default.
-  experimental: { opentunnel_api: "https://serveriatunnel.smi2000.net:9091" },
+  experimental: {
+    opentunnel_api: "https://serveriatunnel.smi2000.net:9091",
+    image_generate: { model: "serveria/image-9b" },
+  },
 }
 
 export function globalConfigDirectory() {
