@@ -534,6 +534,7 @@ function DetailedRow(props: {
             flush={props.flush}
             underProject={props.underProject}
             underServer={props.underServer}
+            onRenameRequest={() => setRenaming(true)}
           />
         </Menu.Context.Trigger>
         <Menu.Context.Portal>
@@ -564,6 +565,8 @@ function RowLines(props: {
   flush: boolean
   underProject: boolean
   underServer: boolean
+  /** A double click on the title starts the inline rename, as in Compact rows. */
+  onRenameRequest?: () => void
 }) {
   const language = useLanguage()
 
@@ -636,6 +639,14 @@ function RowLines(props: {
     return run !== undefined && line.indexOf(item) >= run[0] && line.indexOf(item) < run[1]
   }
 
+  // A short absolute date for the Created and Last run items: month and day, plus the year when it is not this one.
+  const dateShort = (at: number) =>
+    new Intl.DateTimeFormat(language.intl(), {
+      month: "short",
+      day: "numeric",
+      year: new Date(at).getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    }).format(at)
+
   const age = () => {
     const seconds = Math.max(0, Math.floor((props.ctx.now - session().activity) / 1000))
 
@@ -658,6 +669,7 @@ function RowLines(props: {
             data-slot="navigation-row-title"
             dir="auto"
             class="min-w-0 flex-1 truncate text-[13px] leading-4 font-normal tracking-[-0.04px] text-v2-text-text-base"
+            onDblClick={props.onRenameRequest}
           >
             {sessionTabTitle(session().title, language.t("session.tab.session"))}
           </span>
@@ -753,6 +765,21 @@ function RowLines(props: {
       )
 
     if (item === "server") return <Meta icon="server" text={serverName()} form={form("server")} />
+
+    if (item === "created") return <Meta icon="calendar" text={dateShort(session().created)} form="name" />
+
+    if (item === "lastRun") return <Meta icon="clock" text={dateShort(session().activity)} form="name" />
+
+    if (item === "path")
+      return (
+        <Meta
+          icon="folder"
+          text={session().directory}
+          tooltip={session().directory}
+          form="name"
+          class="max-w-[45%]"
+        />
+      )
 
     if (item === "subagents")
       return (

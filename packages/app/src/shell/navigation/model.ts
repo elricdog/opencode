@@ -65,7 +65,18 @@ export const AUTO_ARCHIVES = ["never", "7", "30"] as const
 export type AutoArchive = (typeof AUTO_ARCHIVES)[number]
 
 /** What a Detailed or Custom row can show. Title is required; status is always a mark in the time slot, not an item. */
-export const ROW_ITEMS = ["title", "time", "projectName", "branch", "worktree", "server", "subagents"] as const
+export const ROW_ITEMS = [
+  "title",
+  "time",
+  "projectName",
+  "branch",
+  "worktree",
+  "server",
+  "subagents",
+  "created",
+  "lastRun",
+  "path",
+] as const
 
 export type RowItem = (typeof ROW_ITEMS)[number]
 
@@ -102,7 +113,7 @@ export const DEFAULT_ROW_LAYOUT: RowLayout = {
   line1: ["title", "time"],
   line2: ["projectName", "worktree", "branch"],
   line3: ["server"],
-  hidden: ["subagents"],
+  hidden: ["subagents", "created", "lastRun", "path"],
   forms: { branch: "name", worktree: "icon", server: "name", projectName: "name" },
 }
 

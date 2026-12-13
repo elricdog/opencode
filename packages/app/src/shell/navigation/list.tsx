@@ -569,6 +569,7 @@ function SectionView(props: {
               }
               menu={hasMenu() ? groupMenu : undefined}
               renaming={renaming()}
+              onRenameRequest={group() ? () => setRenaming(true) : undefined}
               onToggle={() => props.onToggleSection(props.section.id)}
             />
           </Show>
@@ -691,6 +692,8 @@ function SectionHeader(props: {
   menu?: () => JSX.Element
   /** Keeps focus off the header while its rename field takes over. */
   renaming?: boolean
+  /** A double click on the label starts the inline rename, when the header names something renamable. */
+  onRenameRequest?: () => void
   onToggle: () => void
 }) {
   const language = useLanguage()
@@ -716,6 +719,7 @@ function SectionHeader(props: {
             id={props.id}
             class="flex h-6 min-w-0 flex-1 items-center gap-2 ps-2 text-[13px] leading-4 font-medium text-v2-text-text-faint"
             classList={{ "pe-2": !props.menu, "pe-8": !!props.menu }}
+            onDblClick={props.onRenameRequest}
           >
             {leading()}
             <span class="min-w-0 truncate">{props.label}</span>
@@ -729,6 +733,7 @@ function SectionHeader(props: {
           class="group/toggle flex h-6 min-w-0 flex-1 items-center gap-1 rounded-[6px] ps-2 text-start text-[13px] leading-4 font-medium text-v2-text-text-faint hover:text-v2-text-text-base focus-visible:-outline-offset-2"
           classList={{ "pe-8": !props.tray, "pe-2": !!props.tray }}
           onClick={() => props.onToggle()}
+          onDblClick={props.onRenameRequest}
         >
           {leading()}
           <span class="min-w-0 truncate" classList={{ "ms-1": !!props.leading }}>
