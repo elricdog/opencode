@@ -118,7 +118,12 @@ export function NavigationList(props: NavigationListProps) {
   const rows = createMemo(() => {
     const map = new Map<RowKey, Row>()
 
-    props.view.sections.forEach((section) => section.rows.forEach((row) => map.set(row.key, row)))
+    const add = (section: Section) => {
+      section.rows.forEach((row) => map.set(row.key, row))
+      section.children?.forEach(add)
+    }
+
+    props.view.sections.forEach(add)
 
     return map
   })
@@ -354,8 +359,8 @@ export function NavigationList(props: NavigationListProps) {
                     section={section()}
                     rows={rows()}
                     groupActions={props}
-                    onToggle={() => props.onToggleSection(id)}
-                    onMore={() => props.onShowMore(id)}
+                    onToggleSection={props.onToggleSection}
+                    onShowMore={props.onShowMore}
                   />
                 )}
               </Show>
@@ -373,8 +378,8 @@ export function NavigationList(props: NavigationListProps) {
                 section={section()}
                 rows={rows()}
                 groupActions={props}
-                onToggle={() => props.onToggleSection(section().id)}
-                onMore={() => props.onShowMore(section().id)}
+                onToggleSection={props.onToggleSection}
+                onShowMore={props.onShowMore}
               />
             </div>
           </div>
@@ -389,8 +394,9 @@ function SectionView(props: {
   section: Section
   rows: Map<RowKey, Row>
   groupActions: NavigationGroupActions
-  onToggle: () => void
-  onMore: () => void
+  onToggleSection: (id: string) => void
+  onShowMore: (id: string) => void
+  depth?: number
 }) {
   const language = useLanguage()
 
@@ -531,7 +537,7 @@ function SectionView(props: {
               }
               menu={hasMenu() ? groupMenu : undefined}
               renaming={renaming()}
-              onToggle={props.onToggle}
+              onToggle={() => props.onToggleSection(props.section.id)}
             />
           </Show>
         )}
@@ -571,10 +577,31 @@ function SectionView(props: {
           variant="ghost-muted"
           size="normal"
           class="w-full justify-start px-2 focus-visible:-outline-offset-2"
-          onClick={() => props.onMore()}
+          onClick={() => props.onShowMore(props.section.id)}
         >
           {language.t("navigation.section.showMore")}
         </Button>
+      </Show>
+      <Show when={props.section.children?.length}>
+        <div
+          class="flex min-w-0 flex-col"
+          style={{ "padding-inline-start": `${(props.depth ?? 0) * 12}px` }}
+          data-nested={props.depth ? "" : undefined}
+        >
+          <For each={props.section.children ?? []}>
+            {(child) => (
+              <SectionView
+                ctx={props.ctx}
+                section={child}
+                rows={props.rows}
+                groupActions={props.groupActions}
+                onToggleSection={props.onToggleSection}
+                onShowMore={props.onShowMore}
+                depth={(props.depth ?? 0) + 1}
+              />
+            )}
+          </For>
+        </div>
       </Show>
     </div>
   )

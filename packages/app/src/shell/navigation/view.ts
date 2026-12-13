@@ -226,7 +226,7 @@ export function navigationView(input: ViewInput, settings: NavigationSettings): 
 
   // A date section outside Show's window lists only what must show, and drops out when that's nothing.
   const finished = specs.flatMap((item) => {
-    if (item.entries.length === 0 && item.heading?.type !== "group") return []
+    if (item.entries.length === 0 && !item.children?.length && item.heading?.type !== "group") return []
 
     const section = finish(item, input, settings, dates.get(item.id))
 
@@ -238,23 +238,31 @@ export function navigationView(input: ViewInput, settings: NavigationSettings): 
   // and Archived don't count: a pinned session alone mustn't hide every project.
   const headed = (section: Section) => section.heading?.type === "project" || section.heading?.type === "server"
 
+  // A server whose projects all drop out has no rows of its own, so it drops out too.
+  const hasRows = (section: Section) => section.rows.length > 0 || (section.children ?? []).some(hasRows)
+
   const kept = finished.flatMap((section) => {
     const type = section.heading?.type
 
     if (!headed(section)) return [section]
 
-    if (!section.collapsed && section.rows.length === 0) return []
+    if (!section.collapsed && !hasRows(section)) return []
 
     return [type === "project" ? { ...section, more: 0 } : section]
   })
 
-  const sections = kept.some((section) => headed(section) && section.rows.length > 0) ? kept : finished
+  const sections = kept.some((section) => headed(section) && hasRows(section)) ? kept : finished
 
   const base = input.sessions.filter((session) => listed(session) && (active(session) || settings.archived))
 
+  const flattenRows = (section: Section): Row[] => [
+    ...section.rows,
+    ...(section.children ?? []).flatMap(flattenRows),
+  ]
+
   return {
     sections,
-    order: sections.flatMap((section) => section.rows.map((item) => item.key)),
+    order: sections.flatMap((section) => flattenRows(section).map((item) => item.key)),
     empty: base.length === 0 && input.drafts.length === 0,
   }
 }
@@ -335,7 +343,14 @@ type Zone = "pinned" | "archived" | "active"
 
 type Entry = { row: Row; parent: NavigationKey | undefined }
 
-type Spec = { id: string; kind: SectionKind; heading: SectionHeading | undefined; entries: Entry[] }
+type Spec = {
+  id: string
+  kind: SectionKind
+  heading: SectionHeading | undefined
+  entries: Entry[]
+  /** Nested specs finished into `Section.children` (projects under a server), rendered indented. */
+  children?: Spec[]
+}
 
 type Bucket = { id: string; heading: SectionHeading; rank: number; name: string }
 
@@ -436,21 +451,36 @@ function groupedSpecs(
     )
   }
 
-  const bucketOf = bucketer(input, groupBy)
+  const bucketize = (list: NavSession[], bucketOf: (session: NavSession) => Bucket) => {
+    const tagged = list.map((session) => ({ session, bucket: bucketOf(session) }))
 
-  const tagged = sessions.map((session) => ({ session, bucket: bucketOf(session) }))
+    return [...new Map(tagged.map((item) => [item.bucket.id, item.bucket])).values()]
+      .toSorted((a, b) => a.rank - b.rank || compareNames(a.name, b.name))
+      .map((bucket) => ({
+        bucket,
+        sessions: tagged.flatMap((item) => (item.bucket.id === bucket.id ? [item.session] : [])),
+      }))
+  }
 
-  const buckets = [...new Map(tagged.map((item) => [item.bucket.id, item.bucket])).values()].toSorted(
-    (a, b) => a.rank - b.rank || compareNames(a.name, b.name),
-  )
+  const top = bucketize(sessions, bucketer(input, groupBy))
 
-  return buckets.map((bucket) =>
-    spec(
-      bucket.id,
-      "group",
-      bucket.heading,
-      entries(tagged.flatMap((item) => (item.bucket.id === bucket.id ? [item.session] : []))),
-    ),
+  // Group by Server nests each server's projects under it: a two-level collapsible tree.
+  if (groupBy === "server") {
+    const projectOf = bucketer(input, "project")
+
+    return top.map(({ bucket, sessions: serverSessions }) => ({
+      id: bucket.id,
+      kind: "group" as const,
+      heading: bucket.heading,
+      entries: [],
+      children: bucketize(serverSessions, projectOf).map(({ bucket: project, sessions }) =>
+        spec(`${bucket.id}/${project.id}`, "group", project.heading, entries(sessions)),
+      ),
+    }))
+  }
+
+  return top.map(({ bucket, sessions: bucketSessions }) =>
+    spec(bucket.id, "group", bucket.heading, entries(bucketSessions)),
   )
 }
 
@@ -519,6 +549,7 @@ function finish(item: Spec, input: ViewInput, settings: NavigationSettings, date
     unread: sessionKeys(item, (status) => status === "unread" || status === "failed"),
     read: sessionKeys(item, (status) => status === "idle"),
     running: sessionKeys(item, (status) => status === "working").length,
+    children: item.children?.map((child) => finish(child, input, settings)),
   }
 }
 

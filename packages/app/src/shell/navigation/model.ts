@@ -344,6 +344,8 @@ export type Section = {
   read: NavigationKey[]
   /** Running sessions the section holds; a collapsed Running tray says how many. */
   running: number
+  /** Nested sections rendered indented under this section's rows (projects under a server). Undefined when flat. */
+  children?: Section[]
 }
 
 export type ListView = {

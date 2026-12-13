@@ -233,6 +233,25 @@ describe("navigationView", () => {
     expect(section(result.sections, "main")?.collapsible).toBe(false)
   })
 
+  test("Group by Server nests each server's projects under it as collapsible children", () => {
+    const sessions = [session("app-0"), session("app-1"), session("web-0", { server: REMOTE, projectID: "web" })]
+
+    const result = view({ sessions }, { groupBy: "server", show: "all" })
+
+    const local = section(result.sections, `server:${LOCAL}`)
+    const remote = section(result.sections, `server:${REMOTE}`)
+
+    // A server holds no rows of its own; its projects are the children.
+    expect(local?.rows).toHaveLength(0)
+    expect(local?.children?.map((child) => child.heading?.type)).toEqual(["project"])
+    expect(local?.children?.[0]?.collapsible).toBe(true)
+    expect(keys(local?.children?.[0])).toEqual([key("app-0"), key("app-1")])
+    expect(keys(remote?.children?.[0])).toEqual([key("web-0", REMOTE)])
+    // Nested rows join the keyboard order.
+    expect(result.order).toContain(key("app-0"))
+    expect(result.order).toContain(key("web-0", REMOTE))
+  })
+
   test("drafts come first, then Pinned above every group whatever the server", () => {
     const result = view(
       { pins: [key("web-3", REMOTE), key("app-4")], drafts: [draft("old", { updated: NOW - hour }), draft("new")] },
