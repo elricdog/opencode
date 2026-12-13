@@ -29,6 +29,8 @@ export type PairingCode = typeof PairingCode.Type
 
 export const PairingSession = Schema.Struct({
   token: Schema.String,
+  // The paired computer's machine name, so clients can label the server.
+  device: Schema.optional(Schema.Struct({ name: Schema.String })),
 }).annotate({ identifier: "PairingSession" })
 export type PairingSession = typeof PairingSession.Type
 

@@ -50,7 +50,7 @@ export const ServerHandler = HttpApiBuilder.group(Api, "server.server", (handler
               { status: 401 },
             )
           }
-          if (!browser) return { token }
+          if (!browser) return { token, device: { name: hostname() } }
           return HttpServerResponse.redirect("/").pipe(
             HttpServerResponse.setCookieUnsafe(ServerAuth.sessionCookieName(request.headers.host), token, {
               path: "/",
