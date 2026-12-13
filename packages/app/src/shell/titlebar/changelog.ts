@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.2",
+    date: "2026-12-13",
+    notes: ["Auto-update check release: verifies the in-app updater end to end"],
+  },
+  {
     version: "1.6.1",
     date: "2026-12-13",
     notes: [
