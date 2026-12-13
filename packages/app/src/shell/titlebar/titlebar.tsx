@@ -1146,11 +1146,14 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                         <Show when={!mobile()}>
                           <div class="flex-1" />
                         </Show>
+                        {/* The window controls sit beside the native caption buttons in both tab layouts. */}
+                        <Show when={platform.platform === "desktop"}>
+                          <div class="relative z-20 flex shrink-0 items-center justify-end gap-0 overflow-visible">
+                            <TitlebarWindowControls />
+                          </div>
+                        </Show>
                         <Show when={!props.verticalTabs}>
                           <div class="relative z-20 flex shrink-0 items-center justify-end gap-0 overflow-visible">
-                            <Show when={platform.platform === "desktop"}>
-                              <TitlebarWindowControls />
-                            </Show>
                             <TitlebarItems items={titlebarItems} />
                           </div>
                         </Show>
