@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.10.4",
+    date: "2026-12-13",
+    notes: [
+      "Attaching a doc, docx or pdf through the composer sends it to the ServerIA docs API: the prompt receives the extracted text, with its image and table markers, and the extracted images instead of the raw file",
+    ],
+  },
+  {
     version: "1.10.3",
     date: "2026-12-13",
     notes: [
