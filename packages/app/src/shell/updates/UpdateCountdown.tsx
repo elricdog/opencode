@@ -1,0 +1,107 @@
+import { createEffect, createSignal, onCleanup, onMount, Show, untrack } from "solid-js"
+import { Updater } from "@opencode/plugin/gui/updater"
+import { usePlatform } from "@/runtime/platform/platform"
+import { createIpcClients } from "@/runtime/plugin/ipc"
+import { useLanguage } from "@/runtime/i18n/language"
+import { createSessionInbox } from "@/shell/titlebar/inbox-model"
+import {
+  initialUpdateCountdown,
+  transitionUpdateCountdown,
+  type UpdateCountdownEvent,
+} from "./update-countdown-machine"
+
+/** Whether `candidate` is a newer dotted version than `current`, comparing each numeric part. */
+function isNewer(candidate: string, current: string) {
+  const a = candidate.split(".").map(Number)
+  const b = current.split(".").map(Number)
+
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0)
+
+    if (diff !== 0) return diff > 0
+  }
+
+  return false
+}
+
+/**
+ * The auto-update countdown beside the titlebar's update arrow. When the updater stages a new version and the app is
+ * idle (no session working), it counts down and then installs without asking. Pressing the version text cancels; a
+ * working session freezes the countdown until the app goes idle again.
+ */
+export function UpdateCountdown() {
+  const platform = usePlatform()
+  const language = useLanguage()
+  const ipcs = createIpcClients(platform.plugins)
+  const updater = () => ipcs.typed(Updater)
+  const update = () => updater()?.state()
+  const inbox = createSessionInbox()
+  const idle = () => !inbox.entries().some((entry) => entry.status === "working")
+
+  const [state, setState] = createSignal(initialUpdateCountdown)
+
+  const dispatch = (event: UpdateCountdownEvent) => {
+    const previous = untrack(state)
+    const next = transitionUpdateCountdown(previous, event)
+
+    if (next.state !== previous) setState(next.state)
+
+    next.effects.forEach((effect) => {
+      if (effect.type === "install") void updater()?.install()
+    })
+  }
+
+  onCleanup(() => ipcs.dispose())
+
+  // Arm the countdown when a newer version is staged and the app is idle; drop it when the update goes away. A staged
+  // downgrade (installed newer than the feed) is not a new version, so it never counts down.
+  createEffect(() => {
+    const current = update()
+    const staged = current?.status === "ready" ? current.version : undefined
+    const version = staged !== undefined && isNewer(staged, platform.version ?? "0.0.0") ? staged : undefined
+    const waiting = idle()
+
+    untrack(() => {
+      if (version !== undefined && waiting) dispatch({ type: "available", to: version })
+      else if (version === undefined) dispatch({ type: "unavailable" })
+    })
+  })
+
+  // Tick once a second while idle; a working session freezes the countdown.
+  onMount(() => {
+    const timer = setInterval(() => {
+      if (untrack(state).status === "counting" && idle()) dispatch({ type: "tick" })
+    }, 1000)
+
+    onCleanup(() => clearInterval(timer))
+  })
+
+  const target = () => {
+    const current = state()
+
+    return current.status === "counting" || current.status === "installing" ? current.to : undefined
+  }
+
+  const seconds = () => {
+    const current = state()
+
+    return current.status === "counting" ? current.seconds : "…"
+  }
+
+  return (
+    <Show when={target() !== undefined}>
+      <button
+        type="button"
+        data-slot="update-countdown"
+        class="mt-1 flex shrink-0 items-center gap-1.5 self-start rounded-full px-2 py-1 text-[11px] leading-4 text-v2-text-text-accent transition-colors hover:bg-v2-background-bg-deep focus-visible:-outline-offset-2 [app-region:no-drag]"
+        title={language.t("updates.cancel")}
+        onClick={() => dispatch({ type: "cancel" })}
+      >
+        <span class="font-semibold tabular-nums">{seconds()}</span>
+        <span class="whitespace-nowrap">
+          {platform.version} → {target()}
+        </span>
+      </button>
+    </Show>
+  )
+}

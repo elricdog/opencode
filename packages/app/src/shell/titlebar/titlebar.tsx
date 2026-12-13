@@ -51,6 +51,7 @@ import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { SidebarAction, useSidebarHomeLabel } from "./sidebar-action"
 import { useSettingsCommand, useSettingsDialog } from "@/settings/command"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/plugin/titlebar-items"
+import { UpdateCountdown } from "@/shell/updates/UpdateCountdown"
 import { TitlebarWindowControls } from "./titlebar-window-controls"
 import { createRouteTabSync } from "./route-sync"
 import { createAutoTabSections } from "./auto-tab-sections"
@@ -1133,6 +1134,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                     <Show when={titlebarItems.ids().length > 0}>
                                       <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">
                                         <TitlebarItems items={titlebarItems} vertical />
+                                        <UpdateCountdown />
                                       </div>
                                     </Show>
                                   </Portal>

@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.3",
+    date: "2026-12-13",
+    notes: [
+      "Auto-update countdown: when a new version is staged and no session is working, a 60-second counter appears beside the update arrow and installs at zero; press the version text to stop it",
+    ],
+  },
+  {
     version: "1.6.2",
     date: "2026-12-13",
     notes: ["Auto-update check release: verifies the in-app updater end to end"],

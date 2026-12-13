@@ -1292,6 +1292,7 @@ export const dict = {
   "navigation.detached": "Detached",
   "navigation.running.one": "{{count}} running",
   "navigation.running.other": "{{count}} running",
+  "updates.cancel": "Stop the automatic update",
   "navigation.setting.rowDetails.edit": "Edit layout",
   "navigation.layout.title": "Row layout",
   "navigation.layout.description": "Drag items between lines, or use an item's menu",
