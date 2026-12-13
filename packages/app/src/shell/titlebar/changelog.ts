@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.4",
+    date: "2026-12-13",
+    notes: [
+      "Remote access pairing uses the SMI2000 self-hosted relay, so the QR code appears instead of hanging on setting up remote access",
+      "The titlebar changelog panel opens: it portals out of the clipping titlebar row",
+    ],
+  },
+  {
     version: "1.6.3",
     date: "2026-12-13",
     notes: [
