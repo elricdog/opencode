@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.33",
+    date: "2026-12-14",
+    notes: [
+      "Attaching a doc, docx or pdf asks how to handle it: extract the text and images now with ServerIA, or attach the document and let the server extract it when the prompt is sent, which is the default",
+      "The file picker reopens in the folder the last load came from",
+    ],
+  },
+  {
     version: "1.11.32",
     date: "2026-12-14",
     notes: ["The Utilities menu gains Notepad, a side panel of per-session markdown annotations with category tabs, autosave into the session, save-to-disk and email"],
