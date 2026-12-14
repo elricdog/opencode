@@ -214,9 +214,11 @@ windows(
       expect((await installer.run([remove])).code).toBe(0)
 
       for (const anchor of anchors) expect((await registry(["query", anchor])).code, anchor).toBe(1)
+
       for (const [command] of commands) expect((await registry(["query", command])).code, command).toBe(1)
     } finally {
       for (const anchor of anchors) await registry(["delete", anchor, "/f"])
+
       for (const [command] of commands) await registry(["delete", command.replace("\\command", ""), "/f"])
       await installer.cleanup()
     }
