@@ -2,23 +2,19 @@ export * as ServeriaMail from "./serveria.js"
 
 import { Mail } from "@opencode/schema/mail"
 import { Effect } from "effect"
+import { ServeriaKey } from "../serveria/key.js"
 
 /** The ServerIA mail gateway: one POST and the message goes out through SMI2000 SMTP. */
 export const endpoint = "https://serveria.smi2000.net:9090/mail/api/send"
 
 const TIMEOUT_MS = 60_000
 
-/** The key is the ServerIA one: the same the search and engine integrations use. */
-function apiKey() {
-  return process.env.SERVERIA_API_KEY
-}
-
 export class MissingKeyError extends Error {
   override readonly name = "ServeriaMail.MissingKeyError"
 }
 
 export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input) {
-  const key = apiKey()
+  const key = yield* ServeriaKey.resolve()
 
   if (!key) return yield* Effect.fail(new MissingKeyError())
 

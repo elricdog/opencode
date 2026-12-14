@@ -2,6 +2,7 @@ export * as ServeriaDocs from "./serveria.js"
 
 import { Docs } from "@opencode/schema/docs"
 import { Effect, Option } from "effect"
+import { ServeriaKey } from "../serveria/key.js"
 
 /** The ServerIA docs API: one POST extracts the text, tables and images of a document. */
 export const endpoint = "https://serveria.smi2000.net:9090/docs/api/extract"
@@ -10,17 +11,12 @@ const imageEndpoint = "https://serveria.smi2000.net:9090/docs/img"
 const TIMEOUT_MS = 120_000
 const IMAGE_TIMEOUT_MS = 30_000
 
-/** The key is the ServerIA one: the same the search, mail and engine integrations use. */
-function apiKey() {
-  return process.env.SERVERIA_API_KEY
-}
-
 export class MissingKeyError extends Error {
   override readonly name = "ServeriaDocs.MissingKeyError"
 }
 
 export const extract = Effect.fn("ServeriaDocs.extract")(function* (input: Docs.ExtractInput) {
-  const key = apiKey()
+  const key = yield* ServeriaKey.resolve()
 
   if (!key) return yield* Effect.fail(new MissingKeyError())
 
