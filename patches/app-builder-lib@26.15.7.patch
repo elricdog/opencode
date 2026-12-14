@@ -354,7 +354,7 @@ diff --git a/templates/nsis/messages.yml b/templates/nsis/messages.yml
 index 982e1b09e424c4f07ce7c1152fe5ce8b703f5f57..e8195a6646be9047f11b9574b1ac356ef25ba42e 100644
 --- a/templates/nsis/messages.yml
 +++ b/templates/nsis/messages.yml
-@@ -235,6 +235,18 @@ uninstallFailed:
+@@ -235,6 +235,22 @@ uninstallFailed:
    sv: Det gick inte att avinstallera gamla programfiler. Försök att köra installationsprogrammet igen.
    uk: Не вдалось видалити старі файли застосунку. Будь ласка, спробуйте запустити встановлювач знов.
    zh_TW: 無法俺安裝舊的應用程式檔案。 請嘗試再次執行安裝程式。
@@ -370,6 +370,10 @@ index 982e1b09e424c4f07ce7c1152fe5ce8b703f5f57..e8195a6646be9047f11b9574b1ac356e
 +  en: "Setting permissions..."
 +launchingApp:
 +  en: "Launching ${PRODUCT_NAME}..."
++shellSessions:
++  en: "Open ${PRODUCT_NAME} sessions for this folder"
++shellNewSession:
++  en: "New ${PRODUCT_NAME} session in this folder"
  appClosing:
    en: "Closing running ${PRODUCT_NAME}..."
    cs: "Ukončuji aplikaci ${PRODUCT_NAME}..."

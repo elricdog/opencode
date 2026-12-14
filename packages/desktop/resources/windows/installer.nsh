@@ -7,10 +7,8 @@
   Var /GLOBAL sharedInstallDir
 !endif
 
-; The Explorer context menu labels. English (1033) by numeric id, the way electron-builder generates
-; its own message strings: this include precedes the language macros, so ${LANG_*} is not defined yet.
-LangString shellSessions 1033 "Open ${PRODUCT_NAME} sessions for this folder"
-LangString shellNewSession 1033 "New ${PRODUCT_NAME} session in this folder"
+; The Explorer context menu labels (shellSessions, shellNewSession) live in the patched app-builder-lib
+; messages.yml, so electron-builder emits them for every installer language instead of English only.
 
 ; The Explorer context menu: two items per user (HKCU) on folders and folder backgrounds. %1 is the
 ; folder for Directory; %V is the current folder for Directory\Background, the variables Explorer

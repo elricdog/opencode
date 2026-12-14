@@ -23,6 +23,17 @@ async function harness() {
   const flags = new NsisScriptGenerator()
   flags.flags(["updated"])
 
+  // The production installer includes the messages.yml translations before the custom include, so
+  // installer.nsh can reference the custom strings defined there. Mirror that include here.
+  const { LangConfigurator, addCustomMessageFileInclude } = await import("app-builder-lib/out/targets/nsis/nsisLang")
+  const messages = new NsisScriptGenerator()
+  await addCustomMessageFileInclude(
+    "messages.yml",
+    { getTempFile: async (name: string) => path.join(dir, name) },
+    messages,
+    new LangConfigurator({ multiLanguageInstaller: false }),
+  )
+
   const run = async (cmd: string[], env: Record<string, string> = {}) => {
     const result = Bun.spawn(cmd, { env: { ...process.env, ...compiler.env, ...env }, stdout: "pipe", stderr: "pipe" })
 
@@ -67,10 +78,8 @@ OutFile "${exe}"
 !include FileFunc.nsh
 ${flags.build()}
 LoadLanguageFile "\${NSISDIR}\\Contrib\\Language files\\English.nlf"
-LangString appRunning \${LANG_ENGLISH} "running"
-LangString appClosing \${LANG_ENGLISH} "closing"
-LangString appCannotBeClosed \${LANG_ENGLISH} "cannot close"
 ${Object.entries(values).map(([key, value]) => `!define ${key} "${value}"`).join("\n")}
+${messages.build()}
 !include "${config.nsis?.include}"
 Section
 ${section}
@@ -591,7 +600,9 @@ windows(
         ),
       )
 
-      const langConfig = new LangConfigurator({ multiLanguageInstaller: false })
+      // The production installer is multi-language; compiling the English table alone would miss
+      // LangString warnings for the other bundled languages.
+      const langConfig = new LangConfigurator({})
       const langGen = new NsisScriptGenerator()
       createAddLangsMacro(langGen, langConfig)
       await addCustomMessageFileInclude(
