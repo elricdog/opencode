@@ -53,7 +53,8 @@ type PreviewMessage = typeof PreviewMessage.Type
 const messageLines = (message: PreviewMessage): string[] => {
   if (message.type === "shell") return [message.command ?? ""]
 
-  if (message.type === "system" || message.type === "skill") return [message.text ?? ""]
+  // User, system and skill messages carry their text directly; assistant steps carry parts.
+  if (message.type === "user" || message.type === "system" || message.type === "skill") return [message.text ?? ""]
 
   return (message.content ?? [])
     .map((part) => (part.type === "tool" ? `[${part.name ?? "tool"}]` : part.text ?? ""))
