@@ -5,10 +5,17 @@ import type { SessionInfo } from "@opencode/client/promise"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
-import type { SessionRow } from "./model"
+import type { NavigationGroup, Status } from "./model"
 
-/** The floating window the row menu's Information item opens: everything the client knows about one session. */
-export function SessionInfoDialog(props: { session: SessionInfo; row: SessionRow }) {
+/**
+ * The floating window the session menus' Information item opens: everything the client knows about one session.
+ * `row` carries what only the sidebar list knows (status, pin, group); the session header opens it without one.
+ */
+export function SessionInfoDialog(props: {
+  session: SessionInfo
+  server: ServerConnection.Key
+  row?: { status: Status; pinned: boolean; group?: NavigationGroup }
+}) {
   const language = useLanguage()
   const global = useGlobal()
   const servers = useServers()
@@ -18,7 +25,7 @@ export function SessionInfoDialog(props: { session: SessionInfo; row: SessionRow
   const session = () => props.session
   const close = () => dialog.close(layer?.id)
 
-  const serverKey = () => props.row.session.server
+  const serverKey = () => props.server
 
   const ctx = () => global.serverCtx(serverKey())
 
@@ -55,7 +62,9 @@ export function SessionInfoDialog(props: { session: SessionInfo; row: SessionRow
   const rows: { label: string; value: string | undefined; mono?: boolean }[] = [
     { label: language.t("navigation.session.info.id"), value: session().id, mono: true },
     { label: language.t("navigation.session.info.name"), value: session().title ?? "" },
-    { label: language.t("navigation.session.info.status"), value: language.t(`navigation.status.${props.row.status}`) },
+    ...(props.row
+      ? [{ label: language.t("navigation.session.info.status"), value: language.t(`navigation.status.${props.row.status}`) }]
+      : []),
     { label: language.t("navigation.session.info.server"), value: serverName() },
     { label: language.t("navigation.session.info.project"), value: projectName() },
     { label: language.t("navigation.session.info.directory"), value: session().location.directory, mono: true },
@@ -67,12 +76,24 @@ export function SessionInfoDialog(props: { session: SessionInfo; row: SessionRow
     { label: language.t("navigation.session.info.tokensReasoning"), value: number(session().tokens.reasoning) },
     { label: language.t("navigation.session.info.tokensCacheRead"), value: number(session().tokens.cache.read) },
     { label: language.t("navigation.session.info.tokensCacheWrite"), value: number(session().tokens.cache.write) },
-    { label: language.t("navigation.session.info.pinned"), value: props.row.pinned ? yes() : no() },
-    {
-      label: language.t("navigation.session.info.muted"),
-      value: global.sessionPreferences.muted(serverKey(), session().id) ? yes() : no(),
-    },
-    { label: language.t("navigation.session.info.group"), value: props.row.group?.name ?? language.t("navigation.session.info.none") },
+    ...(props.row
+      ? [
+          { label: language.t("navigation.session.info.pinned"), value: props.row.pinned ? yes() : no() },
+          {
+            label: language.t("navigation.session.info.muted"),
+            value: global.sessionPreferences.muted(serverKey(), session().id) ? yes() : no(),
+          },
+          {
+            label: language.t("navigation.session.info.group"),
+            value: props.row.group?.name ?? language.t("navigation.session.info.none"),
+          },
+        ]
+      : [
+          {
+            label: language.t("navigation.session.info.muted"),
+            value: global.sessionPreferences.muted(serverKey(), session().id) ? yes() : no(),
+          },
+        ]),
     { label: language.t("navigation.session.info.parent"), value: session().parentID, mono: true },
     { label: language.t("navigation.session.info.outcome"), value: session().outcome },
     { label: language.t("navigation.session.info.branch"), value: branch(), mono: true },

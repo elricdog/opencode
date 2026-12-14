@@ -284,7 +284,11 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
       <Menu.Item onSelect={() => repository.publish(session().server, info().id, session().title)}>
         {language.t("menu.session.publish")}
       </Menu.Item>
-      <Menu.Item onSelect={() => dialog.show(() => <SessionInfoDialog session={info()} row={props.row} />)}>
+      <Menu.Item
+        onSelect={() =>
+          dialog.show(() => <SessionInfoDialog session={info()} server={session().server} row={props.row} />)
+        }
+      >
         {language.t("navigation.session.info")}
       </Menu.Item>
       <Show when={props.ctx.actions.rowMenu}>{(extra) => extra()(props.row, "archive")}</Show>

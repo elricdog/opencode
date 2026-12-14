@@ -6,6 +6,7 @@ import type { SessionMessageUser } from "@opencode/client/promise"
 import type { SessionUserActions } from "@opencode/session-ui/actions"
 import { useData } from "@opencode/session-ui/context"
 import { Button } from "@opencode/ui/button"
+import { useDialog } from "@opencode/ui/context/dialog"
 import { Icon } from "@opencode/ui/icon"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Menu } from "@opencode/ui/menu"
@@ -18,6 +19,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
 import { useServer } from "@/runtime/server/current"
 import { useWorkspaceLocation } from "@/workspaces/location"
+import { SessionInfoDialog } from "@/shell/navigation/session-info"
 import { Timeline } from "@opencode/session-ui/timeline/projection"
 import { createSessionTimelineRowRenderer } from "@opencode/session-ui/timeline/row"
 import { createNextTimelineRowRenderer, laneGap, StatusLane, timelineStatus } from "@opencode/session-ui/timeline-next"
@@ -164,6 +166,7 @@ function MessageTimelineView(
   const language = useLanguage()
   const command = useCommand()
   const pluginScoped = usePluginScoped()
+  const dialog = useDialog()
   const server = useServer()
   const data = server.ctx.data
   const sdk = useWorkspaceLocation()
@@ -816,6 +819,18 @@ function MessageTimelineView(
                         </Menu.Item>
                         <Menu.Item onSelect={() => props.action.publish(id)}>
                           {language.t("menu.session.publish")}
+                        </Menu.Item>
+                        <Menu.Item
+                          disabled={!props.session.data.info()}
+                          onSelect={() => {
+                            const info = props.session.data.info()
+
+                            if (!info) return
+
+                            dialog.show(() => <SessionInfoDialog session={info} server={server.key} />)
+                          }}
+                        >
+                          {language.t("navigation.session.info")}
                         </Menu.Item>
                         <Menu.Separator />
                         <Menu.Item onSelect={() => props.action.showDelete(id)}>
