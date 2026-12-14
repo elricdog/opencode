@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.2",
+    date: "2026-12-14",
+    notes: [
+      "The new-session dialog gains roomier margins, paginated project and group lists, and an inline editor for a new group's name and color",
+      "A group picked in the new-session dialog now places the session in that group once it starts",
+      "Adding a project from the new-session dialog opens the project edit panel for name, icon, color, permissions and startup script",
+    ],
+  },
+  {
     version: "1.11.1",
     date: "2026-12-14",
     notes: [
