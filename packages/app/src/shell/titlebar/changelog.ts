@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.17",
+    date: "2026-12-14",
+    notes: [
+      "The sidebar session row menu gains the export action, just before Archive",
+      "The Home group filter can return to all groups and narrow to the sessions no group holds",
+      "The session import picker reopens in the last folder an import read from",
+    ],
+  },
+  {
     version: "1.11.16",
     date: "2026-12-14",
     notes: [
