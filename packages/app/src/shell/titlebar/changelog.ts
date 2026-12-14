@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.23",
+    date: "2026-12-14",
+    notes: [
+      "Settings > General gains an Enhanced prompts defaults section: the app-level defaults each session's Utilities menu starts from, enabled by default",
+      "The service port-in-use error names the process holding the port (PID and image name) on Windows, so a stale service can be identified",
+    ],
+  },
+  {
     version: "1.11.22",
     date: "2026-12-14",
     notes: ["The SMIOpenCode Explorer submenu opens: its cascading-menu reference resolves under HKEY_CLASSES_ROOT"],
