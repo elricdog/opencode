@@ -27,6 +27,7 @@ import { DraftTabItem, TabNavItem } from "@/shell/titlebar/tab-nav"
 import { sessionTabTitle } from "@/shell/titlebar/tab-title"
 import { beginDrag, dragState } from "./drag"
 import { useDoubleTap } from "./double-tap"
+import { SessionInfoDialog } from "./session-info"
 import type {
   DraftKey,
   DraftRow,
@@ -282,6 +283,9 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
       </Menu.Item>
       <Menu.Item onSelect={() => repository.publish(session().server, info().id, session().title)}>
         {language.t("menu.session.publish")}
+      </Menu.Item>
+      <Menu.Item onSelect={() => dialog.show(() => <SessionInfoDialog session={info()} row={props.row} />)}>
+        {language.t("navigation.session.info")}
       </Menu.Item>
       <Show when={props.ctx.actions.rowMenu}>{(extra) => extra()(props.row, "archive")}</Show>
       <Menu.Separator />

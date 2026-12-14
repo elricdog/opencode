@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.30",
+    date: "2026-12-14",
+    notes: [
+      "The session row menu gains Information, a floating window with everything the client knows about the session: ids, status, server, project, directory, branch, model, agent, times, cost and tokens",
+    ],
+  },
+  {
     version: "1.11.29",
     date: "2026-12-14",
     notes: ["Hovering a Custom row's path shows the whole path in its tooltip, even when the row truncates it"],
