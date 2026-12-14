@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.3",
+    date: "2026-12-14",
+    notes: [
+      "The composer's arrow-key prompt recall is scope-configurable — this session, group, project or all sessions — and pickable in Utilities",
+      "The session repository gallery gains a maximize/restore toggle filling the window with a three-column grid",
+    ],
+  },
+  {
     version: "1.12.2",
     date: "2026-12-14",
     notes: [
