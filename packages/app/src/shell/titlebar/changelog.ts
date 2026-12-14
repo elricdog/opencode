@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.19",
+    date: "2026-12-14",
+    notes: ["The Explorer context menu items gather under one SMIOpenCode submenu, on folders, folder backgrounds and files"],
+  },
+  {
     version: "1.11.18",
     date: "2026-12-14",
     notes: ["The Explorer context menu folder items are top-level again: the classic menu cannot nest submenus"],

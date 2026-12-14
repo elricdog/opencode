@@ -141,33 +141,40 @@ windows(
       expect(await acl("unrelated.txt")).toBe(unrelated)
     } finally {
       // customInstall writes the Explorer menu under the app ID; the test keeps it out of the real one.
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest.sessions", "/f"])
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest.new-session", "/f"])
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest.sessions", "/f"])
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest.new-session", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest", "/f"])
       await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\*\\shell\\OpenCodeInstallerTest", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\ContextMenus\\OpenCodeInstallerTest", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\ContextMenus\\OpenCodeInstallerTest-bg", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\*\\ContextMenus\\OpenCodeInstallerTest", "/f"])
       await installer.cleanup()
     }
   },
   120_000,
 )
 
-// The Explorer context menu: one top-level item per user on folders and folder backgrounds, plus
-// one on files that imports a session export. The classic menu has no submenus, so no item nests.
-// They hand the path to the app as deep-link flags, and the uninstaller removes every key.
+// The Explorer context menu cascades through ExtendedSubCommandsKey: one product-named anchor per
+// user on folders, folder backgrounds and files, referencing a ContextMenus definition whose items
+// hand the path to the app as deep-link flags. The uninstaller removes anchors and definitions.
 windows(
-  "writes and removes the Explorer context menu",
+  "writes and removes the cascading Explorer context menu",
   async () => {
     const installer = await harness()
     const appId = "OpenCodeInstallerTest"
     const registry = (args: string[]) => installer.run(["reg.exe", ...args])
 
-    const keys = [
-      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}.sessions`,
-      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}.new-session`,
-      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}.sessions`,
-      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}.new-session`,
+    const anchors = [
+      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}`,
+      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}`,
       `HKCU\\Software\\Classes\\*\\shell\\${appId}`,
+    ]
+
+    const commands: [string, string][] = [
+      [`HKCU\\Software\\Classes\\Directory\\ContextMenus\\${appId}\\shell\\01-sessions\\command`, "--opencode-open-sessions=%1"],
+      [`HKCU\\Software\\Classes\\Directory\\ContextMenus\\${appId}\\shell\\02-new-session\\command`, "--opencode-new-session=%1"],
+      [`HKCU\\Software\\Classes\\Directory\\ContextMenus\\${appId}-bg\\shell\\01-sessions\\command`, "--opencode-open-sessions=%V"],
+      [`HKCU\\Software\\Classes\\Directory\\ContextMenus\\${appId}-bg\\shell\\02-new-session\\command`, "--opencode-new-session=%V"],
+      [`HKCU\\Software\\Classes\\*\\ContextMenus\\${appId}\\shell\\01-import\\command`, "--opencode-import-session=%1"],
     ]
 
     try {
@@ -181,36 +188,36 @@ windows(
 
       expect((await installer.run([write])).code).toBe(0)
 
-      for (const key of keys) expect((await registry(["query", key])).code, key).toBe(0)
+      for (const anchor of anchors) {
+        expect((await registry(["query", anchor])).code, anchor).toBe(0)
+        const label = await registry(["query", anchor, "/v", "MUIVerb"])
+        expect(label.stdout, anchor).toContain("OpenCode")
+        const reference = await registry(["query", anchor, "/v", "ExtendedSubCommandsKey"])
+        expect(reference.stdout, anchor).toContain("ContextMenus")
+      }
 
-      const folder = await registry(["query", `${keys[0]}\\command`])
-      expect(folder.stdout).toContain("--opencode-open-sessions=%1")
-      expect(folder.stdout).toContain("app\\OpenCode.exe")
+      for (const [command, flag] of commands) {
+        const query = await registry(["query", command])
+        expect(query.code, command).toBe(0)
+        expect(query.stdout, command).toContain(flag)
+        expect(query.stdout, command).toContain("app\\OpenCode.exe")
+      }
 
-      const background = await registry(["query", `${keys[3]}\\command`])
-      expect(background.stdout).toContain("--opencode-new-session=%V")
+      const sessions = await registry(["query", `HKCU\\Software\\Classes\\Directory\\ContextMenus\\${appId}\\shell\\01-sessions`, "/v", "MUIVerb"])
+      expect(sessions.stdout).toContain("Open OpenCode sessions for this folder")
 
-      const file = await registry(["query", `${keys[4]}\\command`])
-      expect(file.stdout).toContain("--opencode-import-session=%1")
-
-      const label = await registry(["query", keys[1]])
-      expect(label.stdout).toContain("New OpenCode session in this folder")
-
-      const fileLabel = await registry(["query", keys[4]])
-      expect(fileLabel.stdout).toContain("Import as OpenCode session")
-
-      // A nested parent errors when clicked: the classic menu runs it as a verb without a command.
-      expect((await registry(["query", `HKCU\\Software\\Classes\\Directory\\shell\\${appId}`])).code).toBe(1)
+      const file = await registry(["query", `HKCU\\Software\\Classes\\*\\ContextMenus\\${appId}\\shell\\01-import`, "/v", "MUIVerb"])
+      expect(file.stdout).toContain("Import as OpenCode session")
 
       const remove = await installer.compile("shell-menu-remove", `  !insertmacro removeShellMenu`, 1, { APP_ID: appId })
 
       expect((await installer.run([remove])).code).toBe(0)
 
-      for (const key of keys) expect((await registry(["query", key])).code, key).toBe(1)
+      for (const anchor of anchors) expect((await registry(["query", anchor])).code, anchor).toBe(1)
+      for (const [command] of commands) expect((await registry(["query", command])).code, command).toBe(1)
     } finally {
-      for (const key of keys) await registry(["delete", key, "/f"])
-      await registry(["delete", `HKCU\\Software\\Classes\\Directory\\shell\\${appId}`, "/f"])
-      await registry(["delete", `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}`, "/f"])
+      for (const anchor of anchors) await registry(["delete", anchor, "/f"])
+      for (const [command] of commands) await registry(["delete", command.replace("\\command", ""), "/f"])
       await installer.cleanup()
     }
   },

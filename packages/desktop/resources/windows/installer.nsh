@@ -10,39 +10,52 @@
 ; The Explorer context menu labels (shellSessions, shellNewSession) live in the patched app-builder-lib
 ; messages.yml, so electron-builder emits them for every installer language instead of English only.
 
-; The Explorer context menu: one item per user (HKCU) per command on folders and folder
-; backgrounds, plus one on files that imports a session export. The classic menu has no submenus:
-; a verb key without its own command errors when clicked, so every item carries its command. %1 is
-; the folder for Directory and the file for *; %V is the current folder for Directory\Background,
-; the variables Explorer expands for these keys. The app turns the flags into deep links
-; (lifecycle/shell-links.ts).
+; The Explorer context menu: one cascading "product name" item per user (HKCU) on folders, folder
+; backgrounds and files. The classic menu cascades through ExtendedSubCommandsKey: the anchor holds
+; the label (MUIVerb) and the reference, the items live under the referenced ContextMenus key. Each
+; context keeps its own definition because the variables differ: %1 is the folder for Directory and
+; the file for *, %V is the current folder for Directory\Background. The app turns the flags into
+; deep links (lifecycle/shell-links.ts).
 !macro writeShellMenu
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions" "" "$(shellSessions)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%1"'
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session" "" "$(shellNewSession)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%1"'
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions" "" "$(shellSessions)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%V"'
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session" "" "$(shellNewSession)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%V"'
-  WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "" "$(shellImportSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "MUIVerb" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "ExtendedSubCommandsKey" "Software\Classes\Directory\ContextMenus\${APP_ID}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "MUIVerb" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "ExtendedSubCommandsKey" "Software\Classes\Directory\ContextMenus\${APP_ID}-bg"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\01-sessions" "MUIVerb" "$(shellSessions)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\01-sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\01-sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\02-new-session" "MUIVerb" "$(shellNewSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\02-new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\02-new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg\shell\01-sessions" "MUIVerb" "$(shellSessions)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg\shell\01-sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg\shell\01-sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%V"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg\shell\02-new-session" "MUIVerb" "$(shellNewSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg\shell\02-new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg\shell\02-new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%V"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "MUIVerb" "${PRODUCT_NAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-import-session=%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "ExtendedSubCommandsKey" "Software\Classes\*\ContextMenus\${APP_ID}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\*\ContextMenus\${APP_ID}\shell\01-import" "MUIVerb" "$(shellImportSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\*\ContextMenus\${APP_ID}\shell\01-import" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\*\ContextMenus\${APP_ID}\shell\01-import\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-import-session=%1"'
 !macroend
 
-; The nested parent keys an older install left behind go too, so the menu never shows both.
+; The anchors and the definitions they reference go, plus the flat and nested keys older installs
+; left behind, so the menu never shows two shapes of itself.
 !macro removeShellMenu
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\*\ContextMenus\${APP_ID}"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session"
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}"
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}"
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}"
 !macroend
 
 !macro customInit
