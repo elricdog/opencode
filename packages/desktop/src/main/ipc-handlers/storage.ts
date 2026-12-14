@@ -1,10 +1,32 @@
 import { BrowserWindow } from "electron"
-import { Effect } from "effect"
+import { rmSync, writeFileSync } from "node:fs"
+import path from "node:path"
+import { Effect, Option, Schema } from "effect"
 import { StorageRpcs } from "../../shared/ipc-rpc"
 import { StorageChanged } from "../../shared/ipc-rpc/events"
 import { emitIpcEvent } from "../ipc-events"
 import { IpcPortHandoff } from "../ipc-transport"
+import { configDirectory } from "../service/service-options"
 import { DesktopStorage } from "../storage"
+
+const ServeriaKeySettings = Schema.Struct({
+  general: Schema.Struct({ serveriaApiKey: Schema.optional(Schema.String) }),
+})
+
+// The background service outlives the app, so a key entered after its spawn never reaches its
+// environment; the service reads this file as a fallback on every request instead.
+function writeServeriaKeyFile(stored: string | undefined) {
+  if (stored === undefined) return
+
+  const key = Option.getOrUndefined(
+    Schema.decodeUnknownOption(Schema.fromJsonString(ServeriaKeySettings))(stored),
+  )?.general?.serveriaApiKey?.trim()
+
+  const file = path.join(configDirectory(), "serveria-api-key")
+
+  if (key) writeFileSync(file, key, "utf8")
+  else rmSync(file, { force: true })
+}
 
 export const storageHandlers = StorageRpcs.toLayer(
   Effect.gen(function* () {
@@ -16,6 +38,9 @@ export const storageHandlers = StorageRpcs.toLayer(
       StorageUpdate: ({ name, insert, remove }, context) =>
         Effect.sync(() => {
           const revision = storage.state.update(name, insert, remove)
+
+          if (name === "Settings") writeServeriaKeyFile(insert["settings.v3"])
+
           // Other windows hold their own copy of this namespace; tell them what moved. A reloading
           // window's new document is another copy too: an unloading document's flush reaches it.
           const event = new StorageChanged({ name, insert, remove, revision })
