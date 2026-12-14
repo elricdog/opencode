@@ -1220,6 +1220,8 @@ export const dict = {
   "settings.serveria.row.description":
     "Used by the session repository, mail and docs integrations. The background service reads it at start; restart the app after changing it.",
   "settings.serveria.row.placeholder": "ServerIA API key",
+  "settings.serveria.row.show": "Show",
+  "settings.serveria.row.hide": "Hide",
   "toast.repository.publishing": "Publishing sessions…",
   "toast.repository.publishing.single": "Publishing session…",
   "toast.repository.importing": "Importing session…",

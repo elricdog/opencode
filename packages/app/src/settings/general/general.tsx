@@ -4,6 +4,7 @@ import { Button } from "@opencode/ui/button"
 import { Select } from "@opencode/ui/select"
 import { Switch } from "@opencode/ui/switch"
 import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
 import { TextInput } from "@opencode/ui/text-input"
 import { FULL_ROLE, ROLE_FEATURES, ROLE_GROUPS, SIMPLE_ROLE } from "@/settings/roles-model"
 import { TimelineDetailControl } from "@/settings/timeline-detail"
@@ -188,9 +189,7 @@ const SettingsLockSection: Component = () => {
 const ServeriaSection: Component = () => {
   const language = useLanguage()
   const settings = useSettings()
-  const [draft, setDraft] = createSignal(settings.general.serveriaApiKey())
-
-  const save = () => settings.general.setServeriaApiKey(draft())
+  const [visible, setVisible] = createSignal(false)
 
   return (
     <div class="settings-section">
@@ -201,16 +200,23 @@ const ServeriaSection: Component = () => {
           description={language.t("settings.serveria.row.description")}
         >
           <div data-action="settings-serveria-key" class="flex items-center gap-2">
+            {/* Bound straight to the store: a draft signal would miss the hydration that lands after mount. */}
             <TextInput
-              type="password"
-              value={draft()}
-              onInput={(event) => setDraft(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") save()
-              }}
-              onBlur={save}
+              type={visible() ? "text" : "password"}
+              value={settings.general.serveriaApiKey()}
+              onInput={(event) => settings.general.setServeriaApiKey(event.currentTarget.value)}
               aria-label={language.t("settings.serveria.row.title")}
               placeholder={language.t("settings.serveria.row.placeholder")}
+              trailing={
+                <IconButton
+                  type="button"
+                  variant="ghost-muted"
+                  size="small"
+                  icon={<Icon name={visible() ? "outline-eye-slash" : "eye"} />}
+                  aria-label={language.t(visible() ? "settings.serveria.row.hide" : "settings.serveria.row.show")}
+                  onClick={() => setVisible((value) => !value)}
+                />
+              }
             />
           </div>
         </SettingsRow>
