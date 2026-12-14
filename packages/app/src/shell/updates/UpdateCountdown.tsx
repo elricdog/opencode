@@ -4,6 +4,7 @@ import { usePlatform } from "@/runtime/platform/platform"
 import { createIpcClients } from "@/runtime/plugin/ipc"
 import { useLanguage } from "@/runtime/i18n/language"
 import { createSessionInbox } from "@/shell/titlebar/inbox-model"
+import { showToast } from "@/shell/notifications/toast"
 import {
   initialUpdateCountdown,
   transitionUpdateCountdown,
@@ -25,9 +26,10 @@ function isNewer(candidate: string, current: string) {
 }
 
 /**
- * The auto-update countdown beside the titlebar's update arrow. When the updater stages a new version and the app is
- * idle (no session working), it counts down and then installs without asking. Pressing the version text cancels; a
- * working session freezes the countdown until the app goes idle again.
+ * The update widget at the bottom of the session list. It always names the running version; pressing it checks for
+ * updates. When the updater stages a new version and the app is idle (no session working), it counts down and then
+ * installs without asking; pressing it during the countdown cancels, and a working session freezes the countdown
+ * until the app goes idle again.
  */
 export function UpdateCountdown() {
   const platform = usePlatform()
@@ -76,10 +78,51 @@ export function UpdateCountdown() {
     onCleanup(() => clearInterval(timer))
   })
 
+  const checking = () => update()?.status === "checking"
+
   const target = () => {
     const current = state()
 
     return current.status === "counting" || current.status === "installing" ? current.to : undefined
+  }
+
+  const label = () => {
+    if (checking()) return language.t("updates.checking")
+
+    return state().status === "counting" || state().status === "installing"
+      ? language.t("updates.cancel")
+      : language.t("updates.check")
+  }
+
+  // The countdown cancels; any other resting state checks for updates and reports the outcome in a toast.
+  const press = () => {
+    const current = state()
+
+    if (current.status === "counting") return dispatch({ type: "cancel" })
+
+    if (current.status === "installing" || checking()) return
+
+    const result = updater()?.check()
+
+    if (!result) return
+
+    void result
+      .then((next) => {
+        if (next?.status === "up-to-date")
+          showToast({
+            variant: "success",
+            title: language.t("updates.upToDate.title"),
+            description: language.t("updates.upToDate.description", { version: platform.version ?? "" }),
+          })
+
+        if (next?.status === "error")
+          showToast({
+            variant: "error",
+            title: language.t("updates.checkFailed.title"),
+            description: language.t("updates.checkFailed.description"),
+          })
+      })
+      .catch(() => undefined)
   }
 
   const seconds = () => {
@@ -89,18 +132,21 @@ export function UpdateCountdown() {
   }
 
   return (
-    <Show when={target() !== undefined}>
+    <Show when={updater() !== undefined && platform.version !== undefined}>
       <button
         type="button"
         data-slot="update-countdown"
         class="mt-1 flex shrink-0 items-center gap-1.5 self-start rounded-full px-2 py-1 text-[11px] leading-4 text-v2-text-text-accent transition-colors hover:bg-v2-background-bg-deep focus-visible:-outline-offset-2 [app-region:no-drag]"
-        title={language.t("updates.cancel")}
-        onClick={() => dispatch({ type: "cancel" })}
+        title={label()}
+        disabled={checking()}
+        onClick={press}
       >
-        <span class="font-semibold tabular-nums">{seconds()}</span>
-        <span class="whitespace-nowrap">
-          {platform.version} → {target()}
-        </span>
+        <Show when={target() !== undefined} fallback={<span class="whitespace-nowrap">v{platform.version}</span>}>
+          <span class="font-semibold tabular-nums">{seconds()}</span>
+          <span class="whitespace-nowrap">
+            {platform.version} → {target()}
+          </span>
+        </Show>
       </button>
     </Show>
   )

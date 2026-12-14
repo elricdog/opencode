@@ -1176,12 +1176,12 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
                                         <SidebarSelectionBar />
                                       </SessionExportProvider>
                                     </SidebarSelectionProvider>
-                                    <Show when={titlebarItems.ids().length > 0}>
-                                      <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">
+                                    <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">
+                                      <Show when={titlebarItems.ids().length > 0}>
                                         <TitlebarItems items={titlebarItems} vertical />
-                                        <UpdateCountdown />
-                                      </div>
-                                    </Show>
+                                      </Show>
+                                      <UpdateCountdown />
+                                    </div>
                                   </Portal>
                                 )}
                               </Show>

@@ -7,7 +7,7 @@ export const UPDATE_COUNTDOWN_SECONDS = 60
  * - `hidden`: nothing to do — no update, or the user cancelled it.
  * - `counting`: an update is staged and the app is idle; `seconds` ticks down to `UPDATE_COUNTDOWN_SECONDS`.
  * - `installing`: the countdown reached zero and the install was handed to the updater; the app restarts into it.
- * - `cancelled`: the user pressed the version text; stays hidden unless a different version arrives.
+ * - `cancelled`: the user pressed the widget during the countdown; stays hidden unless a different version arrives.
  */
 export type UpdateCountdownState =
   | { readonly status: "hidden" }
@@ -20,7 +20,7 @@ export type UpdateCountdownEvent =
   | { readonly type: "available"; readonly to: string }
   /** One second passed while idle. */
   | { readonly type: "tick" }
-  /** The user pressed the version text. */
+  /** The user pressed the widget during the countdown. */
   | { readonly type: "cancel" }
   /** The update went away (up-to-date, error, or the updater left). */
   | { readonly type: "unavailable" }
