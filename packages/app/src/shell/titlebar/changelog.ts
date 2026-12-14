@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.7",
+    date: "2026-12-14",
+    notes: [
+      "Settings, the session's Active tools, the Information window and the details popover share one tools-and-MCP state row: settings, MCP availability, session override and what the context gets",
+    ],
+  },
+  {
     version: "1.12.6",
     date: "2026-12-14",
     notes: ["In settings, the wheel scrolls only the option panel's content and the sidebar stays beside it"],
