@@ -22,6 +22,10 @@ type SortKey = "date" | "title" | "author" | "project" | "size"
 
 const SORTS: SortKey[] = ["date", "title", "author", "project", "size"]
 
+type ViewKey = "list" | "grid"
+
+const VIEWS: ViewKey[] = ["list", "grid"]
+
 const sizeLabel = (size: number | undefined) => {
   if (size === undefined) return undefined
 
@@ -71,10 +75,11 @@ type GalleryState = {
   message?: string
   search: string
   sort: SortKey
+  view: ViewKey
   importing?: string
 }
 
-const initial = (): GalleryState => ({ status: "loading", entries: [], search: "", sort: "date" })
+const initial = (): GalleryState => ({ status: "loading", entries: [], search: "", sort: "date", view: "grid" })
 
 /** The session repository gallery: every session published by any user, with a search and one-click import. */
 export function DialogRepository(props: {
@@ -149,6 +154,25 @@ export function DialogRepository(props: {
 
   const previewEntry = (entry: Entry) =>
     dialog.show(() => <DialogPreview api={props.api} entry={entry} />)
+
+  const entryButtons = (entry: Entry) => (
+    <div class="flex shrink-0 items-center gap-1">
+      <Button type="button" variant="ghost-muted" onClick={() => previewEntry(entry)}>
+        {language.t("dialog.repository.preview")}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost-muted"
+        disabled={state.importing !== undefined}
+        onClick={() => importEntry(entry)}
+      >
+        {state.importing === entry.id ? language.t("dialog.repository.importing") : language.t("dialog.repository.import")}
+      </Button>
+      <Button type="button" variant="ghost-muted" onClick={() => deleteEntry(entry)}>
+        {language.t("dialog.repository.delete")}
+      </Button>
+    </div>
+  )
 
   const importEntry = (entry: Entry) => {
     if (state.importing) return
@@ -231,9 +255,42 @@ export function DialogRepository(props: {
               </Menu.Content>
             </Menu.Portal>
           </Menu>
+          <Menu gutter={4}>
+            <Menu.Trigger
+              as={Button}
+              type="button"
+              variant="ghost-muted"
+              class="shrink-0"
+              aria-label={language.t("dialog.repository.view")}
+            >
+              {language.t(`dialog.repository.view.${state.view}`)}
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Content class="min-w-[120px]">
+                <Menu.RadioGroup
+                  value={state.view}
+                  onChange={(value) => {
+                    const view = VIEWS.find((item) => item === value)
+
+                    if (view) setState({ view })
+                  }}
+                >
+                  <For each={VIEWS}>
+                    {(key) => (
+                      <Menu.RadioItem value={key}>{language.t(`dialog.repository.view.${key}`)}</Menu.RadioItem>
+                    )}
+                  </For>
+                </Menu.RadioGroup>
+              </Menu.Content>
+            </Menu.Portal>
+          </Menu>
         </div>
         <div
-          class="grid grid-cols-1 gap-2 md:grid-cols-2 max-h-[40vh] min-h-0 overflow-y-auto content-start"
+          class={
+            state.view === "grid"
+              ? "grid grid-cols-1 gap-2 md:grid-cols-2 max-h-[40vh] min-h-0 overflow-y-auto content-start"
+              : "flex flex-col gap-1 max-h-[40vh] min-h-0 overflow-y-auto"
+          }
           data-scrollable
           data-slot="repository-list"
         >
@@ -261,37 +318,41 @@ export function DialogRepository(props: {
             >
               <For each={visible()}>
                 {(entry) => (
-                  <div class="flex min-w-0 flex-col gap-1 rounded-md border border-v2-border-border-base p-2.5">
-                    <span class="truncate text-[13px] font-medium leading-[var(--line-height-compact)]">
-                      {entry.title}
-                    </span>
-                    <span class="truncate text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-                      {[entry.author, published(entry), entry.project, sizeLabel(entry.size)].filter(Boolean).join(" · ")}
-                    </span>
-                    <Show when={entry.tags && entry.tags.length > 0}>
-                      <span class="truncate text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
-                        {entry.tags?.join(", ")}
+                  <Show
+                    when={state.view === "grid"}
+                    fallback={
+                      <div class="flex min-w-0 items-center gap-3 rounded-md px-2 py-1.5 hover:bg-v2-bg-surface-hover">
+                        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span class="truncate text-[13px] font-medium leading-[var(--line-height-compact)]">
+                            {entry.title}
+                          </span>
+                          <span class="truncate text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+                            {[entry.author, published(entry), entry.project, sizeLabel(entry.size)]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </div>
+                        {entryButtons(entry)}
+                      </div>
+                    }
+                  >
+                    <div class="flex min-w-0 flex-col gap-1 rounded-md border border-v2-border-border-base p-2.5">
+                      <span class="truncate text-[13px] font-medium leading-[var(--line-height-compact)]">
+                        {entry.title}
                       </span>
-                    </Show>
-                    <div class="flex items-center justify-end gap-1 pt-0.5">
-                      <Button type="button" variant="ghost-muted" onClick={() => previewEntry(entry)}>
-                        {language.t("dialog.repository.preview")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost-muted"
-                        disabled={state.importing !== undefined}
-                        onClick={() => importEntry(entry)}
-                      >
-                        {state.importing === entry.id
-                          ? language.t("dialog.repository.importing")
-                          : language.t("dialog.repository.import")}
-                      </Button>
-                      <Button type="button" variant="ghost-muted" onClick={() => deleteEntry(entry)}>
-                        {language.t("dialog.repository.delete")}
-                      </Button>
+                      <span class="truncate text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+                        {[entry.author, published(entry), entry.project, sizeLabel(entry.size)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                      <Show when={entry.tags && entry.tags.length > 0}>
+                        <span class="truncate text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                          {entry.tags?.join(", ")}
+                        </span>
+                      </Show>
+                      <div class="flex items-center justify-end gap-1 pt-0.5">{entryButtons(entry)}</div>
                     </div>
-                  </div>
+                  </Show>
                 )}
               </For>
             </Show>
