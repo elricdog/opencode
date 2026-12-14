@@ -7,6 +7,7 @@ import type { ComposerPrompt } from "../types"
 import type { ImageAttachmentPart, PathAttachmentPart } from "../state"
 import { insertAttachmentMention, isAttachment, withOffsets } from "../prompt-parts"
 import type { AttachmentDestination } from "./destination"
+import type { DocumentHandling } from "./document-handling"
 import type { ExtractedDocument } from "./extract"
 import { uploads } from "./uploads"
 
@@ -37,6 +38,8 @@ export type ComposerAttachmentConfig = {
   store?: (file: File) => Promise<{ id: string; url: string }>
   /** Extracts a document attachment's text and images through the host's document API; undefined keeps the file routes. */
   extract?: (file: File, report: (loaded: number) => void, signal: AbortSignal) => Promise<ExtractedDocument | undefined>
+  /** Asks once per document batch how documents are handled; undefined resolves to the attach route. */
+  documentHandling?: () => Promise<DocumentHandling | undefined>
 }
 
 export function createComposerAttachments(
@@ -86,12 +89,12 @@ export function createComposerAttachments(
   // Media the model reads natively travels inline with the prompt, so its bytes live in the draft
   // store. Everything else, including text, reaches the model as a path on the server that its
   // tools open; those bytes never enter the store, and never get base64-encoded into the request.
-  const add = async (file: File, target = capture(), options?: AddOptions) => {
+  const add = async (file: File, target = capture(), options?: AddOptions, handling: DocumentHandling = "attach") => {
     if (!target) return false
     const mime = await attachmentMime(file)
     const destination = input.destination()
 
-    if (input.extract && isDocument(file.name) && file.size <= MAX_EXTRACT_BYTES) {
+    if (handling === "extract" && input.extract && isDocument(file.name) && file.size <= MAX_EXTRACT_BYTES) {
       if (await extractDocument(file, mime, target)) return true
     }
 
@@ -271,19 +274,30 @@ export function createComposerAttachments(
   }
 
   // Callers start this without awaiting it, so a failure (for example a blob write on a full disk)
-  // is reported through onError instead of escaping as an unhandled rejection.
-  const addAttachments = (files: File[], target = capture(), options?: AddOptions) =>
-    files
-      .reduce(async (result, file) => {
-        const previous = await result
+  // is reported through onError instead of escaping as an unhandled rejection. A document batch asks
+  // once how documents are handled; a cancel skips the documents and keeps the rest.
+  const addAttachments = (files: File[], target = capture(), options?: AddOptions) => {
+    if (!target) return Promise.resolve(false)
 
-        return (await add(file, target, options)) || previous
-      }, Promise.resolve(false))
+    const asked = files.some((file) => isDocument(file.name)) && input.documentHandling
+    const handling = asked && input.documentHandling ? input.documentHandling() : Promise.resolve("attach" as const)
+
+    return handling
+      .then((choice) =>
+        files.reduce(async (result, file) => {
+          const previous = await result
+
+          if (isDocument(file.name) && choice === undefined) return previous
+
+          return (await add(file, target, options, choice ?? "attach")) || previous
+        }, Promise.resolve(false)),
+      )
       .catch((error) => {
         input.onError(error)
 
         return false
       })
+  }
 
   const handlePaste = async (event: ClipboardEvent) => {
     const clipboardData = event.clipboardData
@@ -391,8 +405,23 @@ export function createComposerAttachments(
         return
       }
 
+      let handling: Promise<DocumentHandling | undefined> | undefined
+
       void input
-        .picker({ defaultPath: input.directory(), multiple: true }, (file) => add(file))
+        .picker(
+          { defaultPath: input.directory(), multiple: true },
+          (file) => {
+            const target = capture()
+
+            if (!target) return Promise.resolve(false)
+
+            if (!isDocument(file.name)) return add(file, target)
+
+            handling ??= input.documentHandling?.() ?? Promise.resolve("attach" as const)
+
+            return handling.then((choice) => (choice === undefined ? false : add(file, target, undefined, choice)))
+          },
+        )
         .then(done)
         .catch(input.onError)
     },

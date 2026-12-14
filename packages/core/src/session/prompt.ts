@@ -1,5 +1,6 @@
 export * as SessionPrompt from "./prompt.js"
 
+import { Docs } from "@opencode/schema/docs"
 import { Base64, FileAttachment } from "@opencode/schema/prompt"
 import { PromptInput } from "@opencode/schema/prompt-input"
 import { SessionInbox } from "@opencode/schema/session-inbox"
@@ -10,6 +11,7 @@ import { Effect, Option, Schema } from "effect"
 import path from "path"
 import { fileURLToPath } from "url"
 import { Database } from "../database/database.js"
+import { ServeriaDocs } from "../docs/serveria.js"
 import { Image } from "../image.js"
 import { Mime } from "../mime.js"
 import { Plugin } from "../plugin/service.js"
@@ -77,18 +79,94 @@ export const prepare = Effect.fn("SessionPrompt.prepare")(function* (request: {
       }),
     )
   })
+  const documents = yield* extractDocumentAttachments({ text: input.text, files, metadata: event.metadata })
+
   return {
     type: "user",
     payload: SessionInbox.UserPayload.make({
-      text: input.text,
+      text: documents.text,
       agents: input.agents,
-      files,
+      files: documents.files,
       skills: selected?.length ? selected : undefined,
       metadata: event.metadata,
     }),
     delivery: event.delivery,
   } satisfies SessionInbox.Item
 })
+
+// Documents attached by path (the composer's attach choice) are extracted by the ServerIA docs API when the
+// prompt is admitted: the extracted text joins the message after its path reference and the images ride as
+// media attachments. A document that cannot be read or extracted leaves the message untouched.
+const MAX_DOCUMENT_BYTES = 30 * 1024 * 1024
+
+const documentExtensions = new Set([".doc", ".docx", ".pdf"])
+
+const DocumentReference = Schema.Struct({
+  name: Schema.String,
+  mime: Schema.optional(Schema.String),
+  path: Schema.String,
+  mentions: Schema.optional(Schema.Unknown),
+})
+
+const extractDocumentAttachments = Effect.fn("SessionPrompt.extractDocumentAttachments")(function* (input: {
+  text: string
+  files: FileAttachment[] | undefined
+  metadata: Record<string, unknown> | undefined
+}) {
+  const references = Option.getOrUndefined(
+    Schema.decodeUnknownOption(Schema.Array(DocumentReference))(input.metadata?.attachments),
+  )
+  const documents = (references ?? []).filter((reference) =>
+    documentExtensions.has(path.extname(reference.name).toLowerCase()),
+  )
+
+  if (documents.length === 0) return { text: input.text, files: input.files }
+
+  const fs = yield* FSUtil.Service
+  const extracted = yield* Effect.forEach(documents, (reference) => extractDocument(fs, reference).pipe(Effect.option))
+  const additions = extracted.flatMap((result) => (Option.isSome(result) ? [documentAddition(result.value)] : []))
+
+  return {
+    text: additions.reduce((text, addition) => `${text}\n\n${addition.text}`, input.text),
+    files: [...(input.files ?? []), ...additions.flatMap((addition) => addition.images)],
+  }
+})
+
+const extractDocument = Effect.fn("SessionPrompt.extractDocument")(function* (
+  fs: FSUtil.Interface,
+  reference: { readonly name: string; readonly path: string },
+) {
+  const bytes = yield* fs.readFile(reference.path).pipe(Effect.option)
+
+  if (Option.isNone(bytes) || bytes.value.byteLength > MAX_DOCUMENT_BYTES)
+    return yield* Effect.fail(new Error(`Document is unreadable or too large: ${reference.path}`))
+
+  return yield* ServeriaDocs.extract({
+    name: reference.name,
+    data_b64: Buffer.from(bytes.value).toString("base64"),
+    source: "opencode",
+  })
+})
+
+const documentAddition = (result: Docs.ExtractResult) => {
+  const stem = result.name.slice(0, result.name.lastIndexOf(".")) || result.name
+
+  return {
+    text: result.text,
+    images: (result.images ?? []).flatMap((image) =>
+      image.data_b64 === undefined
+        ? []
+        : [
+            FileAttachment.create({
+              data: Base64.make(image.data_b64),
+              mime: image.mime ?? "image/png",
+              source: { type: "inline" as const },
+              name: `${stem}-image-${image.n}.${image.ext ?? "img"}`,
+            }),
+          ],
+    ),
+  }
+}
 
 const materializeAttachment = Effect.fn("SessionPrompt.materializeAttachment")(function* (
   input: PromptInput.FileAttachment,

@@ -37,6 +37,7 @@ import { createComposerSubmit } from "./submit"
 import { composerSubmitView } from "./machine"
 import { isComposerPopoverOpen } from "./suggestions/machine"
 import { useAttachmentDestination } from "./attachments/destination"
+import { useDocumentHandling } from "./attachments/document-handling"
 import { useDocumentExtract } from "./attachments/extract"
 import { parseClientSlashCommand } from "./client-slash-command"
 import { composerSecrets, secretScopeKey } from "@/secrets/composer-secret-state"
@@ -617,6 +618,7 @@ export function createComposerModel(
       onDragCancel: platform.onDragCancel,
       store: platform.draftStore?.putBlob,
       extract: useDocumentExtract(),
+      documentHandling: useDocumentHandling(),
     },
     view: {
       placeholder,
