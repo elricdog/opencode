@@ -55,6 +55,8 @@
   min-width: 0;
   min-height: 0;
   max-width: 728px;
+  /* The content column owns the wheel; its edges never chain the screen up with the shell. */
+  overscroll-behavior: contain;
 }
 
 .settings-screen .settings-tab-header {
@@ -86,6 +88,8 @@
   gap: 16px;
   overflow-y: auto;
   min-height: 0;
+  /* A list that fits still keeps the wheel inside the nav instead of lifting the whole screen. */
+  overscroll-behavior: contain;
 }
 
 @property --settings-nav-fade-start {
