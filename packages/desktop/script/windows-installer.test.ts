@@ -141,18 +141,17 @@ windows(
       expect(await acl("unrelated.txt")).toBe(unrelated)
     } finally {
       // customInstall writes the Explorer menu under the app ID; the test keeps it out of the real one.
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest.sessions", "/f"])
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest.new-session", "/f"])
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest.sessions", "/f"])
-      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest.new-session", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest", "/f"])
       await installer.cleanup()
     }
   },
   120_000,
 )
 
-// The Explorer context menu: two items per user on folders and folder backgrounds. The commands hand
-// the folder to the app as deep-link flags, and the uninstaller removes every key it wrote.
+// The Explorer context menu: one product-named item per user on folders and folder backgrounds,
+// holding the two commands. They hand the folder to the app as deep-link flags, and the uninstaller
+// removes the parent keys with everything under them.
 windows(
   "writes and removes the Explorer context menu",
   async () => {
@@ -161,10 +160,8 @@ windows(
     const registry = (args: string[]) => installer.run(["reg.exe", ...args])
 
     const keys = [
-      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}.sessions`,
-      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}.new-session`,
-      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}.sessions`,
-      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}.new-session`,
+      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}`,
+      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}`,
     ]
 
     try {
@@ -180,14 +177,17 @@ windows(
 
       for (const key of keys) expect((await registry(["query", key])).code, key).toBe(0)
 
-      const folder = await registry(["query", `${keys[0]}\\command`])
+      const parent = await registry(["query", keys[0]])
+      expect(parent.stdout).toContain("OpenCode")
+
+      const folder = await registry(["query", `${keys[0]}\\sessions\\command`])
       expect(folder.stdout).toContain("--opencode-open-sessions=%1")
       expect(folder.stdout).toContain("app\\OpenCode.exe")
 
-      const background = await registry(["query", `${keys[3]}\\command`])
+      const background = await registry(["query", `${keys[1]}\\new-session\\command`])
       expect(background.stdout).toContain("--opencode-new-session=%V")
 
-      const label = await registry(["query", keys[1]])
+      const label = await registry(["query", `${keys[0]}\\new-session`])
       expect(label.stdout).toContain("New OpenCode session in this folder")
 
       const remove = await installer.compile("shell-menu-remove", `  !insertmacro removeShellMenu`, 1, { APP_ID: appId })

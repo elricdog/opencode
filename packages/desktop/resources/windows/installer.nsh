@@ -10,29 +10,29 @@
 ; The Explorer context menu labels (shellSessions, shellNewSession) live in the patched app-builder-lib
 ; messages.yml, so electron-builder emits them for every installer language instead of English only.
 
-; The Explorer context menu: two items per user (HKCU) on folders and folder backgrounds. %1 is the
-; folder for Directory; %V is the current folder for Directory\Background, the variables Explorer
-; expands for these keys. The app turns the flags into deep links (lifecycle/shell-links.ts).
+; The Explorer context menu: one product-named item per user (HKCU) on folders and folder
+; backgrounds, holding the two commands. %1 is the folder for Directory; %V is the current folder
+; for Directory\Background, the variables Explorer expands for these keys. The app turns the flags
+; into deep links (lifecycle/shell-links.ts).
 !macro writeShellMenu
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions" "" "$(shellSessions)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%1"'
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session" "" "$(shellNewSession)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%1"'
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions" "" "$(shellSessions)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%V"'
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session" "" "$(shellNewSession)"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%V"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}\sessions" "" "$(shellSessions)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}\sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}\new-session" "" "$(shellNewSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}\new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}\sessions" "" "$(shellSessions)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}\sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%V"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}\new-session" "" "$(shellNewSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}\new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%V"'
 !macroend
 
+; The parent key takes the two commands with it.
 !macro removeShellMenu
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions"
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session"
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions"
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}"
 !macroend
 
 !macro customInit

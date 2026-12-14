@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.13",
+    date: "2026-12-14",
+    notes: ["The Explorer context menu groups the two folder items under a SMIOpenCode submenu"],
+  },
+  {
     version: "1.11.12",
     date: "2026-12-14",
     notes: ["The Help menu ends with an entry opening the floating changelog, the same panel as the titlebar button"],
