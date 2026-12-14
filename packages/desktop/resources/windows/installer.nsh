@@ -19,10 +19,10 @@
 !macro writeShellMenu
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "MUIVerb" "${PRODUCT_NAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "ExtendedSubCommandsKey" "Software\Classes\Directory\ContextMenus\${APP_ID}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}" "ExtendedSubCommandsKey" "Directory\ContextMenus\${APP_ID}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "MUIVerb" "${PRODUCT_NAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "ExtendedSubCommandsKey" "Software\Classes\Directory\ContextMenus\${APP_ID}-bg"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}" "ExtendedSubCommandsKey" "Directory\ContextMenus\${APP_ID}-bg"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\01-sessions" "MUIVerb" "$(shellSessions)"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\01-sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}\shell\01-sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%1"'
@@ -37,7 +37,7 @@
   WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\ContextMenus\${APP_ID}-bg\shell\02-new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%V"'
   WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "MUIVerb" "${PRODUCT_NAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "ExtendedSubCommandsKey" "Software\Classes\*\ContextMenus\${APP_ID}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\*\shell\${APP_ID}" "ExtendedSubCommandsKey" "*\ContextMenus\${APP_ID}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\*\ContextMenus\${APP_ID}\shell\01-import" "MUIVerb" "$(shellImportSession)"
   WriteRegStr SHELL_CONTEXT "Software\Classes\*\ContextMenus\${APP_ID}\shell\01-import" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\*\ContextMenus\${APP_ID}\shell\01-import\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-import-session=%1"'

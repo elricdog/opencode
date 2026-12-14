@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.22",
+    date: "2026-12-14",
+    notes: ["The SMIOpenCode Explorer submenu opens: its cascading-menu reference resolves under HKEY_CLASSES_ROOT"],
+  },
+  {
     version: "1.11.21",
     date: "2026-12-14",
     notes: [

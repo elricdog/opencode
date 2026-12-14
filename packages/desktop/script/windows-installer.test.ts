@@ -163,10 +163,10 @@ windows(
     const appId = "OpenCodeInstallerTest"
     const registry = (args: string[]) => installer.run(["reg.exe", ...args])
 
-    const anchors = [
-      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}`,
-      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}`,
-      `HKCU\\Software\\Classes\\*\\shell\\${appId}`,
+    const anchors: [string, string][] = [
+      [`HKCU\\Software\\Classes\\Directory\\shell\\${appId}`, `Directory\\ContextMenus\\${appId}`],
+      [`HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}`, `Directory\\ContextMenus\\${appId}-bg`],
+      [`HKCU\\Software\\Classes\\*\\shell\\${appId}`, `*\\ContextMenus\\${appId}`],
     ]
 
     const commands: [string, string][] = [
@@ -188,12 +188,13 @@ windows(
 
       expect((await installer.run([write])).code).toBe(0)
 
-      for (const anchor of anchors) {
+      for (const [anchor, reference] of anchors) {
         expect((await registry(["query", anchor])).code, anchor).toBe(0)
         const label = await registry(["query", anchor, "/v", "MUIVerb"])
         expect(label.stdout, anchor).toContain("OpenCode")
-        const reference = await registry(["query", anchor, "/v", "ExtendedSubCommandsKey"])
-        expect(reference.stdout, anchor).toContain("ContextMenus")
+        // Explorer resolves the reference under HKEY_CLASSES_ROOT, not under Software\Classes.
+        const query = await registry(["query", anchor, "/v", "ExtendedSubCommandsKey"])
+        expect(query.stdout.split(/\r?\n/).find((line) => line.includes("ExtendedSubCommandsKey"))?.trim().split(/\s+/).at(-1), anchor).toBe(reference)
       }
 
       for (const [command, flag] of commands) {
@@ -213,11 +214,11 @@ windows(
 
       expect((await installer.run([remove])).code).toBe(0)
 
-      for (const anchor of anchors) expect((await registry(["query", anchor])).code, anchor).toBe(1)
+      for (const [anchor] of anchors) expect((await registry(["query", anchor])).code, anchor).toBe(1)
 
       for (const [command] of commands) expect((await registry(["query", command])).code, command).toBe(1)
     } finally {
-      for (const anchor of anchors) await registry(["delete", anchor, "/f"])
+      for (const [anchor] of anchors) await registry(["delete", anchor, "/f"])
 
       for (const [command] of commands) await registry(["delete", command.replace("\\command", ""), "/f"])
       await installer.cleanup()
