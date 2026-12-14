@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.28",
+    date: "2026-12-14",
+    notes: ["A Custom row's path item takes the room its line leaves instead of stopping at 45% of the sidebar"],
+  },
+  {
     version: "1.11.27",
     date: "2026-12-14",
     notes: [

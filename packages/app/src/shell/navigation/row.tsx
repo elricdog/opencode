@@ -813,6 +813,7 @@ function RowLines(props: {
 
     if (item === "lastRun") return <Meta icon="clock" text={dateShort(session().activity)} form="name" />
 
+    // The path takes the room its line leaves: a short one stays short, a long one truncates at the edge.
     if (item === "path")
       return (
         <Meta
@@ -820,7 +821,7 @@ function RowLines(props: {
           text={session().directory}
           tooltip={session().directory}
           form="name"
-          class="max-w-[45%]"
+          class="grow"
         />
       )
 
