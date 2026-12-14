@@ -2628,6 +2628,9 @@ export type ExperimentalAiRefineInput = {
   readonly mode: "fix-language" | "rephrase-context" | "translate-en"
   readonly text: string
   readonly context?: string | undefined
+  readonly model?:
+    | { readonly providerID: string; readonly model: string; readonly variant?: string | undefined }
+    | undefined
 }
 export type ExperimentalAiRefineOutput = { readonly text: string }
 export type ExperimentalAiRefineOperation<E = never> = (

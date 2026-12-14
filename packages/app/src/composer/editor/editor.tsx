@@ -123,6 +123,8 @@ export type ComposerEditorProps = {
   onAddSecret?: () => void
   onSecretClick?: (secret: ComposerSecretItem) => void
   onSecretRemove?: (name: string) => void
+  /** The Utilities menu beside the add and dictation buttons. */
+  utilities?: JSX.Element
 }
 
 export function ComposerEditor(props: ComposerEditorProps) {
@@ -570,6 +572,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
                 onShell={props.controller.openShell}
               />
               <DictationControl controller={props.controller} disabled={view.draftOnly || mode() === "shell"} />
+              {props.utilities}
             </div>
           </Show>
           <div

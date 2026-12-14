@@ -118,6 +118,8 @@ export function createComposerEditor(input: {
   onSuggestionSelect?: (item: ComposerSuggestion) => (() => void) | void
   view: ComposerEditorView
   attachments?: ComposerAttachmentConfig
+  /** Runs the enhanced-prompt passes over the text before the send, on every send path. */
+  refine?: { submit: (run: () => void) => void }
 }) {
   let editor: HTMLElement | undefined
   let fileInput: HTMLInputElement | undefined
@@ -657,6 +659,12 @@ export function createComposerEditor(input: {
     value() {
       return draft.state.prompt.map((part) => ("content" in part ? part.content : "")).join("")
     },
+    /** Replaces the text parts with one plain-text prompt, keeping attachments; the enhanced-prompt passes use it. */
+    setPromptText(content: string) {
+      draft.setText(content)
+      dispatch(DRAFT_EDITED)
+      restoreFocus()
+    },
     parts() {
       return draft.state.prompt
     },
@@ -788,8 +796,14 @@ export function createComposerEditor(input: {
       if (input.view.draftOnly) return
 
       if (attachments?.pending().length) return
-      input.view.submit.onSubmit(options)
-      dispatch({ type: "popover.close" })
+
+      const send = () => {
+        input.view.submit.onSubmit(options)
+        dispatch({ type: "popover.close" })
+      }
+
+      if (input.refine) return void input.refine.submit(send)
+      send()
     },
     stop() {
       input.view.submit.onStop()

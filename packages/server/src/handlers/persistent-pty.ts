@@ -4,6 +4,10 @@ import { ServeriaMail } from "@opencode/core/mail/serveria"
 import { ServeriaRepository } from "@opencode/core/repository/serveria"
 import { PersistentPty } from "@opencode/core/persistent-pty"
 import { PtyTicket } from "@opencode/core/pty/ticket"
+import { Session } from "@opencode/core/session"
+import { Model } from "@opencode/schema/model"
+import { Provider } from "@opencode/schema/provider"
+import type { AiRefineMode } from "@opencode/protocol/groups/experimental/ai"
 import {
   ForbiddenError,
   InvalidRequestError,
@@ -40,6 +44,15 @@ const repositoryError = (error: unknown) =>
   error instanceof ServeriaRepository.MissingKeyError
     ? new ServiceUnavailableError({ message: "ServerIA repository needs the API key. Set SERVERIA_API_KEY." })
     : new InvalidRequestError({ message: error instanceof Error ? error.message : String(error) })
+
+// One improvement pass per enhanced-prompt mode; each answers with the refined text and nothing else.
+const REFINE_INSTRUCTIONS: Record<AiRefineMode, string> = {
+  "fix-language":
+    "Fix spelling, grammar and language mistakes in the user's text. Keep its meaning, tone and intent. Return only the corrected text, with no commentary.",
+  "rephrase-context":
+    "The message starts with session context, then a line of dashes, then the user's prompt. Rewrite the prompt so it is clearer and more effective, taking that context into account. Return only the rewritten prompt, with no commentary.",
+  "translate-en": "Translate the user's text into English. Return only the translation, with no commentary.",
+}
 
 export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experimental", (handlers) =>
   Effect.gen(function* () {
@@ -131,6 +144,42 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handle("repository.publish", Effect.fnUntraced(function* (ctx) {
         return { data: yield* ServeriaRepository.publish(ctx.payload).pipe(Effect.mapError(repositoryError)) }
       }))
+      .handle(
+        "ai.refine",
+        Effect.fnUntraced(function* (ctx) {
+          const sessions = yield* Session.Service
+          // The client reads the Settings default model; without one the session's own model serves the passes.
+          const selection = ctx.payload.model
+          const model = selection
+            ? Model.Ref.make({
+                providerID: Provider.ID.make(selection.providerID),
+                id: Model.ID.make(selection.model),
+                ...(selection.variant === undefined ? {} : { variant: Model.VariantID.make(selection.variant) }),
+              })
+            : undefined
+          const prompt =
+            ctx.payload.mode === "rephrase-context" && ctx.payload.context
+              ? `${ctx.payload.context}\n\n---\n\n${ctx.payload.text}`
+              : ctx.payload.text
+          const result = yield* sessions
+            .generate({
+              sessionID: ctx.payload.sessionID,
+              prompt,
+              system: REFINE_INSTRUCTIONS[ctx.payload.mode],
+              history: false,
+              model,
+            })
+            .pipe(
+              Effect.mapError((error) =>
+                error._tag === "Session.NotFoundError"
+                  ? new InvalidRequestError({ message: "Session not found." })
+                  : new InvalidRequestError({ message: error.message }),
+              ),
+            )
+
+          return { data: { text: result.text } }
+        }),
+      )
       .handle(
         "docs.extract",
         Effect.fnUntraced(function* (ctx) {

@@ -1871,7 +1871,13 @@ const EndpointExperimentalMailSend = (raw: RawClient["server.experimental"]) => 
 const EndpointExperimentalAiRefine = (raw: RawClient["server.experimental"]) => (input: ExperimentalAiRefineInput) =>
   preserveEffect<ExperimentalAiRefineOutput>()(
     raw["ai.refine"]({
-      payload: { sessionID: input["sessionID"], mode: input["mode"], text: input["text"], context: input["context"] },
+      payload: {
+        sessionID: input["sessionID"],
+        mode: input["mode"],
+        text: input["text"],
+        context: input["context"],
+        model: input["model"],
+      },
     }).pipe(
       Effect.mapError(mapClientError),
       Effect.map((value) => value.data),

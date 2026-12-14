@@ -1873,6 +1873,7 @@ export function make(options: ClientOptions) {
                 mode: input["mode"],
                 text: input["text"],
                 context: input["context"],
+                model: input["model"],
               },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],

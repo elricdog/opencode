@@ -9,6 +9,8 @@ import { Keybind } from "@opencode/ui/keybind"
 import { Slash } from "@opencode/ui/slash"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { ComposerEditor } from "./editor/editor"
+import { ComposerUtilities } from "./utilities"
+
 import { DialogSelectModel, ModelSelectorDrawer } from "@/providers/models/select-dialog"
 import { DialogSelectModelUnpaid } from "@/providers/models/unpaid"
 import { ModelPresetControl } from "@/providers/models/preset-menu"
@@ -56,6 +58,7 @@ export function Composer(props: {
   const settings = useSettings()
   const mobile = createMediaQuery("(max-width: 767px)")
 
+
   // The preset menu (Settings › Experimental) stands in for the model dialog on wider screens, once the catalog has
   // loaded and for accounts that can choose a model.
   const presetMenu = () =>
@@ -92,6 +95,9 @@ export function Composer(props: {
         controller={props.model}
         borderUnderlay={props.borderUnderlay}
         readOnly={props.readOnly}
+        utilities={
+          <ComposerUtilities sessionID={() => layout.params.id} disabled={() => layout.params.id === undefined || !!props.readOnly} />
+        }
         class={props.class}
         modelControlsVisible={!props.model.model.loading || !!props.model.model.preview}
         modelControlTunes={presetMenu()}

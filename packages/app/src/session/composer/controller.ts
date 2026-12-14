@@ -4,6 +4,11 @@ import type { ComposerControls } from "@/composer/adapter"
 import { setCursorPosition } from "@/composer/editor/dom"
 import { promptLength } from "@/composer/prompt-parts"
 import { createComposerModel } from "@/composer/model"
+import { createRefineSubmit, refineSettings } from "@/composer/refine"
+import { useData } from "@/runtime/server/current"
+import { useServerSDK } from "@/runtime/server/client"
+import { useLanguage } from "@/runtime/i18n/language"
+import { showToast } from "@/shell/notifications/toast"
 import { useSettings } from "@/settings/model"
 import { createActiveComposerAdapter } from "./adapter"
 import { useComposerFocus } from "./focus"
@@ -20,6 +25,9 @@ export function createSessionComposerController(input: {
 }) {
   const settings = useSettings()
   const dialog = useDialog()
+  const sdk = useServerSDK()
+  const data = useData()
+  const language = useLanguage()
   const focus = useComposerFocus(input.sessionID)
   const region = createSessionComposerRegionController(input.dock)
   const [editor, setEditor] = createSignal<HTMLDivElement>()
@@ -57,7 +65,21 @@ export function createSessionComposerController(input: {
     },
   })
 
-  const composer = createComposerModel(adapter, { queue })
+  const composer = createComposerModel(adapter, {
+    queue,
+    // The passes run over the composer text on every send path; the closures read the composer once it exists.
+    refine: { submit: (run) => refine.submit(run) },
+  })
+
+  const refine = createRefineSubmit({
+    sessionID: () => input.sessionID,
+    api: sdk.api,
+    settings: () => refineSettings(data.session.get(input.sessionID)?.metadata),
+    getText: () => composer.value(),
+    setText: (text) => composer.setPromptText(text),
+    onFailed: (message) => showToast({ title: language.t("toast.refine.failed"), description: message }),
+  })
+
   const editable = createMemo(() => region.showComposer() && !region.child())
   // This controller is recreated when a session becomes active, which is when its composer takes focus
   // (focus-machine.ts). It waits for the draft, the editor and any request dock or dialog to clear.
