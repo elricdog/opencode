@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.25",
+    date: "2026-12-14",
+    notes: [
+      "The session repository gallery gains Preview and Delete on every card, in a wider dialog",
+    ],
+  },
+  {
     version: "1.11.24",
     date: "2026-12-14",
     notes: [
