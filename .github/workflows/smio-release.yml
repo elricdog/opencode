@@ -25,7 +25,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .bun-cache
-          key: bun-${{ runner.os }}-${{ hashFiles("bun.lock") }}
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - uses: oven-sh/setup-bun@v2
         with:
@@ -34,7 +34,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .electron-builder-cache
-          key: eb-${{ runner.os }}-${{ hashFiles("bun.lock", "packages/desktop/electron-builder.config.ts") }}
+          key: eb-${{ runner.os }}-${{ hashFiles('bun.lock', 'packages/desktop/electron-builder.config.ts') }}
           restore-keys: eb-${{ runner.os }}-
       - name: Resolve version
         id: version
