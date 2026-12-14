@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.6",
+    date: "2026-12-14",
+    notes: [
+      "The composer gains a Utilities menu beside the add and dictation buttons",
+      "Active tools can be redefined per session, and enhanced prompts fix language, rewrite with session context and translate to English before sending",
+    ],
+  },
+  {
     version: "1.11.5",
     date: "2026-12-14",
     notes: [
