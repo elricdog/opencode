@@ -15,7 +15,9 @@ import { LocationProvider } from "@/workspaces/location"
 import {
   createAgentModelSelection,
   createAgentModelsController,
+  createDefaultModelController,
   parseAgentModelRef,
+  type AgentModelController,
   type BuiltinSubagentID,
   type SubagentEntry,
 } from "./agent-models"
@@ -41,8 +43,7 @@ const BUILTIN_SUBAGENT_COPY: Record<
 
 function RoleModelRow(rowProps: {
   directory?: string
-  agentID: string
-  agentModels: ReturnType<typeof createAgentModelsController>
+  controller: AgentModelController
   title: string
   description: string
   clampDescription?: boolean
@@ -55,7 +56,7 @@ function RoleModelRow(rowProps: {
   const language = useLanguage()
   const models = useModels()
   const server = useServer()
-  const controller = rowProps.agentModels.createAgent(rowProps.agentID)
+  const controller = rowProps.controller
   const selection = createAgentModelSelection(models, controller)
   const parsed = createMemo(() => parseAgentModelRef(controller.current()))
 
@@ -136,14 +137,36 @@ export const TitleModelPreference: Component<{ directory?: string }> = (props) =
       <SettingsList>
         <RoleModelRow
           directory={props.directory}
-          agentID="title"
-          agentModels={agentModels}
+          controller={agentModels.createAgent("title")}
           title={language.t("settings.models.titleModel.title")}
           description={language.t("settings.models.titleModel.description")}
           defaultLabel={language.t("settings.models.titleModel.automatic")}
           action="settings-title-model"
           selectLabel={language.t("settings.models.titleModel.title")}
           resetLabel={language.t("settings.models.titleModel.resetLabel")}
+        />
+      </SettingsList>
+    </section>
+  )
+}
+
+/** The new-session default model row shown on Settings → Models. */
+export const DefaultModelPreference: Component<{ directory?: string }> = (props) => {
+  const language = useLanguage()
+  const controller = createDefaultModelController()
+
+  return (
+    <section class="settings-section settings-models-preferences">
+      <SettingsList>
+        <RoleModelRow
+          directory={props.directory}
+          controller={controller}
+          title={language.t("settings.models.defaultModel.title")}
+          description={language.t("settings.models.defaultModel.description")}
+          defaultLabel={language.t("settings.models.defaultModel.automatic")}
+          action="settings-default-model"
+          selectLabel={language.t("settings.models.defaultModel.title")}
+          resetLabel={language.t("settings.models.defaultModel.resetLabel")}
         />
       </SettingsList>
     </section>
@@ -198,8 +221,7 @@ export const SettingsRoles: Component<{
                   return (
                     <RoleModelRow
                       directory={props.directory}
-                      agentID={id}
-                      agentModels={agentModels}
+                      controller={agentModels.createAgent(id)}
                       title={name()}
                       description={entry() ? subagentDescription(entry()!) : ""}
                       clampDescription={!entry()?.builtin}
@@ -220,8 +242,7 @@ export const SettingsRoles: Component<{
           <SettingsList>
             <RoleModelRow
               directory={props.directory}
-              agentID="title"
-              agentModels={agentModels}
+              controller={agentModels.createAgent("title")}
               title={language.t("settings.models.titleModel.title")}
               description={language.t("settings.models.titleModel.description")}
               defaultLabel={language.t("settings.models.titleModel.automatic")}

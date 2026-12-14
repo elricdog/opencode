@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { ConfigEntry } from "@opencode/client/promise"
 import { createRoot, createSignal } from "solid-js"
-import { createAgentModelSelection, extractGlobalAgentModels, parseAgentModelRef } from "./agent-models"
+import { createAgentModelSelection, extractGlobalAgentModels, extractGlobalDefaultModel, parseAgentModelRef } from "./agent-models"
 
 type ConfigDocument = Extract<ConfigEntry, { type: "document" }>
 
@@ -81,6 +81,16 @@ describe("agent model selection", () => {
       models: {},
       subagents: [{ id: "general", builtin: true }],
     })
+  })
+
+  test("extracts the global default model, ignoring project entries", () => {
+    const entries: ConfigEntry[] = [
+      { type: "document", info: { model: "anthropic/claude-haiku-5-5" } },
+      directory("/project/.opencode"),
+      { type: "document", info: { model: { providerID: "project", model: "ignored" } } },
+    ]
+
+    expect(extractGlobalDefaultModel(entries)).toBe("anthropic/claude-haiku-5-5")
   })
 
   test("coalesces model and variant selection from DialogSelectModel into a single config write", async () => {

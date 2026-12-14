@@ -2603,6 +2603,7 @@ const EndpointExperimentalConfigUpdate = (raw: RawClient["server.config"]) => (i
     raw["config.update"]({
       payload: {
         shell: input?.["shell"],
+        model: input?.["model"],
         agents: input?.["agents"],
         providers: input?.["providers"],
         permissions: input?.["permissions"],

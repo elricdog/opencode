@@ -247,6 +247,49 @@ it.live("updates and clears the global title agent model without replacing unrel
   }),
 )
 
+it.live("patches and clears the global default model", () =>
+  Effect.gen(function* () {
+    const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-default-model-")))
+    const global = path.join(tmp.path, "global")
+    const config = path.join(global, "opencode.jsonc")
+    yield* Effect.promise(() => fs.mkdir(global, { recursive: true }))
+    yield* Effect.promise(() =>
+      fs.writeFile(
+        config,
+        `{
+  "model": "provider/model"
+}
+`,
+      ),
+    )
+    const server = yield* startServer(global)
+
+    const set = yield* Effect.promise(() =>
+      fetch(new URL("/api/experimental/config", server.base), {
+        method: "PATCH",
+        headers: { ...server.headers, "content-type": "application/json" },
+        body: JSON.stringify({ model: "anthropic/claude-haiku-5-5" }),
+      }),
+    )
+    expect(set.status).toBe(204)
+
+    const afterSet = yield* readConfigDoc(server, config)
+    expect(afterSet?.info.model).toMatchObject({ providerID: "anthropic", model: "claude-haiku-5-5" })
+
+    const clear = yield* Effect.promise(() =>
+      fetch(new URL("/api/experimental/config", server.base), {
+        method: "PATCH",
+        headers: { ...server.headers, "content-type": "application/json" },
+        body: JSON.stringify({ model: null }),
+      }),
+    )
+    expect(clear.status).toBe(204)
+
+    const afterClear = yield* readConfigDoc(server, config)
+    expect(afterClear?.info.model).toBeUndefined()
+  }),
+)
+
 it.live("preserves sibling title fields and other agents when clearing agents.title.model", () =>
   Effect.gen(function* () {
     const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-title-siblings-")))

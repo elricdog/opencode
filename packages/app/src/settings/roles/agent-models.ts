@@ -218,6 +218,43 @@ export function createAgentModelsController() {
   }
 }
 
+/** The new-session default model: the global config's top-level `model` field, ignoring project entries. */
+export function extractGlobalDefaultModel(entries: readonly ConfigEntry[]): string {
+  let model = ""
+
+  globalConfigDocuments(entries).forEach((entry) => {
+    const formatted = formatConfigModelSelection(entry.info.model)
+
+    if (formatted) model = formatted
+  })
+
+  return model
+}
+
+export function createDefaultModelController(): AgentModelController {
+  const language = useLanguage()
+  const serverSdk = useServerSDK()
+
+  const setting = createOptimisticSetting({
+    source: () => serverSdk,
+    initial: "",
+    initialMeta: undefined,
+    load: async (sdk) => ({
+      meta: undefined,
+      value: extractGlobalDefaultModel(await sdk.api.config.get()),
+    }),
+    write: async (value, sdk) => {
+      await sdk.api.experimental.config.update({ model: value || null })
+    },
+    onError: (failure) => notifyServerSettingError(language, failure),
+  })
+
+  return {
+    current: setting.value,
+    select: setting.select,
+  }
+}
+
 /**
  * Adapts a server-backed agent model setting to the shared `ModelSelection` contract used by `DialogSelectModel`.
  * `DialogSelectModel` calls `set` and `variant.set` back-to-back inside one `batch`; coalescing into a microtask

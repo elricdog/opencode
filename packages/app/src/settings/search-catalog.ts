@@ -383,6 +383,13 @@ export const serverSettings: Entry<SettingsServerTab | "servers">[] = [
   { tab: "models", label: "settings.models.title", keywords: "model picker visibility" },
   {
     tab: "models",
+    label: "settings.models.defaultModel.title",
+    target: "settings-default-model",
+    description: "settings.models.defaultModel.description",
+    keywords: "default model new session start",
+  },
+  {
+    tab: "models",
     label: "settings.models.titleModel.title",
     target: "settings-title-model",
     description: "settings.models.titleModel.description",

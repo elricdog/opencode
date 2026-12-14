@@ -32,7 +32,7 @@ import {
   type ModelsRevealEvent,
 } from "./machine"
 import { createModelPaint, modelPaintKey } from "@/providers/models/paint"
-import { TitleModelPreference } from "@/settings/roles/roles"
+import { DefaultModelPreference, TitleModelPreference } from "@/settings/roles/roles"
 
 import "@/settings/settings.css"
 
@@ -234,6 +234,7 @@ export const SettingsModels: Component<{
         class="settings-tab-body settings-models"
         data-model-paint={paint.painting() ? "painting" : ""}
       >
+        <DefaultModelPreference directory={props.directory} />
         <Show when={props.showTitleModel}>
           <TitleModelPreference directory={props.directory} />
         </Show>

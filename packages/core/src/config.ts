@@ -638,13 +638,14 @@ export const node = configured()
 
 function applyPatch(text: string, patch: Patch) {
   const withShell = patch.shell !== undefined ? editConfigJson(text, ["shell"], patch.shell ?? undefined) : text
+  const withModel = patch.model !== undefined ? editConfigJson(withShell, ["model"], patch.model ?? undefined) : withShell
   const withAgents = patch.agents
     ? Object.entries(patch.agents).reduce(
         (current, [id, agent]) =>
           agent.model === undefined ? current : applyAgentModelPatch(current, id, agent.model),
-        withShell,
+        withModel,
       )
-    : withShell
+    : withModel
   const withProviders = patch.providers
     ? Object.entries(patch.providers).reduce(
         (current, [id, info]) => editConfigJson(current, ["providers", id], info ?? undefined),

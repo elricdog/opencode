@@ -2514,6 +2514,7 @@ export function make(options: ClientOptions) {
               path: `/api/experimental/config`,
               body: {
                 shell: input?.["shell"],
+                model: input?.["model"],
                 agents: input?.["agents"],
                 providers: input?.["providers"],
                 permissions: input?.["permissions"],

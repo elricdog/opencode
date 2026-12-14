@@ -131,6 +131,8 @@ const AgentPatch = Schema.Struct({
 
 export const Patch = Schema.Struct({
   shell: Schema.NullOr(Schema.String).pipe(optional),
+  // Global default model for new sessions; null removes it.
+  model: Schema.NullOr(ConfigModel.Short).pipe(optional),
   agents: Schema.Record(Schema.NonEmptyString, AgentPatch).pipe(optional),
   // Whole-provider upserts; null removes the provider entry.
   providers: Schema.Record(Schema.String, Schema.NullOr(ConfigProvider.Info)).pipe(optional),
