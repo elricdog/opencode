@@ -25,6 +25,9 @@ export function HomeSessions(props: {
           showProjectName={props.sessions.session.showProjectName()}
           server={server()}
           canCreateSession={props.sessions.session.canCreate()}
+          canImportSession={props.sessions.session.canImport}
+          isImportingSession={props.sessions.session.importing()}
+          onImportSession={props.sessions.session.import}
           searchValue={props.search.query.value()}
           searchPlaceholder={props.search.query.placeholder()}
           searchOpen={props.search.query.open()}

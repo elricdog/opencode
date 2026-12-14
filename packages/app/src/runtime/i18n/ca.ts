@@ -658,6 +658,8 @@ export const dict = {
   "session.new.workspace.existingLabel": "Arbre de treball",
   "desktop.onboarding.defaultProject": "Projecte predeterminat",
   "home.projects.all": "Tots els projectes",
+  "home.groups": "Grups",
+  "home.groups.all": "Tots els grups",
   "session.view.select": "Visualització de sessió",
   "session.background.moveRunning": "Vés al fons",
   "session.timeline.working": "Treballant",

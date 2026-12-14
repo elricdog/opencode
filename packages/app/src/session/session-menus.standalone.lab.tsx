@@ -275,6 +275,9 @@ function HomeRowLab(props: { session: SessionInfo }) {
         showProjectName
         server={server}
         canCreateSession
+        canImportSession={false}
+        isImportingSession={false}
+        onImportSession={noop}
         searchValue=""
         searchPlaceholder=""
         searchOpen={false}

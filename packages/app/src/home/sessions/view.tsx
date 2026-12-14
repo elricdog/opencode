@@ -92,6 +92,9 @@ export type HomeSessionsViewProps = {
   showProjectName: boolean
   server: ServerConnection.Key
   canCreateSession: boolean
+  canImportSession: boolean
+  isImportingSession: boolean
+  onImportSession: () => void
   searchValue: string
   searchPlaceholder: string
   searchOpen: boolean
@@ -249,18 +252,33 @@ export function HomeSessionsView(props: HomeSessionsViewProps) {
           hoveredSession={hover.sessionID}
           onHoverSession={(sessionID) => setHover("sessionID", sessionID)}
         />
-        <Show when={props.groups.length > 0 && props.canCreateSession}>
-          <div class="pointer-events-none absolute right-0 top-[68px] z-20 flex md:top-[108px]">
-            <Button
-              data-action="home-new-session"
-              variant="ghost-muted"
-              size="normal"
-              icon="edit"
-              class="pointer-events-auto h-7 px-2 [font-weight:530]"
-              onClick={props.onCreateSession}
-            >
-              {props.language.t("command.session.new")}
-            </Button>
+        <Show when={(props.groups.length > 0 && props.canCreateSession) || props.canImportSession}>
+          <div class="pointer-events-none absolute right-0 top-[68px] z-20 flex gap-1 md:top-[108px]">
+            <Show when={props.canImportSession}>
+              <Button
+                data-action="home-import-session"
+                variant="ghost-muted"
+                size="normal"
+                icon="download"
+                class="pointer-events-auto h-7 px-2 [font-weight:530]"
+                disabled={props.isImportingSession}
+                onClick={props.onImportSession}
+              >
+                {props.language.t("command.session.import")}
+              </Button>
+            </Show>
+            <Show when={props.groups.length > 0 && props.canCreateSession}>
+              <Button
+                data-action="home-new-session"
+                variant="ghost-muted"
+                size="normal"
+                icon="edit"
+                class="pointer-events-auto h-7 px-2 [font-weight:530]"
+                onClick={props.onCreateSession}
+              >
+                {props.language.t("command.session.new")}
+              </Button>
+            </Show>
           </div>
         </Show>
       </div>

@@ -17,6 +17,7 @@ import { createHomeScrollController } from "./scroll"
 import { createHomeSessionSearchController } from "./sessions/search"
 import { createHomeSessionsController } from "./sessions/controller"
 import { HomeSessions } from "./sessions/region"
+import { HomeGroupScope } from "./sessions/group-scope"
 
 export function Home() {
   const settings = useSettings()
@@ -121,14 +122,21 @@ export function HomeView(props: {
               scroll={scroll}
               searchScope={
                 scoped() ? (
-                  <HomeProjects
-                    projects={props.projects}
-                    dropdown
-                    scope
-                    // A pick from the column clears the search by pressing outside it, but this picker is inside the
-                    // field. Inline search filters the list in place, so the query carries over to the new project.
-                    onPick={props.searchInline ? undefined : props.search.query.close}
-                  />
+                  <>
+                    <HomeProjects
+                      projects={props.projects}
+                      dropdown
+                      scope
+                      // A pick from the column clears the search by pressing outside it, but this picker is inside the
+                      // field. Inline search filters the list in place, so the query carries over to the new project.
+                      onPick={props.searchInline ? undefined : props.search.query.close}
+                    />
+                    <HomeGroupScope
+                      groups={props.sessions.group.list}
+                      selected={props.sessions.group.filter}
+                      onSelect={props.sessions.group.set}
+                    />
+                  </>
                 ) : undefined
               }
               searchInline={props.searchInline}

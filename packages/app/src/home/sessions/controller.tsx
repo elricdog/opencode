@@ -38,6 +38,9 @@ import {
 import { usePlatform } from "@/runtime/platform/platform"
 import { sessionLabel, sessionTitle } from "@/session/title"
 import { showToast } from "@/shell/notifications/toast"
+import { useProjectImport } from "@/home/projects/import-session"
+import { useNavigationGroups } from "@/shell/navigation/groups-provider"
+import { navigationKey } from "@/shell/navigation/model"
 import { archiveHomeSession } from "./archive"
 import { homeSessionsQuery, lookupHomeSession, projectSessionDirectories, projectSessionsQuery } from "./queries"
 import {
@@ -71,6 +74,9 @@ export function createHomeSessionsController(home: HomeController) {
   const platform = usePlatform()
   const queryClient = useQueryClient()
   const global = useGlobal()
+  const importFlow = useProjectImport()
+  const navGroups = useNavigationGroups()
+  const [groupFilter, setGroupFilter] = createSignal<string | undefined>(undefined)
 
   const projectDirectories = createMemo(() => {
     const selected = home.selection.value().directory
@@ -252,13 +258,33 @@ export function createHomeSessionsController(home: HomeController) {
     )
   })
 
-  const recordsFor = (sessions: () => SessionInfo[]) =>
-    buildHomeSessionRecords({
+  const recordsFor = (sessions: () => SessionInfo[]) => {
+    const records = buildHomeSessionRecords({
       sessions,
       projectDirectories,
       projects: home.project.list,
       resolveProject: (session) => home.server.focusedContext()?.projects.forSession(session),
     })
+
+    const filter = groupFilter()
+
+    if (!filter) return records
+    const conn = home.server.focused()
+
+    if (!conn) return records
+
+    const membership = navGroups.state().membership
+    const serverKey = ServerConnection.key(conn)
+
+    return records.filter((record) => membership[navigationKey(serverKey, record.session.id)] === filter)
+  }
+
+  // A group deleted elsewhere leaves its filter pointing at nothing; the list falls back to all groups.
+  createEffect(() => {
+    const filter = groupFilter()
+
+    if (filter && !navGroups.groups().some((group) => group.id === filter)) setGroupFilter(undefined)
+  })
 
   const allRecords = createMemo(() => recordsFor(indexedSessions))
 
@@ -495,6 +521,16 @@ export function createHomeSessionsController(home: HomeController) {
       showProjectName: () => !home.project.selected(),
       server: () => home.selection.value().server,
       canCreate: () => !!home.project.newSession(),
+      canImport: importFlow.canImportSession,
+      importing: importFlow.importingSession,
+      // The import lands in the project the New session button would open, so both work without a selection.
+      import: () => {
+        const conn = home.server.focused()
+        const project = home.project.newSession()
+
+        if (!conn || !project) return
+        importFlow.importSession(conn, project.worktree)
+      },
       lookup: async (sessionID: string, signal?: AbortSignal) => {
         const ctx = home.server.focusedContext()
 
@@ -571,6 +607,12 @@ export function createHomeSessionsController(home: HomeController) {
 
         return !!server && sessionHasOpenTab(tabs.store, server, record.session)
       },
+    },
+    group: {
+      /** The navigation group the list is narrowed to; undefined shows every group. */
+      filter: groupFilter,
+      set: setGroupFilter,
+      list: navGroups.groups,
     },
   }
 }

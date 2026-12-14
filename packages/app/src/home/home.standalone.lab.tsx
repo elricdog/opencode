@@ -152,6 +152,7 @@ function HomeLab(props: HomeArgs) {
     copy: { language },
     platform: { desktop: true },
     tab: { isOpen: () => false },
+    group: { filter: () => undefined, set: () => undefined, list: () => [] },
     location: { value: (record) => homeSessionLocation(record.session.location.directory, "main"), sync() {} },
     data: {
       listView,
@@ -165,6 +166,9 @@ function HomeLab(props: HomeArgs) {
     session: {
       server: () => server.key,
       canCreate: () => visible().length > 0 && state.scenario !== "offline",
+      canImport: false,
+      importing: () => false,
+      import: () => setActivity("Import session"),
       showProjectName: () => !selected(),
       lookup: async (id) => records().find((record) => record.session.id === id),
       create: home.project.openNewSession,
