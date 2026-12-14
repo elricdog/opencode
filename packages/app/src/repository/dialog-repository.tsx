@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Schema } from "effect"
-import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
+import { Dialog, DialogBody, DialogHeader, DialogTitle } from "@opencode/ui/dialog"
 import { Button } from "@opencode/ui/button"
 import { TextInput } from "@opencode/ui/text-input"
 import { Loader } from "@opencode/ui/loader"
@@ -184,7 +184,7 @@ export function DialogRepository(props: {
   }
 
   return (
-    <Dialog class="repository-dialog" size="large">
+    <Dialog class="repository-dialog" size="large" fit>
       <DialogTitle>{language.t("dialog.repository.title")}</DialogTitle>
       <DialogBody class="flex flex-col gap-3">
         <div class="flex items-center gap-2">
@@ -293,7 +293,7 @@ export function DialogRepository(props: {
             </Show>
           </Show>
         </div>
-        <div class="flex items-center justify-end">
+        <div class="flex items-center justify-end pt-1">
           <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
             {language.t("common.cancel")}
           </Button>
@@ -326,7 +326,7 @@ function DialogDelete(props: { api: ServerApi; entry: Entry; onDeleted: () => vo
   }
 
   return (
-    <Dialog>
+    <Dialog fit>
       <DialogTitle>{language.t("dialog.repository.delete.title")}</DialogTitle>
       <DialogBody class="flex flex-col gap-3">
         <p class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
@@ -383,7 +383,9 @@ function DialogPreview(props: { api: ServerApi; entry: Entry }) {
 
   return (
     <Dialog size="x-large">
-      <DialogTitle>{props.entry.title}</DialogTitle>
+      <DialogHeader>
+        <DialogTitle>{props.entry.title}</DialogTitle>
+      </DialogHeader>
       <DialogBody class="flex min-h-0 flex-col gap-3">
         <div class="flex shrink-0 gap-1">
           <Button
