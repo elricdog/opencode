@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.27",
+    date: "2026-12-14",
+    notes: [
+      "Transcript PDF export no longer fails on long sessions: the print pipeline renders the document from a temp file instead of a browser URL, which dies at its length limit",
+      "Save dialogs reopen in the folder the last save used, carrying the suggested file name",
+    ],
+  },
+  {
     version: "1.11.26",
     date: "2026-12-14",
     notes: [
