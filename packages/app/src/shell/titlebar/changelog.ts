@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.11",
+    date: "2026-12-15",
+    notes: ["send_email failures name the real cause (missing key, gateway status, decode) in the tool message"],
+  },
+  {
     version: "1.12.10",
     date: "2026-12-15",
     notes: [
