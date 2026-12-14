@@ -1,5 +1,5 @@
 import { produce, reconcile, unwrap } from "solid-js/store"
-import { createEffect, createMemo } from "solid-js"
+import { batch, createEffect, createMemo } from "solid-js"
 import { createMediaQuery } from "@solid-primitives/media"
 import { Effect, Option, Predicate, Schema, SchemaGetter } from "effect"
 import { createSimpleContext } from "@opencode/ui/context"
@@ -178,6 +178,10 @@ const generalSchema = Persistence.struct({
   // The key that moves a question dock on, or submits it on the last question. The other Enter selects an answer or
   // starts a new line in the custom answer.
   questionSubmitKey: Schema.Literals(["enter", "mod+enter"]),
+  // The password that locks opening Settings; empty or absent turns the lock off.
+  lockPassword: Persistence.optional(Schema.String),
+  // When the "do not ask again" checkbox last ran out, so the lock stays quiet until then.
+  lockSnoozedUntil: Persistence.optional(Schema.Number),
 })
 
 const appearanceSchema = Persistence.struct({
@@ -663,6 +667,21 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         ),
         setQuestionSubmitKey(value: QuestionSubmitKey) {
           setStore("general", "questionSubmitKey", value)
+        },
+        lockPassword: withFallback(() => store.general?.lockPassword, ""),
+        setLockPassword(value: string) {
+          const password = value.trim()
+
+          batch(() => {
+            setStore("general", "lockPassword", password)
+
+            // A new password starts a fresh lock; the old snooze must not silence it.
+            if (password) setStore("general", "lockSnoozedUntil", 0)
+          })
+        },
+        lockSnoozedUntil: withFallback(() => store.general?.lockSnoozedUntil, 0),
+        setLockSnoozedUntil(value: number) {
+          setStore("general", "lockSnoozedUntil", value)
         },
       },
       visibility: {

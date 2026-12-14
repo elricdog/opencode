@@ -1,8 +1,9 @@
-import { Component, Show, createMemo } from "solid-js"
+import { Component, Show, createMemo, createSignal } from "solid-js"
 import { createMediaQuery } from "@solid-primitives/media"
 import { Select } from "@opencode/ui/select"
 import { Switch } from "@opencode/ui/switch"
 import { Icon } from "@opencode/ui/icon"
+import { TextInput } from "@opencode/ui/text-input"
 import { TimelineDetailControl } from "@/settings/timeline-detail"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
@@ -143,6 +144,41 @@ const WorkspaceDestinationSetting: Component = () => {
         onSelect={(option) => option && settings.workspaces.setDefaultDestination(option.value)}
       />
     </SettingsRow>
+  )
+}
+
+/** The password that gates opening Settings; empty turns the lock off. */
+const SettingsLockSection: Component = () => {
+  const language = useLanguage()
+  const settings = useSettings()
+  const [draft, setDraft] = createSignal(settings.general.lockPassword())
+
+  const save = () => settings.general.setLockPassword(draft())
+
+  return (
+    <div class="settings-section">
+      <h3 class="settings-section-title">{language.t("settings.lock.section.title")}</h3>
+      <SettingsList>
+        <SettingsRow
+          title={language.t("settings.lock.row.title")}
+          description={language.t("settings.lock.row.description")}
+        >
+          <div data-action="settings-lock-password" class="flex items-center gap-2">
+            <TextInput
+              type="password"
+              value={draft()}
+              onInput={(event) => setDraft(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") save()
+              }}
+              onBlur={save}
+              aria-label={language.t("settings.lock.row.title")}
+              placeholder={language.t("settings.lock.row.placeholder")}
+            />
+          </div>
+        </SettingsRow>
+      </SettingsList>
+    </div>
   )
 }
 
@@ -527,6 +563,8 @@ export const SettingsGeneral: Component = () => {
       </div>
       <div class="settings-tab-body settings-tab-body--sectioned">
         <GeneralSection />
+
+        <SettingsLockSection />
 
         <RefineDefaultsSection />
 

@@ -23,6 +23,7 @@ import {
   type SettingsSearchEvent,
 } from "./search-machine"
 import { startSettingsSearchReveal } from "./search-reveal"
+import { useSettingsLock } from "./lock"
 import {
   isPluginTab,
   isProjectTab,
@@ -57,6 +58,7 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
     const registry = useServers()
     const tabs = useTabs()
     const projectNavigation = useProjectNavigation()
+    const requestUnlock = useSettingsLock()
 
     const location = useLocation<{
       settings?: { route: Exclude<LayoutRoute, { type: "settings" }>; view?: SettingsTransientView }
@@ -108,7 +110,7 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
     let stopReveal: (() => void) | undefined
     let revealTimer: ReturnType<typeof setTimeout> | undefined
 
-    const show = (view: SettingsView) => {
+    const navigateTo = (view: SettingsView) => {
       const route = layout.route()
 
       if (route.type !== "settings" && document.activeElement instanceof HTMLElement) focus = document.activeElement
@@ -121,6 +123,13 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
           },
         },
       })
+    }
+
+    // Opening Settings from outside asks for the password first when the lock is on; moving inside it does not.
+    const show = (view: SettingsView) => {
+      if (open()) return navigateTo(view)
+
+      requestUnlock(() => navigateTo(view))
     }
 
     const back = () => {
@@ -321,11 +330,26 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
             : current
 
         flushPersisted()
-        const opened = await platform.openSettingsWindow(settingsViewUrl(resolved))
+        const openWindow = platform.openSettingsWindow.bind(platform)
 
-        if (opened && open()) close()
+        const doOpen = async () => {
+          const opened = await openWindow(settingsViewUrl(resolved))
 
-        return opened
+          if (opened && open()) close()
+
+          return opened
+        }
+
+        // Popping out from outside Settings asks for the password first, like opening it inline.
+        if (!open()) {
+          requestUnlock(() => {
+            void doOpen()
+          })
+
+          return true
+        }
+
+        return doOpen()
       },
     }
   },
