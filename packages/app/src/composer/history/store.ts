@@ -6,6 +6,7 @@ import {
   prependHistoryEntry,
   removeHistoryEntry,
   type PromptHistoryComment,
+  type PromptHistoryScope,
   type PromptHistoryStoredEntry,
 } from "./entry"
 import { clonePrompt } from "../prompt-parts"
@@ -13,7 +14,7 @@ import { PromptHistoryState } from "../schema"
 
 export type ComposerHistoryStore = {
   entries: (mode: "normal" | "shell") => PromptHistoryStoredEntry[]
-  add: (prompt: Prompt, mode: "normal" | "shell", comments: PromptHistoryComment[]) => void
+  add: (prompt: Prompt, mode: "normal" | "shell", comments: PromptHistoryComment[], scope?: PromptHistoryScope) => void
   remove: (prompt: Prompt, mode: "normal" | "shell", comments: PromptHistoryComment[]) => void
 }
 
@@ -27,10 +28,10 @@ function createComposerHistoryStore(
 ): ComposerHistoryStore {
   return {
     entries: (mode) => (mode === "shell" ? shell.entries : normal.entries),
-    add(prompt, mode, comments) {
+    add(prompt, mode, comments, scope) {
       const current = mode === "shell" ? shell : normal
       const setCurrent = mode === "shell" ? setShell : setNormal
-      const next = prependHistoryEntry(current.entries, prompt, comments)
+      const next = prependHistoryEntry(current.entries, prompt, comments, scope)
 
       if (next === current.entries) return
       setCurrent("entries", next)
@@ -63,13 +64,13 @@ export function createComposerHistory() {
 
   return {
     ...history,
-    add(prompt: Prompt, mode: "normal" | "shell", comments: PromptHistoryComment[]) {
+    add(prompt: Prompt, mode: "normal" | "shell", comments: PromptHistoryComment[], scope?: PromptHistoryScope) {
       const ready = mode === "shell" ? shellInit : normalInit
 
-      if (!(ready instanceof Promise)) return history.add(prompt, mode, comments)
+      if (!(ready instanceof Promise)) return history.add(prompt, mode, comments, scope)
       const saved = clonePrompt(prompt)
       const metadata = clonePromptHistoryComments(comments)
-      void ready.then(() => history.add(saved, mode, metadata))
+      void ready.then(() => history.add(saved, mode, metadata, scope))
     },
     remove(prompt: Prompt, mode: "normal" | "shell", comments: PromptHistoryComment[]) {
       const ready = mode === "shell" ? shellInit : normalInit

@@ -24,6 +24,7 @@ import {
   type NavigationSettings,
 } from "@/shell/navigation/model"
 import { RefineDefaults, type RefineSettings } from "@/composer/refine"
+import { PROMPT_HISTORY_SCOPES, type PromptHistoryScopeChoice } from "@/composer/history/scope"
 import { normalizeLayout } from "@/shell/navigation/row-layout"
 import { FULL_ROLE, SIMPLE_ROLE, builtinRoleFeatures, roleVisible } from "./roles-model"
 
@@ -297,6 +298,8 @@ export const settingsSchema = Persistence.struct({
   navigation: Persistence.optional(navigationSchema),
   // The app-level defaults the enhanced-prompt options fall back to; sessions override them in their metadata.
   refine: Persistence.optional(RefineDefaults),
+  // Which sessions' prompts the composer's arrow keys recall; the Utilities menu picks it.
+  promptHistory: Persistence.optional(Schema.Struct({ scope: Schema.Literals(PROMPT_HISTORY_SCOPES) })),
   roles: Persistence.optional(rolesSchema),
 })
 
@@ -406,6 +409,9 @@ export const refineDefaultSettings: RefineSettings = {
   combined: false,
 }
 
+/** Arrow-key prompt recall starts narrowed to the open session. */
+export const promptHistoryDefaultSettings = { scope: "session" } satisfies { scope: PromptHistoryScopeChoice }
+
 export const defaultSettings: Settings = {
   general: {
     timelineDetail: { ...timelinePresets[2].value },
@@ -440,6 +446,7 @@ export const defaultSettings: Settings = {
     interfaceEnabled: true,
   },
   refine: refineDefaultSettings,
+  promptHistory: promptHistoryDefaultSettings,
 }
 
 function withFallback<T>(read: () => T | undefined, fallback: T) {
@@ -859,6 +866,12 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         defaults: withFallback(() => store.refine, refineDefaultSettings),
         setDefaults(value: RefineSettings) {
           setStore("refine", structuredClone(unwrap(value)))
+        },
+      },
+      promptHistory: {
+        scope: withFallback(() => store.promptHistory?.scope, promptHistoryDefaultSettings.scope),
+        setScope(value: PromptHistoryScopeChoice) {
+          setStore("promptHistory", { scope: value })
         },
       },
       workspaces: {

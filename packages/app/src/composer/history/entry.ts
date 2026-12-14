@@ -33,10 +33,13 @@ export function clonePromptHistoryComments(comments: PromptHistoryComment[]) {
   }))
 }
 
+export type PromptHistoryScope = PromptHistoryEntry["scope"]
+
 export function prependHistoryEntry(
   entries: PromptHistoryStoredEntry[],
   prompt: Prompt,
   comments: PromptHistoryComment[] = [],
+  scope?: PromptHistoryScope,
 ) {
   const text = prompt
     .map((part) => ("content" in part ? part.content : ""))
@@ -48,10 +51,9 @@ export function prependHistoryEntry(
 
   if (!text && !hasAttachments && !hasComments) return entries
 
-  const entry = {
-    prompt: clonePrompt(prompt),
-    comments: clonePromptHistoryComments(comments),
-  } satisfies PromptHistoryEntry
+  const entry: PromptHistoryEntry = scope
+    ? { prompt: clonePrompt(prompt), comments: clonePromptHistoryComments(comments), scope }
+    : { prompt: clonePrompt(prompt), comments: clonePromptHistoryComments(comments) }
 
   const last = entries[0]
 

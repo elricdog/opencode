@@ -31,8 +31,11 @@ import type { ComposerAdapter, ComposerControls, ComposerQueue } from "./adapter
 import { attachmentMentionLabels, isAttachment } from "./prompt-parts"
 import { isCommentItem, type AttachmentMentionPart } from "./state"
 import type { ComposerAttachment } from "./types"
-import type { PromptHistoryComment } from "./history/entry"
+import type { PromptHistoryComment, PromptHistoryStoredEntry } from "./history/entry"
 import { createComposerHistory } from "./history/store"
+import { useNavigationGroups } from "@/shell/navigation/groups-provider"
+import { navigationKey } from "@/shell/navigation/model"
+import { useSettings } from "@/settings/model"
 import { createComposerSubmit } from "./submit"
 import { composerSubmitView } from "./machine"
 import { isComposerPopoverOpen } from "./suggestions/machine"
@@ -126,6 +129,41 @@ export function createComposerModel(
 
   const mode = () => prompt.mode.current()
   const history = createComposerHistory()
+  const settings = useSettings()
+  const navGroups = useNavigationGroups()
+
+  // Where the open composer sits: the facts a scope narrows the stored prompt entries against.
+  const historyFacts = createMemo(() => {
+    const sessionID = adapter.kind === "active-session" ? adapter.session().id : undefined
+
+    return {
+      sessionID,
+      serverKey: server.key,
+      directory: sdk().directory,
+      group: sessionID ? navGroups.state().membership[navigationKey(server.key, sessionID)] : undefined,
+    }
+  })
+
+  const historyScopeFacts = () => {
+    const { sessionID, serverKey, directory } = historyFacts()
+
+    return { sessionID, serverKey, directory }
+  }
+
+  const inHistoryScope = (entry: PromptHistoryStoredEntry) => {
+    const choice = settings.promptHistory.scope()
+    const facts = historyFacts()
+
+    if (choice === "all") return true
+
+    if (choice === "session") return entry.scope?.sessionID !== undefined && entry.scope.sessionID === facts.sessionID
+
+    if (choice === "project") return entry.scope?.directory !== undefined && entry.scope.directory === facts.directory
+
+    if (!entry.scope?.sessionID || !entry.scope.serverKey || facts.group === undefined) return false
+
+    return navGroups.state().membership[navigationKey(entry.scope.serverKey, entry.scope.sessionID)] === facts.group
+  }
 
   const recent = createMemo(() => {
     const all = plugins.files.opened()
@@ -465,8 +503,12 @@ export function createComposerModel(
     store: prompt.store,
     refine: options?.refine,
     history: {
-      entries: (mode) => history.entries(mode).map((entry) => ({ prompt: entry.prompt, metadata: entry.comments })),
-      add: (value, mode) => history.add(value, mode, mode === "shell" ? [] : historyComments()),
+      entries: (mode) =>
+        history
+          .entries(mode)
+          .filter(inHistoryScope)
+          .map((entry) => ({ prompt: entry.prompt, metadata: entry.comments })),
+      add: (value, mode) => history.add(value, mode, mode === "shell" ? [] : historyComments(), historyScopeFacts()),
       capture: historyComments,
       // SAFETY: `entries` stores each entry's comments as its metadata, and the editor restores only metadata it read there.
       restore: (metadata) => restoreHistoryComments(metadata as PromptHistoryComment[]),

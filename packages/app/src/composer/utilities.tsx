@@ -20,6 +20,7 @@ import { toolTree, type ToolTree } from "@/settings/tools/groups"
 import { useSettings } from "@/settings/model"
 import { useCommand } from "@/shell/commands/command"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
+import { PROMPT_HISTORY_SCOPES } from "./history/scope"
 
 type Permissions = NonNullable<SessionInfo["permissions"]>
 
@@ -79,6 +80,9 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
                 {language.t("composer.utilities.notepad")}
               </Menu.Item>
             </Show>
+            <Menu.Item onSelect={() => dialog.show(() => <DialogPromptHistoryScope />)}>
+              {language.t("composer.utilities.history")}
+            </Menu.Item>
           </Menu.Content>
         </Menu.Portal>
       </Menu>
@@ -376,6 +380,47 @@ function DialogRefineSettings(props: { sessionID: string }) {
             {modeRow("fix-language", "dialog.refine.fix", "dialog.refine.fix.desc")}
             {modeRow("rephrase-context", "dialog.refine.rephrase", "dialog.refine.rephrase.desc")}
             {modeRow("translate-en", "dialog.refine.translate", "dialog.refine.translate.desc")}
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
+            {language.t("common.cancel")}
+          </Button>
+        </DialogFooter>
+      </div>
+    </Dialog>
+  )
+}
+
+/** The arrow-key recall scope: which sessions' prompts the composer's up and down arrows cycle through. */
+function DialogPromptHistoryScope() {
+  const dialog = useDialog()
+  const language = useLanguage()
+  const settings = useSettings()
+
+  return (
+    <Dialog class="prompt-history-scope-dialog" fit>
+      <div class="flex flex-col self-stretch">
+        <DialogHeader>
+          <DialogTitleGroup title={language.t("dialog.history.title")} />
+        </DialogHeader>
+        <DialogBody class="flex flex-col gap-4 px-5">
+          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+            {language.t("dialog.history.description")}
+          </span>
+          <div class="flex flex-col gap-2">
+            {PROMPT_HISTORY_SCOPES.map((choice) => (
+              <button
+                type="button"
+                data-action="prompt-history-scope-option"
+                aria-pressed={settings.promptHistory.scope() === choice}
+                class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
+                classList={{ "bg-v2-overlay-simple-overlay-hover": settings.promptHistory.scope() === choice }}
+                onClick={() => settings.promptHistory.setScope(choice)}
+              >
+                <span class="min-w-0 truncate">{language.t(`dialog.history.${choice}`)}</span>
+              </button>
+            ))}
           </div>
         </DialogBody>
         <DialogFooter>

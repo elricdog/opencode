@@ -421,7 +421,18 @@ const HistoryPrompt = Schema.Array(Persistence.fallback(Schema.UndefinedOr(Conte
   }),
 )
 
-const HistoryEntry = Schema.Struct({ prompt: HistoryPrompt, comments: Persistence.array(PromptHistoryComment) })
+// Where a prompt was typed, so arrow-key recall can narrow to the session, its group, its project, or everything.
+const HistoryScope = Schema.Struct({
+  sessionID: Persistence.optional(Schema.String),
+  serverKey: Persistence.optional(Schema.String),
+  directory: Persistence.optional(Schema.String),
+})
+
+const HistoryEntry = Schema.Struct({
+  prompt: HistoryPrompt,
+  comments: Persistence.array(PromptHistoryComment),
+  scope: Persistence.optional(HistoryScope),
+})
 
 export const PromptHistoryEntry = Schema.Union([HistoryEntry, HistoryPrompt]).pipe(
   Schema.decodeTo(Schema.toType(HistoryEntry), {
