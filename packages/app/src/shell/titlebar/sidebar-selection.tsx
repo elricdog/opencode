@@ -25,8 +25,11 @@ import {
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
+import { fetchSessionExport } from "@/session/commands/export"
 import { useSessionExporter } from "@/session/commands/export-session"
 import { useSessionTitleRegenerator } from "@/session/commands/regenerate-title"
+import { getFilename } from "@opencode/util/path"
+import { sessionTitle } from "@/session/title"
 import { sessionTreeIDs } from "@/session/requests/session-request-tree"
 import { projectSettingsKey, useSettings } from "@/settings/model"
 import { errorMessage } from "@/shell/layout/helpers"
@@ -149,6 +152,7 @@ export type SidebarSelectionContextValue = {
   readonly hideSelected: () => void
   readonly closeSelectedTabs: () => void
   readonly confirmDeleteSelected: () => void
+  readonly publishSelected: () => void
 }
 
 const SidebarSelectionContext = createContext<SidebarSelectionContextValue>()
@@ -730,6 +734,46 @@ function EnabledSidebarSelectionProvider(props: ParentProps<{ mode: string }>) {
     ))
   }
 
+  // Bulk publish skips the per-session dialog: every selected session goes out with its own title,
+  // project and export size, and one summary toast reports the outcome.
+  const publishSelected = () => {
+    const targets = untrack(() => summary().sessions)
+
+    if (targets.length === 0) return
+    clear()
+
+    void Promise.allSettled(
+      targets.map(async (target) => {
+        const ctx = global.serverCtx(target.server)
+
+        if (!ctx) throw new Error("Server context missing")
+
+        const data = await fetchSessionExport({ sessionID: target.session.id, api: ctx.sdk.api })
+
+        await ctx.sdk.api.experimental.repository.publish({
+          title: sessionTitle(target.session.title) ?? language.t("session.tab.session"),
+          project: getFilename(target.session.location.directory),
+          size: new TextEncoder().encode(JSON.stringify(data)).length,
+          export: data,
+        })
+      }),
+    ).then((results) => {
+      const success = results.filter((result) => result.status === "fulfilled").length
+      const failed = results.length - success
+
+      showToast({
+        title:
+          failed === 0 || success > 0
+            ? language.t("toast.session.publish.success")
+            : language.t("toast.session.publish.failed"),
+        description:
+          failed === 0
+            ? language.plural("toast.session.publish.count", success)
+            : language.t("toast.session.publish.summary.count", { success, failed }),
+      })
+    })
+  }
+
   const value: SidebarSelectionContextValue = {
     register,
     active: () => selectSidebarSelectionActive(state()),
@@ -751,6 +795,7 @@ function EnabledSidebarSelectionProvider(props: ParentProps<{ mode: string }>) {
     hideSelected,
     closeSelectedTabs,
     confirmDeleteSelected,
+    publishSelected,
   }
 
   return (
@@ -815,6 +860,9 @@ export function SidebarBulkMenuItems() {
                 }
               >
                 {language.t("sidebar.selection.export")}
+              </Menu.Item>
+              <Menu.Item onSelect={ctx().publishSelected}>
+                {language.t("sidebar.selection.publish")}
               </Menu.Item>
               <Show when={info().archivable.length > 0}>
                 <Menu.Item onSelect={ctx().archiveSelected}>{language.t("common.archive")}</Menu.Item>
