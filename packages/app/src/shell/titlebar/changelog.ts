@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.24",
+    date: "2026-12-14",
+    notes: [
+      "Publish to repository joins every session menu next to Export, and the Home session toolbar gains a Session repository button",
+      "The repository gallery is a card grid sorted by date, title, author, project and size; published sessions carry project and size",
+    ],
+  },
+  {
     version: "1.11.23",
     date: "2026-12-14",
     notes: [
