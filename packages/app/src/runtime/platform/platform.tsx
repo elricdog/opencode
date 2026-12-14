@@ -113,6 +113,9 @@ type PlatformBase = {
   /** Render HTML to PDF in a hidden window and return the bytes, for attachments (desktop only) */
   printToPdf?(html: string): Promise<Uint8Array>
 
+  /** The machine's host name, as a default author for shared content (desktop only) */
+  machineName?(): Promise<string>
+
   /** Storage mechanism, defaults to localStorage */
   storage?: (name?: string) => SyncStorage | AsyncStorage
 

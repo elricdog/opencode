@@ -637,6 +637,10 @@ export const dict = {
   "dialog.publish.publish": "Publish",
   "dialog.publish.published": "Session published",
   "dialog.publish.failed": "Could not publish the session",
+  "dialog.publish.suggest": "Suggest",
+  "dialog.publish.suggest.failed": "Could not suggest tags",
+  "dialog.publish.suggest.prompt":
+    "Suggest up to 5 short tags for this session transcript, comma-separated, no explanations:",
   "dialog.newSession.title": "New session",
   "dialog.newSession.name": "Name",
   "dialog.newSession.name.placeholder": "Session name (optional)",

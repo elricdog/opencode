@@ -1,4 +1,5 @@
 import { BrowserWindow } from "electron"
+import os from "node:os"
 import { parseDesktopNativeBundle } from "@opencode/app/i18n/desktop-native"
 import { Effect } from "effect"
 import { AppRpcs } from "../../shared/ipc-rpc"
@@ -70,6 +71,7 @@ export const appHandlers = AppRpcs.toLayer(
           setNativeTranslations(bundle)
         }),
       AppRelaunch: () => Effect.sync(lifecycle.relaunch),
+      AppMachineName: () => Effect.sync(() => os.hostname()),
     })
   }),
 )
