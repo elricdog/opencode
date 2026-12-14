@@ -36,9 +36,24 @@ async function harness() {
   }
 
   // Compiles the custom include with the template's flags and messages around one section body.
-  const compile = async (name: string, section: string, unpackedSize = 1) => {
+  const compile = async (name: string, section: string, unpackedSize = 1, defines: Record<string, string> = {}) => {
     const script = path.join(dir, `${name}.nsi`)
     const exe = path.join(dir, `${name}.exe`)
+
+    const values = {
+      APP_EXECUTABLE_FILENAME: "OpenCode.exe",
+      APP_ID: "ai.opencode.desktop",
+      APP_FILENAME: "@opencodedesktop",
+      PRODUCT_NAME: "OpenCode",
+      UNINSTALL_FILENAME: "Uninstall OpenCode.exe",
+      UNINSTALL_REGISTRY_KEY: uninstallKey,
+      SHORTCUT_NAME: "OpenCode Installer Test",
+      APP_64: path.join(dir, "app.7z"),
+      APP_64_HASH: payloadHash,
+      APP_64_UNPACKED_SIZE: String(unpackedSize),
+      ...defines,
+    }
+
     await Bun.write(
       script,
       `Unicode true
@@ -55,15 +70,7 @@ LoadLanguageFile "\${NSISDIR}\\Contrib\\Language files\\English.nlf"
 LangString appRunning \${LANG_ENGLISH} "running"
 LangString appClosing \${LANG_ENGLISH} "closing"
 LangString appCannotBeClosed \${LANG_ENGLISH} "cannot close"
-!define APP_EXECUTABLE_FILENAME "OpenCode.exe"
-!define APP_ID "ai.opencode.desktop"
-!define APP_FILENAME "@opencodedesktop"
-!define UNINSTALL_FILENAME "Uninstall OpenCode.exe"
-!define UNINSTALL_REGISTRY_KEY "${uninstallKey}"
-!define SHORTCUT_NAME "OpenCode Installer Test"
-!define APP_64 "${path.join(dir, "app.7z")}"
-!define APP_64_HASH "${payloadHash}"
-!define APP_64_UNPACKED_SIZE ${unpackedSize}
+${Object.entries(values).map(([key, value]) => `!define ${key} "${value}"`).join("\n")}
 !include "${config.nsis?.include}"
 Section
 ${section}
@@ -111,6 +118,8 @@ windows(
         "acl",
         `  StrCpy $INSTDIR "$EXEDIR\\app"
   !insertmacro customInstall`,
+        1,
+        { APP_ID: "OpenCodeInstallerTest" },
       )
 
       await succeed([exe])
@@ -122,6 +131,63 @@ windows(
       expect(await acl(".")).toBe(parent)
       expect(await acl("unrelated.txt")).toBe(unrelated)
     } finally {
+      // customInstall writes the Explorer menu under the app ID; the test keeps it out of the real one.
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest.sessions", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\shell\\OpenCodeInstallerTest.new-session", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest.sessions", "/f"])
+      await installer.run(["reg.exe", "delete", "HKCU\\Software\\Classes\\Directory\\Background\\shell\\OpenCodeInstallerTest.new-session", "/f"])
+      await installer.cleanup()
+    }
+  },
+  120_000,
+)
+
+// The Explorer context menu: two items per user on folders and folder backgrounds. The commands hand
+// the folder to the app as deep-link flags, and the uninstaller removes every key it wrote.
+windows(
+  "writes and removes the Explorer context menu",
+  async () => {
+    const installer = await harness()
+    const appId = "OpenCodeInstallerTest"
+    const registry = (args: string[]) => installer.run(["reg.exe", ...args])
+
+    const keys = [
+      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}.sessions`,
+      `HKCU\\Software\\Classes\\Directory\\shell\\${appId}.new-session`,
+      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}.sessions`,
+      `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}.new-session`,
+    ]
+
+    try {
+      const write = await installer.compile(
+        "shell-menu",
+        `  StrCpy $INSTDIR "$EXEDIR\\app"
+  !insertmacro writeShellMenu`,
+        1,
+        { APP_ID: appId },
+      )
+
+      expect((await installer.run([write])).code).toBe(0)
+
+      for (const key of keys) expect((await registry(["query", key])).code, key).toBe(0)
+
+      const folder = await registry(["query", `${keys[0]}\\command`])
+      expect(folder.stdout).toContain("--opencode-open-sessions=%1")
+      expect(folder.stdout).toContain("app\\OpenCode.exe")
+
+      const background = await registry(["query", `${keys[3]}\\command`])
+      expect(background.stdout).toContain("--opencode-new-session=%V")
+
+      const label = await registry(["query", keys[1]])
+      expect(label.stdout).toContain("New OpenCode session in this folder")
+
+      const remove = await installer.compile("shell-menu-remove", `  !insertmacro removeShellMenu`, 1, { APP_ID: appId })
+
+      expect((await installer.run([remove])).code).toBe(0)
+
+      for (const key of keys) expect((await registry(["query", key])).code, key).toBe(1)
+    } finally {
+      for (const key of keys) await registry(["delete", key, "/f"])
       await installer.cleanup()
     }
   },

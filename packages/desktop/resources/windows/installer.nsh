@@ -7,6 +7,36 @@
   Var /GLOBAL sharedInstallDir
 !endif
 
+; The Explorer context menu labels. English (1033) by numeric id, the way electron-builder generates
+; its own message strings: this include precedes the language macros, so ${LANG_*} is not defined yet.
+LangString shellSessions 1033 "Open ${PRODUCT_NAME} sessions for this folder"
+LangString shellNewSession 1033 "New ${PRODUCT_NAME} session in this folder"
+
+; The Explorer context menu: two items per user (HKCU) on folders and folder backgrounds. %1 is the
+; folder for Directory; %V is the current folder for Directory\Background, the variables Explorer
+; expands for these keys. The app turns the flags into deep links (lifecycle/shell-links.ts).
+!macro writeShellMenu
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions" "" "$(shellSessions)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session" "" "$(shellNewSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions" "" "$(shellSessions)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-open-sessions=%V"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session" "" "$(shellNewSession)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session" "Icon" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--opencode-new-session=%V"'
+!macroend
+
+!macro removeShellMenu
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.sessions"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\${APP_ID}.new-session"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.sessions"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\Background\shell\${APP_ID}.new-session"
+!macroend
+
 !macro customInit
   StrCpy $sharedInstallDir ""
   ${StdUtils.GetParentPath} $R0 $INSTDIR
@@ -30,6 +60,7 @@
   ; https://github.com/electron/electron/issues/49143#issuecomment-3618354787
   nsExec::ExecToLog '"$SYSDIR\icacls.exe" "$INSTDIR" /grant "*S-1-15-2-2:(OI)(CI)(RX)"'
   Pop $0
+  !insertmacro writeShellMenu
   !insertmacro leaveSharedInstall
 !macroend
 
@@ -87,6 +118,8 @@
 !macroend
 
 !macro customUnInstall
+  ; The menu keys belong to this install; an update rewrites them, a manual uninstall leaves none.
+  !insertmacro removeShellMenu
   ${IfNot} ${isUpdated}
     !insertmacro removeStagedUpdates $INSTDIR
   ${EndIf}

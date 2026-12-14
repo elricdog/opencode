@@ -33,7 +33,7 @@ const asked = (effects: readonly DeepLinkEffect[]) =>
   effects.flatMap((effect) => (effect.type === "ask" ? [effect.attempt] : []))
 
 describe("deep links", () => {
-  test.each([
+  const parseCases: readonly { url: string; link: DeepLink | undefined }[] = [
     { url: project, link: { type: "open-project", directory: "C:\\work\\api" } },
     { url: "opencode://open-project?directory=/repo", link: { type: "open-project", directory: "/repo" } },
     { url: "opencode://open-project?directory=C:/work/api", link: { type: "open-project", directory: "C:/work/api" } },
@@ -42,6 +42,17 @@ describe("deep links", () => {
       url: "opencode://new-session?directory=/repo",
       link: { type: "new-session", directory: "/repo", prompt: undefined },
     },
+    {
+      url: `opencode://open-sessions?directory=${encodeURIComponent("C:\\work\\api")}`,
+      link: { type: "open-sessions", directory: "C:\\work\\api" },
+    },
+    {
+      url: `opencode://new-session-setup?directory=${encodeURIComponent("C:\\Program Files\\repo")}`,
+      link: { type: "new-session-setup", directory: "C:\\Program Files\\repo" },
+    },
+    { url: "opencode://open-sessions", link: undefined },
+    { url: "opencode://open-sessions?directory=repo", link: undefined },
+    { url: "opencode://new-session-setup?directory=%2Frepo%2F..%2F..%2Fnet%2Fhost", link: undefined },
     { url: "opencode://session/ses_abc123", link: { type: "session", sessionID: "ses_abc123" } },
     { url: "opencode://session", link: undefined },
     { url: "opencode://session/", link: undefined },
@@ -70,7 +81,9 @@ describe("deep links", () => {
     { url: "opencode://console/authorized?window=a", link: undefined },
     { url: "https://open-project?directory=/repo", link: undefined },
     { url: "opencode://open-project/%E0%A4%A%", link: undefined },
-  ])("reads $url", ({ url, link }) => {
+  ]
+
+  test.each(parseCases)("reads $url", ({ url, link }) => {
     expect(parseDeepLink(url)).toEqual(link)
   })
 
@@ -97,6 +110,33 @@ describe("deep links", () => {
     expect(asked(received.effects)).toEqual([])
     expect(opened(received.effects)).toEqual(["ses_abc"])
     expect(received.state).toEqual(ready)
+  })
+
+  test("shell menu links open without asking, beside a folder link that waits for acceptance", () => {
+    const received = transitionDeepLinks(ready, {
+      type: "links.received",
+      urls: [
+        `opencode://open-sessions?directory=${encodeURIComponent("/repo")}`,
+        project,
+        `opencode://new-session-setup?directory=${encodeURIComponent("/repo")}`,
+      ],
+    })
+
+    expect(asked(received.effects)).toEqual([1])
+    expect(opened(received.effects)).toEqual(["/repo", "/repo"])
+    expect(received.state.confirm).toMatchObject({ status: "asking", attempt: 1 })
+  })
+
+  test("a shell menu link that started the app waits for the server, then opens", () => {
+    const url = `opencode://open-sessions?directory=${encodeURIComponent("/repo")}`
+    const waiting = transitionDeepLinks(INITIAL_DEEP_LINK_STATE, { type: "links.received", urls: [url] })
+
+    expect(waiting.effects).toEqual([])
+    expect(waiting.state.server).toEqual({ status: "waiting", accepted: [{ type: "open-sessions", directory: "/repo" }] })
+
+    const served = transitionDeepLinks(waiting.state, { type: "server.ready" })
+
+    expect(served.effects).toEqual([{ type: "open", link: { type: "open-sessions", directory: "/repo" } }])
   })
 
   test("a declined link never opens, and the next link is asked about on its own", () => {

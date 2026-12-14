@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.7",
+    date: "2026-12-14",
+    notes: [
+      "The Windows Explorer context menu gains two items for folders: open All Sessions scoped to the project at the folder, and start a new session there",
+    ],
+  },
+  {
     version: "1.11.6",
     date: "2026-12-14",
     notes: [

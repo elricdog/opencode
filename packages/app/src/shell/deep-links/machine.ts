@@ -2,16 +2,27 @@
 // - `open-project?directory=<folder>` opens the folder as a project on the app's own server, in a new session.
 // - `new-session?directory=<folder>&prompt=<text>` does the same with the prompt typed in, not sent.
 // - `session/<id>` opens the session from the app's own server, else the first other server that has it.
-// Folder links show their folder and open once the user accepts, one at a time in the order they came.
-// A link ready to open before the app can open it (one that started the app) waits until it can.
+// - `open-sessions?directory=<folder>` opens All Sessions scoped to the declared project at the folder.
+// - `new-session-setup?directory=<folder>` opens the new-session dialog at the folder.
+// URL folder links show their folder and open once the user accepts, one at a time in the order they
+// came. Shell menu links (the Windows Explorer right-click) carry a folder the user just chose, so
+// they open without asking. A link ready to open before the app can open it (one that started the
+// app) waits until it can.
 
 export type FolderDeepLink =
   | { readonly type: "open-project"; readonly directory: string }
   | { readonly type: "new-session"; readonly directory: string; readonly prompt: string | undefined }
 
+export type ShellDeepLink =
+  | { readonly type: "open-sessions"; readonly directory: string }
+  | { readonly type: "new-session-setup"; readonly directory: string }
+
 export type SessionDeepLink = { readonly type: "session"; readonly sessionID: string }
 
-export type DeepLink = FolderDeepLink | SessionDeepLink
+export type DeepLink = FolderDeepLink | ShellDeepLink | SessionDeepLink
+
+const isFolderLink = (link: DeepLink): link is FolderDeepLink =>
+  link.type === "open-project" || link.type === "new-session"
 
 type DeepLinkConfirm =
   | { readonly status: "idle"; readonly attempt: number }
@@ -53,8 +64,8 @@ export function transitionDeepLinks(state: DeepLinkState, event: DeepLinkEvent):
 
     if (links.length === 0) return { state, effects: [] }
 
-    const folders = links.filter((link): link is FolderDeepLink => link.type !== "session")
-    const sessions = links.filter((link): link is SessionDeepLink => link.type === "session")
+    const folders = links.filter(isFolderLink)
+    const immediate = links.filter((link) => !isFolderLink(link))
 
     const next =
       folders.length === 0
@@ -66,13 +77,13 @@ export function transitionDeepLinks(state: DeepLinkState, event: DeepLinkEvent):
             }
           : ask(state, state.confirm.attempt, folders)
 
-    if (sessions.length === 0) return next
+    if (immediate.length === 0) return next
 
     if (next.state.server.status === "ready") {
-      return { state: next.state, effects: [...next.effects, ...sessions.map(open)] }
+      return { state: next.state, effects: [...next.effects, ...immediate.map(open)] }
     }
 
-    const server = { status: "waiting" as const, accepted: [...next.state.server.accepted, ...sessions] }
+    const server = { status: "waiting" as const, accepted: [...next.state.server.accepted, ...immediate] }
 
     return { state: { ...next.state, server }, effects: next.effects }
   }
@@ -116,6 +127,10 @@ export function parseDeepLink(value: string): DeepLink | undefined {
   if (!directory || !isLocalDirectory(directory)) return
 
   if (url.hostname === "open-project") return { type: "open-project", directory }
+
+  if (url.hostname === "open-sessions") return { type: "open-sessions", directory }
+
+  if (url.hostname === "new-session-setup") return { type: "new-session-setup", directory }
 
   if (url.hostname !== "new-session") return
 

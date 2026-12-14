@@ -8,7 +8,9 @@ import { usePlatform } from "@/runtime/platform/platform"
 import { usePluginServers } from "@/runtime/plugin/servers"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
+import { useCommand } from "@/shell/commands/command"
 import { showToast } from "@/shell/notifications/toast"
+import { useLayout } from "@/shell/state/layout"
 import { useTabs } from "@/shell/tabs/tabs"
 import {
   INITIAL_DEEP_LINK_STATE,
@@ -30,6 +32,8 @@ export function useDeepLinks() {
   const dialog = useDialog()
   const language = useLanguage()
   const pluginServers = usePluginServers()
+  const layout = useLayout()
+  const command = useCommand()
 
   const own = createMemo(() => servers.list.find(ServerConnection.builtin))
 
@@ -88,6 +92,36 @@ export function useDeepLinks() {
     const ctx = untrack(() => global.serverCtx(own))
 
     if (!ctx) return
+
+    // The shell menu links carry the folder the user right-clicked; neither adds a project nor asks.
+    if (link.type === "open-sessions") {
+      // Touching the declared project keeps Home's filter on it; an undeclared folder opens unfiltered.
+      const project = ctx.projects.forDirectory(link.directory)
+
+      if (project) ctx.projects.touch(project.worktree)
+
+      layout.home.setSelection({ server: own, directory: project?.worktree ?? link.directory })
+      tabs.toggleHome({ home: false })
+
+      return
+    }
+
+    if (link.type === "new-session-setup") {
+      // The titlebar's New Session command opens its dialog at the Home selection's project, so the
+      // selection points at the folder's project for the command, then the user's own filter returns.
+      const project = ctx.projects.forDirectory(link.directory) ?? (await ctx.projects.add(link.directory))
+
+      if (!project) return
+
+      const previous = layout.home.selection()
+
+      layout.home.setSelection({ server: own, directory: project.worktree })
+      command.trigger("tab.new")
+      layout.home.setSelection(previous)
+
+      return
+    }
+
     // A project that can't be added shows the server's error (`projects.add`); one that can opens in a new session.
     const project = await ctx.projects.add(link.directory)
 
