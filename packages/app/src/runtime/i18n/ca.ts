@@ -43,6 +43,7 @@ export const dict = {
   "desktop.menu.shareFeedback": "Comparteix comentaris",
   "desktop.menu.reportBug": "Informar d'un error",
   "desktop.menu.about": "Quant a",
+  "desktop.menu.changelog": "Registre de canvis",
   "desktop.menu.versionInfo": "SMIOpenCode {{version}} · generat el {{date}}",
   "desktop.menu.versionOnly": "SMIOpenCode {{version}}",
   "desktop.menu.ariaLabel": "menú OpenCode.",

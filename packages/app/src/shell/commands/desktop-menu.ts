@@ -295,6 +295,7 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       },
       { type: "separator" },
       { type: "item", labelKey: "desktop.menu.about", command: "settings.openAbout" },
+      { type: "item", labelKey: "desktop.menu.changelog", command: "changelog.open", platforms: ["windows"] },
       { type: "info", kind: "version" },
     ],
   },

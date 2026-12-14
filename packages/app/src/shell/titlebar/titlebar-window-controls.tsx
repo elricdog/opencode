@@ -6,6 +6,7 @@ import { Tooltip } from "@opencode/ui/tooltip"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useCommand } from "@/shell/commands/command"
 import { showToast } from "@/shell/notifications/toast"
 import { ChangelogPopover } from "./changelog-popover"
 
@@ -13,6 +14,7 @@ import { ChangelogPopover } from "./changelog-popover"
 export function TitlebarWindowControls() {
   const platform = usePlatform()
   const language = useLanguage()
+  const command = useCommand()
   const [changelogOpen, setChangelogOpen] = createSignal(false)
   const [panelPosition, setPanelPosition] = createSignal({ top: 0, right: 0 })
   let controls!: HTMLDivElement
@@ -35,6 +37,16 @@ export function TitlebarWindowControls() {
     placePanel()
     setChangelogOpen(true)
   }
+
+  // The Help menu opens the same floating panel as the titlebar button.
+  command.register("titlebar", () => [
+    {
+      id: "changelog.open",
+      title: language.t("titlebar.window.changelog.title"),
+      category: language.t("command.category.view"),
+      onSelect: toggleChangelog,
+    },
+  ])
 
   makeEventListener(document, "pointerdown", (event) => {
     if (!changelogOpen()) return
