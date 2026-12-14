@@ -158,7 +158,7 @@ export function SessionInfoDialog(props: {
         </div>
       </Show>
       <Show when={tab() === "tools"}>
-        <div class="min-h-0 overflow-y-auto px-2 py-2">
+        <div class="min-h-0 self-stretch overflow-y-auto px-2 py-2">
           <SessionInfoTools server={serverKey()} session={session()} />
         </div>
       </Show>

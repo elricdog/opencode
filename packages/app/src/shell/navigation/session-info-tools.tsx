@@ -1,31 +1,25 @@
 import { For, Show, createEffect, createMemo } from "solid-js"
 import { createStore } from "solid-js/store"
 import type { McpServer, SessionInfo, ToolCatalogEntry } from "@opencode/client/promise"
+import { ToolStateRow, type ToolStateChip } from "@opencode/ui/tool-state-row"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
+import { globalConfigDocuments } from "@/settings/general/controllers"
+import { mcpAvailable, rulesDeny, type ToolPermissionRule } from "@/settings/tools/states"
 
 type ToolsState = {
   status: "loading" | "ready" | "failed"
   entries: ToolCatalogEntry[]
   servers: McpServer[]
-}
-
-type Row = {
-  name: string
-  description: string
-  config: string
-  session: string
-  mcp: string
-  effective: string
-  blocked: boolean
+  globalRules: readonly ToolPermissionRule[]
 }
 
 const mcpLabels = {
-  connected: "navigation.session.info.mcp.connected",
+  connected: "mcp.status.connected",
   pending: "navigation.session.info.mcp.pending",
-  disabled: "navigation.session.info.mcp.disabled",
-  failed: "navigation.session.info.mcp.failed",
+  disabled: "mcp.status.disabled",
+  failed: "mcp.status.failed",
   needs_auth: "navigation.session.info.mcp.needsAuth",
 } as const
 
@@ -34,72 +28,77 @@ export function SessionInfoTools(props: { server: ServerConnection.Key; session:
   const language = useLanguage()
   const global = useGlobal()
 
-  const [state, setState] = createStore<ToolsState>({ status: "loading", entries: [], servers: [] })
+  const [state, setState] = createStore<ToolsState>({ status: "loading", entries: [], servers: [], globalRules: [] })
 
   createEffect(() => {
     const api = global.serverCtx(props.server)?.sdk.api
 
-    if (!api) return setState({ status: "failed", entries: [], servers: [] })
+    if (!api) return setState({ status: "failed", entries: [], servers: [], globalRules: [] })
 
-    void Promise.all([api.tool.list(), api.mcp.list()]).then(
-      ([tools, servers]) => setState({ status: "ready", entries: tools.data, servers: servers.data }),
-      () => setState({ status: "failed", entries: [], servers: [] }),
+    // The session's own location decides which MCP servers hold tools, as the server resolves them per step.
+    const location = { directory: props.session.location.directory }
+
+    void Promise.all([api.tool.list({ location }), api.mcp.list({ location }), api.config.get()]).then(
+      ([tools, servers, config]) =>
+        setState({
+          status: "ready",
+          entries: tools.data,
+          servers: servers.data,
+          globalRules: globalConfigDocuments(config).at(-1)?.info.permissions ?? [],
+        }),
+      () => setState({ status: "failed", entries: [], servers: [], globalRules: [] }),
     )
   })
 
-  const denied = createMemo(
-    () =>
-      new Set(
-        (props.session.permissions ?? [])
-          .filter((rule) => rule.effect === "deny" && rule.resource === "*")
-          .map((rule) => rule.action),
-      ),
-  )
-
   const mcpStatus = createMemo(() => new Map(state.servers.map((server) => [server.name, server.status.status])))
 
-  const rows = createMemo((): Row[] => {
-    const dash = "—"
-    const active = language.t("navigation.session.info.val.active")
-    const blocked = language.t("navigation.session.info.val.blocked")
+  const on = createMemo(() => language.t("tool.state.enabled"))
+  const off = createMemo(() => language.t("tool.state.disabled"))
 
-    const toolRows = state.entries.map((entry) => {
-      const config = entry.disabled ? language.t("navigation.session.info.val.disabled") : dash
-      const session = denied().has(entry.permissionAction) ? language.t("navigation.session.info.val.denied") : dash
-      // Only an MCP server's namespace carries its status; any other namespace is not an MCP tool.
+  const level = (value: boolean): ToolStateChip => ({
+    label: value ? on() : off(),
+    tone: value ? "active" : "blocked",
+  })
+
+  const rows = createMemo(() =>
+    state.entries.map((entry) => {
+      const action = entry.permissionAction
+      const settings = !rulesDeny(state.globalRules, action)
+      const session = !rulesDeny(props.session.permissions, action)
       const serverStatus = entry.namespace ? mcpStatus().get(entry.namespace) : undefined
-      const mcp = serverStatus ? language.t(mcpLabels[serverStatus]) : dash
-      const serverUp = serverStatus === undefined || serverStatus === "connected"
-      const rowBlocked = entry.disabled || denied().has(entry.permissionAction) || !serverUp
+      const up = mcpAvailable(serverStatus)
+      // The context obeys every config layer, so the union the catalog reports gates it, not the global document alone.
+      const effective = !entry.disabled && session && up
 
       return {
         name: entry.name,
         description: entry.description,
-        config,
-        session,
-        mcp,
-        effective: rowBlocked ? blocked : active,
-        blocked: rowBlocked,
+        settings: level(settings),
+        mcp: serverStatus === undefined ? { label: "—", tone: "neutral" as const } : { label: language.t(mcpLabels[serverStatus]), tone: up ? ("active" as const) : ("blocked" as const) },
+        session: level(session),
+        effective: {
+          label: effective ? language.t("navigation.session.info.val.active") : language.t("navigation.session.info.val.blocked"),
+          tone: effective ? ("active" as const) : ("blocked" as const),
+        },
       }
-    })
+    }),
+  )
 
-    const serverRows = state.servers.map((server) => {
-      const label = language.t(mcpLabels[server.status.status])
+  const serverRows = createMemo(() =>
+    state.servers.map((server) => {
       const up = server.status.status === "connected"
 
       return {
         name: server.title ?? server.name,
         description: server.description ?? "",
-        config: dash,
-        session: dash,
-        mcp: label,
-        effective: up ? active : blocked,
-        blocked: !up,
+        mcp: { label: language.t(mcpLabels[server.status.status]), tone: up ? ("active" as const) : ("blocked" as const) },
+        effective: {
+          label: up ? language.t("navigation.session.info.val.active") : language.t("navigation.session.info.val.blocked"),
+          tone: up ? ("active" as const) : ("blocked" as const),
+        },
       }
-    })
-
-    return [...toolRows, ...serverRows]
-  })
+    }),
+  )
 
   return (
     <Show
@@ -110,39 +109,30 @@ export function SessionInfoTools(props: { server: ServerConnection.Key; session:
         </span>
       }
     >
-      <div class="flex flex-col gap-0.5 text-[12px] leading-[var(--line-height-compact)]">
-        <div class="grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-x-3 px-2 py-1 text-v2-text-text-muted">
-          <span>{language.t("navigation.session.info.col.tool")}</span>
-          <span>{language.t("navigation.session.info.col.config")}</span>
-          <span>{language.t("navigation.session.info.col.session")}</span>
-          <span>{language.t("navigation.session.info.col.mcp")}</span>
-          <span>{language.t("navigation.session.info.col.effective")}</span>
+      <div class="flex min-w-0 flex-col gap-0.5 text-[12px] leading-[var(--line-height-compact)]">
+        <div class="flex items-center gap-3 px-2 py-1 text-v2-text-text-muted">
+          <span class="min-w-0 flex-1">{language.t("navigation.session.info.col.tool")}</span>
+          <span class="flex flex-shrink-0 items-center gap-[6px]">
+            <span class="tool-state-column-head">{language.t("navigation.session.info.col.settings")}</span>
+            <span class="tool-state-column-head">{language.t("navigation.session.info.col.mcp")}</span>
+            <span class="tool-state-column-head">{language.t("navigation.session.info.col.session")}</span>
+            <span class="tool-state-column-head">{language.t("navigation.session.info.col.effective")}</span>
+          </span>
         </div>
         <For each={rows()}>
           {(row) => (
-            <div class="grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-x-3 rounded-[4px] px-2 py-1 hover:bg-v2-overlay-simple-overlay-hover">
-              <span class="flex min-w-0 flex-col gap-0.5">
-                <span dir="auto" class="truncate [font-family:var(--v2-font-family-mono)]">
-                  {row.name}
-                </span>
-                <Show when={row.description}>
-                  <span class="text-v2-text-text-faint">{row.description}</span>
-                </Show>
-              </span>
-              <span class="text-v2-text-text-muted">{row.config}</span>
-              <span class="text-v2-text-text-muted">{row.session}</span>
-              <span class="text-v2-text-text-muted">{row.mcp}</span>
-              <span
-                class="font-medium"
-                classList={{
-                  "text-v2-state-fg-success": !row.blocked,
-                  "text-v2-state-fg-danger": row.blocked,
-                }}
-              >
-                {row.effective}
-              </span>
-            </div>
+            <ToolStateRow
+              name={row.name}
+              description={row.description}
+              settings={row.settings}
+              mcp={row.mcp}
+              session={row.session}
+              effective={row.effective}
+            />
           )}
+        </For>
+        <For each={serverRows()}>
+          {(row) => <ToolStateRow name={row.name} description={row.description} mcp={row.mcp} effective={row.effective} />}
         </For>
       </div>
     </Show>

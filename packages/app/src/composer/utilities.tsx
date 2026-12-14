@@ -10,13 +10,16 @@ import { Icon } from "@opencode/ui/icon"
 import { Switch } from "@opencode/ui/switch"
 import { MenuScroll } from "@opencode/ui/menu-scroll"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
+import { ToolStateRow } from "@opencode/ui/tool-state-row"
 import { useDialog } from "@opencode/ui/context/dialog"
-import type { SessionInfo, ToolCatalogEntry } from "@opencode/client/promise"
+import type { McpServer, SessionInfo, ToolCatalogEntry } from "@opencode/client/promise"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
-import { toolTree, type ToolTree } from "@/settings/tools/groups"
+import { toolTree, type ToolRow, type ToolTree } from "@/settings/tools/groups"
+import { mcpAvailable, rulesDeny, type ToolPermissionRule } from "@/settings/tools/states"
+import { globalConfigDocuments } from "@/settings/general/controllers"
 import { useSettings } from "@/settings/model"
 import { useCommand } from "@/shell/commands/command"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
@@ -28,6 +31,8 @@ type ToolsState = {
   status: "loading" | "ready" | "failed"
   entries: ToolCatalogEntry[]
   permissions: Permissions
+  servers: McpServer[]
+  globalRules: readonly ToolPermissionRule[]
   pending: string
   query: string
 }
@@ -104,6 +109,14 @@ const groupLabels = {
   external: "settings.tools.group.external",
 }
 
+const mcpStatusLabels = {
+  connected: "mcp.status.connected",
+  pending: "navigation.session.info.mcp.pending",
+  disabled: "mcp.status.disabled",
+  failed: "mcp.status.failed",
+  needs_auth: "navigation.session.info.mcp.needsAuth",
+} as const
+
 /** The session's active tools: Settings stays the baseline, and a switch here redefines the session only. */
 function DialogSessionTools(props: { sessionID: string }) {
   const dialog = useDialog()
@@ -114,6 +127,8 @@ function DialogSessionTools(props: { sessionID: string }) {
     status: "loading",
     entries: [],
     permissions: [],
+    servers: [],
+    globalRules: [],
     pending: "",
     query: "",
   })
@@ -121,10 +136,29 @@ function DialogSessionTools(props: { sessionID: string }) {
   const [open, setOpen] = createStore<Record<string, boolean>>({})
 
   createEffect(() => {
-    void Promise.all([sdk.api.tool.list(), sdk.api.session.get({ sessionID: props.sessionID })]).then(
-      ([tools, session]) => setState({ status: "ready", entries: tools.data, permissions: session.permissions ?? [] }),
-      () => setState({ status: "failed", entries: [], permissions: [] }),
-    )
+    // The session's own location decides which MCP servers hold tools, as the server resolves them per step.
+    void sdk.api.session
+      .get({ sessionID: props.sessionID })
+      .then(async (session) => {
+        const location = { directory: session.location.directory }
+
+        const [tools, servers, config] = await Promise.all([
+          sdk.api.tool.list({ location }),
+          sdk.api.mcp.list({ location }),
+          sdk.api.config.get(),
+        ])
+
+        setState({
+          status: "ready",
+          entries: tools.data,
+          permissions: session.permissions ?? [],
+          servers: servers.data,
+          globalRules: globalConfigDocuments(config).at(-1)?.info.permissions ?? [],
+        })
+      })
+      .catch(() =>
+        setState({ status: "failed", entries: [], permissions: [], servers: [], globalRules: [] }),
+      )
   })
 
   const tree = createMemo(() => toolTree(state.entries))
@@ -145,13 +179,25 @@ function DialogSessionTools(props: { sessionID: string }) {
       .filter(([, rows]) => rows.length > 0)
   })
 
-  const denied = createMemo(() =>
-    new Set(
-      state.permissions
-        .filter((rule) => rule.effect === "deny" && rule.resource === "*")
-        .map((rule) => rule.action),
-    ),
-  )
+  const mcpStatus = createMemo(() => new Map(state.servers.map((server) => [server.name, server.status.status])))
+
+  const level = (value: boolean) => ({
+    label: value ? language.t("tool.state.enabled") : language.t("tool.state.disabled"),
+    tone: value ? ("active" as const) : ("blocked" as const),
+  })
+
+  // The row's four state slots: Settings baseline, MCP availability, session override, and what the context gets.
+  const rowStates = (row: ToolRow) => {
+    const settings = !rulesDeny(state.globalRules, row.action)
+    const session = !rulesDeny(state.permissions, row.action)
+    const namespace = row.entries[0]?.namespace
+    const status = namespace ? mcpStatus().get(namespace) : undefined
+    const up = mcpAvailable(status)
+    // The context obeys every config layer, so the union the catalog reports gates it, not the global document alone.
+    const unionOff = row.entries.some((entry) => entry.disabled)
+
+    return { settings, session, up, effective: !unionOff && session && up, status }
+  }
 
   const setAll = (value: boolean) => setOpen(Object.fromEntries(tree().map(([group]) => [group, value])))
 
@@ -221,7 +267,7 @@ function DialogSessionTools(props: { sessionID: string }) {
                     {([group, rows]) => {
                       // The group switch covers every action of the group; the search only narrows what shows.
                       const actions = () => (tree().find(([key]) => key === group)?.[1] ?? []).map((row) => row.action)
-                      const on = () => !actions().some((action) => denied().has(action))
+                      const on = () => actions().every((action) => !rulesDeny(state.permissions, action))
 
                       return (
                         <Collapsible
@@ -251,30 +297,33 @@ function DialogSessionTools(props: { sessionID: string }) {
                                 {(row) => {
                                   const names = () => row.entries.map((item) => item.name).join(", ")
                                   const disabled = () => row.entries.some((entry) => entry.disabled)
+                                  const states = () => rowStates(row)
+
+                                  const mcpChip = () => {
+                                    const status = states().status
+
+                                    // Non-MCP tools keep the dash so the column reads the same as the Information window.
+                                    if (status === undefined) return { label: "—", tone: "neutral" as const }
+
+                                    return {
+                                      label: language.t(mcpStatusLabels[status]),
+                                      tone: states().up ? ("active" as const) : ("blocked" as const),
+                                    }
+                                  }
 
                                   return (
-                                    <div class="flex items-start gap-3 rounded-[4px] px-2 py-1">
-                                      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                                        <For each={row.entries}>
-                                          {(entry) => (
-                                            <span class="text-[13px] leading-[var(--line-height-compact)] font-mono truncate">
-                                              {entry.name}
-                                            </span>
-                                          )}
-                                        </For>
-                                        <Show when={disabled()}>
-                                          <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint truncate">
-                                            {language.t("dialog.tools.disabled")}
-                                          </span>
-                                        </Show>
-                                      </div>
-                                      <Switch
-                                        checked={!denied().has(row.action)}
-                                        disabled={disabled() || state.pending !== ""}
-                                        aria-label={names()}
-                                        onChange={(checked) => setActions([row.action], checked)}
-                                      />
-                                    </div>
+                                    <ToolStateRow
+                                      name={names()}
+                                      description={disabled() ? language.t("dialog.tools.disabled") : undefined}
+                                      settings={level(states().settings)}
+                                      mcp={mcpChip()}
+                                      session={level(states().session)}
+                                      effective={level(states().effective)}
+                                      switchChecked={states().session}
+                                      switchDisabled={disabled() || state.pending !== ""}
+                                      switchLabel={names()}
+                                      onSwitch={(checked) => setActions([row.action], checked)}
+                                    />
                                   )
                                 }}
                               </For>

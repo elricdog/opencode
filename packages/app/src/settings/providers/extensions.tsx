@@ -14,9 +14,9 @@ import {
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Icon } from "@opencode/ui/icon"
 import { Button } from "@opencode/ui/button"
-import { Switch } from "@opencode/ui/switch"
+import { ToolStateRow } from "@opencode/ui/tool-state-row"
 import { Tabs } from "@opencode/ui/tabs"
-import { TruncatedText } from "@opencode/ui/truncated-text"
+
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
@@ -32,7 +32,7 @@ import { usePlatform } from "@/runtime/platform/platform"
 import { SettingsList } from "@/settings/list"
 import { createExtensionLoad, ExtensionLoadFailed } from "@/settings/extension-load"
 import type { SettingsView } from "@/settings/surface"
-import { ConsoleName, ConsoleReplaced, createConsoleSources } from "./console-link"
+import { ConsoleName, createConsoleSources } from "./console-link"
 import {
   createPluginUpdateState,
   pluginUpdateChecking,
@@ -266,92 +266,79 @@ export const SettingsExtensions: Component<{
                         ? "needs_auth"
                         : item.status.status
 
-                    // The dot shows the status, as in the MCPs dialog; the words stay for assistive technology.
-                    const label = () => {
-                      if (managed()) return language.t("settings.extensions.console.temporary")
+                    const statusChip = () => {
+                      const current = status()
 
-                      return item.status.status === "pending" ? undefined : language.t(statusLabels[item.status.status])
+                      const tone = () => {
+                        if (current === "connected") return "active" as const
+
+                        if (current === "disabled") return "muted" as const
+
+                        return "blocked" as const
+                      }
+
+                      return {
+                        label:
+                          current === "pending"
+                            ? language.t("navigation.session.info.mcp.pending")
+                            : language.t(statusLabels[current]),
+                        tone: tone(),
+                      }
                     }
 
-                    const connect = () => sources.connect(item.name)
-
                     return (
-                      <div class="settings-extension-row settings-mcp-row" data-status={status()}>
-                        <div class="settings-extension-lead">
-                          <span class="settings-mcp-status">
-                            <span class="mcp-status-dot" data-status={status()} aria-hidden="true" />
-                          </span>
-                          <div class="flex min-w-0 flex-col">
-                            <Show
-                              when={managed() && links()}
-                              fallback={<TruncatedText text={item.name} class="settings-extension-name" />}
-                            >
-                              {(current) => <ConsoleName name={item.name} href={current().manage} />}
-                            </Show>
-                            <Show when={sources.mcp(item.name)?.overridden && links()}>
-                              {(current) => <ConsoleReplaced name={item.name} href={current().manage} />}
-                            </Show>
-                            <Show when={item.description}>
-                              {(description) => <span class="text-11-regular text-v2-text-text-muted">{description()}</span>}
-                            </Show>
-                          </div>
-                        </div>
-                        <div class="settings-extension-trailing">
-                          <Show when={item.status.status === "failed"}>
-                            <Button
-                              size="small"
-                              variant="ghost-muted"
-                              aria-label={language.t("dialog.mcp.error.viewLabel", { name: item.name })}
-                              onClick={() =>
-                                dialog.show(() => <DialogMcp directory={location().directory} server={item.name} />)
-                              }
-                            >
-                              {language.t("dialog.mcp.error.view")}
-                            </Button>
-                          </Show>
-                          <Show
-                            when={connect()}
-                            fallback={
-                              <Show
-                                when={item.status.status === "needs_auth" && item.integrationID}
-                                fallback={
-                                  <Switch
-                                    checked={item.status.status !== "disabled"}
-                                    disabled={row().pending}
-                                    description={label()}
-                                    class="[&_[data-slot=switch-description]]:sr-only"
-                                    onChange={(enabled) => toggle(item, enabled)}
-                                  >
-                                    <span class="sr-only">{item.name}</span>
-                                  </Switch>
-                                }
-                              >
+                      <ToolStateRow
+                        name={item.name}
+                        description={item.description}
+                        mcp={statusChip()}
+                        switchChecked={item.status.status !== "disabled"}
+                        switchDisabled={row().pending}
+                        switchLabel={item.name}
+                        onSwitch={(enabled) => toggle(item, enabled)}
+                        actions={
+                          <>
+                            <Show when={managed() && links()}>
+                              {(current) => (
                                 <Button
                                   size="small"
                                   variant="ghost-muted"
-                                  disabled={busy()}
-                                  aria-busy={busy()}
-                                  aria-label={language.t("dialog.mcp.signIn.open", { name: item.name })}
-                                  onClick={() => toggle(item, true)}
+                                  aria-label={language.t("settings.extensions.console.connect", { name: item.name })}
+                                  onClick={() => platform.openExternal(current().manage)}
                                 >
-                                  {language.t(busy() ? "dialog.mcp.signingIn" : "dialog.mcp.signIn")}
+                                  {language.t("common.connect")}
                                 </Button>
-                              </Show>
-                            }
-                          >
-                            {(href) => (
+                              )}
+                            </Show>
+                            <Show when={item.status.status === "failed"}>
                               <Button
                                 size="small"
                                 variant="ghost-muted"
-                                aria-label={language.t("settings.extensions.console.connect", { name: item.name })}
-                                onClick={() => platform.openExternal(href())}
+                                aria-label={language.t("dialog.mcp.error.viewLabel", { name: item.name })}
+                                onClick={() =>
+                                  dialog.show(() => <DialogMcp directory={location().directory} server={item.name} />)
+                                }
                               >
-                                {language.t("common.connect")}
+                                {language.t("dialog.mcp.error.view")}
                               </Button>
-                            )}
-                          </Show>
-                        </div>
-                      </div>
+                            </Show>
+                            <Show
+                              when={item.status.status === "needs_auth" && item.integrationID}
+                              fallback={undefined}
+                            >
+                              <Button
+                                size="small"
+                                variant="ghost-muted"
+                                disabled={busy()}
+                                aria-busy={busy()}
+                                aria-label={language.t("dialog.mcp.signIn.open", { name: item.name })}
+                                onClick={() => toggle(item, true)}
+                              >
+                                {language.t(busy() ? "dialog.mcp.signingIn" : "dialog.mcp.signIn")}
+                              </Button>
+                            </Show>
+                          </>
+                        }
+                      />
                     )
                   }}
                 </For>

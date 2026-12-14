@@ -1,0 +1,91 @@
+[data-component="tool-state-row"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  border-radius: 4px;
+  padding: 4px 8px;
+
+  &:hover {
+    background: var(--v2-overlay-simple-overlay-hover);
+  }
+
+  [data-slot="tool-state-row-copy"] {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  [data-slot="tool-state-row-name"] {
+    font-family: var(--font-family-mono);
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--v2-text-text-base);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-slot="tool-state-row-description"] {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--v2-text-text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-slot="tool-state-row-states"] {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+  }
+
+  [data-slot="tool-state-chip"] {
+    border-radius: 4px;
+    padding: 1px 6px;
+    width: 72px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--v2-text-text-muted);
+
+    &[data-tone="active"] {
+      color: var(--v2-state-fg-success);
+    }
+
+    &[data-tone="blocked"] {
+      color: var(--v2-state-fg-danger);
+      background: var(--v2-overlay-simple-overlay-hover);
+    }
+
+    &[data-tone="muted"] {
+      color: var(--v2-text-text-faint);
+    }
+  }
+
+  [data-slot="tool-state-row-actions"] {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+/* The Information window's column heads sit over the fixed chip slots, so they copy the chip geometry. */
+.tool-state-column-head {
+  width: 72px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

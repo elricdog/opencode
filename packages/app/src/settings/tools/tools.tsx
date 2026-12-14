@@ -1,9 +1,8 @@
-import type { ToolCatalogEntry } from "@opencode/client/promise"
 import { Button } from "@opencode/ui/button"
 import { Collapsible } from "@opencode/ui/collapsible"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Loader } from "@opencode/ui/loader"
-import { Switch } from "@opencode/ui/switch"
+import { ToolStateRow } from "@opencode/ui/tool-state-row"
 import { Component, For, Show, createMemo, onCleanup } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -12,9 +11,9 @@ import { showToast } from "@/shell/notifications/toast"
 import { createExtensionLoad, ExtensionLoadFailed } from "@/settings/extension-load"
 import { globalConfigDocuments } from "@/settings/general/controllers"
 import { SettingsList } from "@/settings/list"
-import { SettingsRow } from "@/settings/row"
 import { DialogToolDetails } from "./detail-dialog"
 import { TOOL_GROUPS, toolTree, type ToolGroupID, type ToolRow } from "./groups"
+import { rulesDeny, type ToolPermissionRule } from "./states"
 import "@/settings/settings.css"
 
 const groupLabels: Record<ToolGroupID, string> = {
@@ -31,15 +30,13 @@ const groupLabels: Record<ToolGroupID, string> = {
   external: "settings.tools.group.external",
 }
 
-function modeLabel(entry: ToolCatalogEntry) {
-  if (entry.modes.build && entry.modes.plan) return "settings.tools.mode.both"
-
-  if (entry.modes.build) return "settings.tools.mode.build"
-
-  if (entry.modes.plan) return "settings.tools.mode.plan"
-
-  return "settings.tools.mode.none"
-}
+const mcpStatusLabels = {
+  connected: "mcp.status.connected",
+  pending: "navigation.session.info.mcp.pending",
+  disabled: "mcp.status.disabled",
+  failed: "mcp.status.failed",
+  needs_auth: "navigation.session.info.mcp.needsAuth",
+} as const
 
 export const SettingsTools: Component = () => {
   const language = useLanguage()
@@ -48,7 +45,19 @@ export const SettingsTools: Component = () => {
 
   const load = createExtensionLoad({
     key: () => serverSdk.scope,
-    task: (_, signal) => serverSdk.api.tool.list(undefined, { signal }),
+    task: async (_, signal) => {
+      const [tools, servers, config] = await Promise.all([
+        serverSdk.api.tool.list(undefined, { signal }),
+        serverSdk.api.mcp.list(undefined, { signal }),
+        serverSdk.api.config.get(),
+      ])
+
+      return {
+        entries: tools.data,
+        servers: servers.data,
+        globalRules: globalConfigDocuments(config).at(-1)?.info.permissions ?? [],
+      }
+    },
   })
 
   // A toggle writes the global permissions ruleset; the list re-reads so badges and switches reflect it. Tools also
@@ -62,11 +71,33 @@ export const SettingsTools: Component = () => {
     Object.fromEntries(TOOL_GROUPS.map((group) => [group, true])),
   )
 
-  const entries = createMemo(() => {
+  const ready = createMemo(() => {
     const view = load.view()
 
-    return view.status === "ready" ? view.value.data : []
+    return view.status === "ready" ? view.value : undefined
   })
+
+  const entries = createMemo(() => ready()?.entries ?? [])
+
+  const servers = createMemo(() => ready()?.servers ?? [])
+
+  const globalRules = createMemo<readonly ToolPermissionRule[]>(() => ready()?.globalRules ?? [])
+
+  const mcpStatus = createMemo(() => new Map(servers().map((server) => [server.name, server.status.status])))
+
+  const level = (value: boolean) => ({
+    label: value ? language.t("tool.state.enabled") : language.t("tool.state.disabled"),
+    tone: value ? ("active" as const) : ("blocked" as const),
+  })
+
+  const mcpChip = (row: ToolRow) => {
+    const status = row.entries[0]?.namespace ? mcpStatus().get(row.entries[0].namespace!) : undefined
+
+    // Non-MCP tools keep the dash so the column reads the same as the Information window.
+    if (status === undefined) return { label: "—", tone: "neutral" as const }
+
+    return { label: language.t(mcpStatusLabels[status]), tone: status === "connected" ? ("active" as const) : ("blocked" as const) }
+  }
 
   const tree = createMemo(() => toolTree(entries()))
 
@@ -152,23 +183,19 @@ export const SettingsTools: Component = () => {
                       {(row) => {
                         const entry = () => row.entries[0]!
                         const names = () => row.entries.map((item) => item.name).join(", ")
+                        const settingsOn = () => !rulesDeny(globalRules(), row.action)
 
                         return (
-                          <SettingsRow
-                            title={<span class="font-mono">{names()}</span>}
-                            description={<span class="line-clamp-2">{entry().description}</span>}
-                          >
-                            <div class="settings-tools-row-controls">
-                              <span class="settings-tools-badge" data-mode={modeLabel(entry())}>
-                                {language.t(modeLabel(entry()))}
-                              </span>
-                              <Switch
-                                checked={!entry().disabled}
-                                disabled={pending[row.action]}
-                                onChange={(enabled) => toggle(row, enabled)}
-                              >
-                                <span class="sr-only">{names()}</span>
-                              </Switch>
+                          <ToolStateRow
+                            name={names()}
+                            description={entry().description}
+                            settings={level(settingsOn())}
+                            mcp={mcpChip(row)}
+                            switchChecked={settingsOn()}
+                            switchDisabled={pending[row.action]}
+                            switchLabel={names()}
+                            onSwitch={(enabled) => toggle(row, enabled)}
+                            actions={
                               <Button
                                 size="small"
                                 variant="ghost-muted"
@@ -176,8 +203,8 @@ export const SettingsTools: Component = () => {
                               >
                                 {language.t("settings.tools.details")}
                               </Button>
-                            </div>
-                          </SettingsRow>
+                            }
+                          />
                         )
                       }}
                     </For>

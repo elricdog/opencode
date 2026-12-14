@@ -78,6 +78,7 @@
     "./tabs": "./src/navigation/tabs/tabs.tsx",
     "./text-input": "./src/forms/text-input/text-input.tsx",
     "./text-input.css": "./src/forms/text-input/text-input.css",
+    "./tool-state-row": "./src/data-display/tool-state-row/tool-state-row.tsx",
     "./textarea": "./src/forms/textarea/textarea.tsx",
     "./typeahead": "./src/forms/typeahead/typeahead.tsx",
     "./slash": "./src/typography/slash/slash.tsx",

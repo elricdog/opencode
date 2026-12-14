@@ -7,7 +7,7 @@ import { Loader } from "@opencode/ui/loader"
 import { createMcpSignIn, type McpSignInFailure } from "@opencode/ui/mcp-sign-in"
 import { MenuScroll } from "@opencode/ui/menu-scroll"
 import { RedirectPasteForm } from "@opencode/ui/redirect-paste"
-import { Switch } from "@opencode/ui/switch"
+import { ToolStateRow } from "@opencode/ui/tool-state-row"
 import { showToast } from "@opencode/ui/toast"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { TruncatedText } from "@opencode/ui/truncated-text"
@@ -608,7 +608,6 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
 
             const signIn = () => server().status.status === "needs_auth" && !!server().integrationID
 
-            // The dot shows the status; the words stay for assistive technology.
             const label = () => {
               const status = server().status.status
 
@@ -619,6 +618,16 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
               if (status === "failed") return ctx.t("failed")
 
               return ctx.t(status === "connected" ? "mcp.connected" : "mcp.disabled")
+            }
+
+            const tone = () => {
+              const status = server().status.status
+
+              if (status === "connected") return "active" as const
+
+              if (status === "disabled") return "muted" as const
+
+              return "blocked" as const
             }
 
             const change = (value: boolean) =>
@@ -635,58 +644,37 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
               if (error) mcp.dispatch({ type: "error.opened", name: server().name, error })
             }
 
-            const follow = () => {
-              if (failure()) return showError()
-              change(server().status.status === "needs_auth" || !enabled())
-            }
-
             return (
-              <div
-                class="session-mcp-row"
-                data-status={server().status.status}
-                data-disabled={pending() || undefined}
-                onClick={follow}
-              >
-                <span class="session-mcp-name">
-                  <StatusDot
-                    status={server().status.status}
-                    error={failure()}
-                    label={ctx.t("mcp.error.actionLabel", { name: server().name })}
-                    onClick={showError}
-                  />
-                  <TruncatedText text={server().name} class="session-summary-label" />
-                </span>
-                <span class="session-mcp-trailing" onClick={(event) => event.stopPropagation()}>
-                  <Show
-                    when={signIn()}
-                    fallback={
-                      <Switch
-                        checked={enabled()}
-                        readOnly={pending()}
-                        aria-disabled={pending()}
+              <ToolStateRow
+                name={server().name}
+                mcp={{ label: label(), tone: tone() }}
+                switchChecked={enabled()}
+                switchDisabled={pending()}
+                switchLabel={server().name}
+                onSwitch={change}
+                actions={
+                  <>
+                    <Show when={failure()}>
+                      <Button size="small" variant="ghost-muted" onClick={showError}>
+                        {ctx.t("mcp.error.action")}
+                      </Button>
+                    </Show>
+                    <Show when={signIn()}>
+                      <Button
+                        size="small"
+                        variant="ghost-muted"
+                        class="session-mcp-sign-in"
+                        disabled={pending()}
                         aria-busy={busy()}
-                        description={label()}
-                        class="[&_[data-slot=switch-description]]:sr-only"
-                        onChange={change}
+                        aria-label={ctx.t("mcp.signIn.open", { name: server().name })}
+                        onClick={() => change(true)}
                       >
-                        <span class="sr-only">{server().name}</span>
-                      </Switch>
-                    }
-                  >
-                    <Button
-                      size="small"
-                      variant="ghost-muted"
-                      class="session-mcp-sign-in"
-                      disabled={pending()}
-                      aria-busy={busy()}
-                      aria-label={ctx.t("mcp.signIn.open", { name: server().name })}
-                      onClick={follow}
-                    >
-                      {ctx.t(busy() ? "mcp.signingIn" : "mcp.signIn")}
-                    </Button>
-                  </Show>
-                </span>
-              </div>
+                        {ctx.t(busy() ? "mcp.signingIn" : "mcp.signIn")}
+                      </Button>
+                    </Show>
+                  </>
+                }
+              />
             )
           }}
         </Index>
