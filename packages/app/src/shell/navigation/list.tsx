@@ -52,7 +52,7 @@ import {
   type NavigationRowActions,
   type NavigationRowContext,
 } from "./row"
-import { dragState } from "./drag"
+import { beginDrag, dragState } from "./drag"
 import { useDoubleTap } from "./double-tap"
 import { shownLayout } from "./row-layout"
 import "@/shell/titlebar/tab-groups.css"
@@ -86,6 +86,8 @@ export type NavigationGroupActions = {
   onRenameGroup?: (id: string, name: string) => void
   onRecolorGroup?: (id: string, color: GroupColor) => void
   onUngroup?: (id: string) => void
+  /** Moves a group before another in the group list; the sidebar's drag reorders through it. */
+  onReorderGroup?: (id: string, before: string) => void
   onEditProject?: (server: ServerConnection.Key, projectID: string) => void
   onCloseProject?: (server: ServerConnection.Key, projectID: string) => void
   /** Marks every session a section holds read or unread, from its header's menu. */
@@ -244,6 +246,9 @@ export function NavigationList(props: NavigationListProps) {
     },
     get now() {
       return props.now
+    },
+    get groupSort() {
+      return props.settings.groupSort
     },
     get layout() {
       return shownLayout(props.settings)
@@ -591,6 +596,22 @@ function SectionView(props: {
               menu={hasMenu() ? groupMenu : undefined}
               renaming={renaming()}
               onRenameRequest={group() ? () => setRenaming(true) : project() ? () => setRenamingProject(true) : undefined}
+              onDragStart={
+                group()
+                  ? (event) => {
+                      if (event.button !== 0) return
+                      const item = group()
+
+                      if (!item) return
+
+                      beginDrag(item.id, "group", item.name, event.clientX, event.clientY, ({ section }) => {
+                        const target = section?.getAttribute("data-group-id")
+
+                        if (target && target !== item.id) actions().onReorderGroup?.(item.id, target)
+                      })
+                    }
+                  : undefined
+              }
               onToggle={() => props.onToggleSection(props.section.id)}
             />
             </Show>
@@ -716,6 +737,8 @@ function SectionHeader(props: {
   renaming?: boolean
   /** A double click on the label starts the inline rename, when the header names something renamable. */
   onRenameRequest?: () => void
+  /** Group headers drag from here to reorder; undefined for every other section. */
+  onDragStart?: (event: PointerEvent) => void
   onToggle: () => void
 }) {
   const language = useLanguage()
@@ -743,6 +766,7 @@ function SectionHeader(props: {
             id={props.id}
             class="flex h-6 min-w-0 flex-1 items-center gap-2 ps-2 text-[13px] leading-4 font-medium text-v2-text-text-faint"
             classList={{ "pe-2": !props.menu, "pe-8": !!props.menu }}
+            onPointerDown={props.onDragStart}
             onClick={doubleTap}
           >
             {leading()}
@@ -756,6 +780,7 @@ function SectionHeader(props: {
           aria-expanded={!props.collapsed}
           class="group/toggle flex h-6 min-w-0 flex-1 items-center gap-1 rounded-[6px] ps-2 text-start text-[13px] leading-4 font-medium text-v2-text-text-faint hover:text-v2-text-text-base focus-visible:-outline-offset-2"
           classList={{ "pe-8": !props.tray, "pe-2": !!props.tray }}
+          onPointerDown={props.onDragStart}
           onClick={(event) => {
             props.onToggle()
             doubleTap(event)

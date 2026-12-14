@@ -285,7 +285,7 @@ describe("New navigation settings", () => {
         line1: ["title"],
         line2: [],
         line3: [],
-        hidden: ["time", "projectName", "branch", "worktree", "server", "subagents"],
+        hidden: ["time", "projectName", "branch", "worktree", "server", "subagents", "created", "lastRun", "path"],
         forms: { branch: "icon", worktree: "icon", server: "name", projectName: "name" },
       },
     })
@@ -320,7 +320,7 @@ describe("New navigation settings", () => {
       line1: ["time", "title"],
       line2: ["branch"],
       line3: [],
-      hidden: ["projectName", "worktree", "server", "subagents"],
+      hidden: ["projectName", "worktree", "server", "subagents", "created", "lastRun", "path"],
       forms: { branch: "icon", worktree: "icon", server: "name", projectName: "name" },
     })
   })

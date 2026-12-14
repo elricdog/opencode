@@ -302,7 +302,7 @@ describe("navigationView", () => {
     expect(section(result.sections, "working")?.heading).toEqual({ type: "running" })
   })
 
-  test("groups come first whatever Group by is, empty ones too, newest activity first inside", () => {
+  test("groups come first whatever Group by is, newest activity first inside, empty ones drop out", () => {
     const groups = {
       groups: [
         { id: "release", name: "Release", color: "blue" as const },
@@ -314,12 +314,59 @@ describe("navigationView", () => {
 
     const result = view({ groups }, { groupBy: "none", show: "all" })
 
-    expect(result.sections.map((item) => item.id).slice(0, 3)).toEqual(["group:release", "group:empty", "main"])
+    expect(result.sections.map((item) => item.id).slice(0, 2)).toEqual(["group:release", "main"])
+    expect(section(result.sections, "group:empty")).toBeUndefined()
     expect(keys(section(result.sections, "group:release"))).toEqual([key("app-1"), key("app-2"), key("app-3")])
     expect(view({ groups }, { groupBy: "project", show: "all" }).sections[0]?.id).toBe("group:release")
-    expect(section(result.sections, "group:empty")?.rows).toEqual([])
     expect(section(result.sections, "group:release")?.rows[0]).toMatchObject({ group: { id: "release" } })
     expect(keys(section(result.sections, "main"))).not.toContain(key("app-3"))
+  })
+
+  test("Group order Manual places the dragged order first and untouched sessions last; Name sorts by title", () => {
+    const groups = {
+      groups: [{ id: "release", name: "Release", color: "blue" as const }],
+      membership: { [key("app-3")]: "release", [key("app-1")]: "release", [key("app-2")]: "release" },
+      order: [key("app-3"), key("app-1")],
+    }
+
+    expect(keys(section(view({ groups }, { groupSort: "manual", show: "all" }).sections, "group:release"))).toEqual([
+      key("app-3"),
+      key("app-1"),
+      key("app-2"),
+    ])
+    expect(keys(section(view({ groups }, { groupSort: "name", show: "all" }).sections, "group:release"))).toEqual([
+      key("app-1"),
+      key("app-2"),
+      key("app-3"),
+    ])
+  })
+
+  test("Show groups off lists every session in the grouped list, groups kept in the store", () => {
+    const groups = {
+      groups: [{ id: "release", name: "Release", color: "blue" as const }],
+      membership: { [key("app-3")]: "release" },
+      order: [],
+    }
+
+    const result = view({ groups }, { groupBy: "none", show: "all", groupsVisible: false })
+
+    expect(result.sections.some((item) => item.id === "group:release")).toBe(false)
+    expect(keys(section(result.sections, "main"))).toContain(key("app-3"))
+  })
+
+  test("a group whose sessions the filters hid drops out instead of showing an empty header", () => {
+    const groups = {
+      groups: [{ id: "release", name: "Release", color: "blue" as const }],
+      membership: { [key("app-3")]: "release" },
+      order: [],
+    }
+
+    const result = view(
+      { groups, filters: { ...EMPTY_NAVIGATION_FILTERS, project: ["web"] } },
+      { groupBy: "none", show: "all" },
+    )
+
+    expect(section(result.sections, "group:release")).toBeUndefined()
   })
 
   test("with Subagents off, children are hidden and the root carries the oldest request below it", () => {

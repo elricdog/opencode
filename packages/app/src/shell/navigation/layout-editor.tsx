@@ -172,6 +172,7 @@ export function NavigationLayoutDialog(props: { layout: RowLayout; onSave: (layo
       { key: REMOTE, name: "devbox" },
     ],
     now,
+    groupSort: "recent",
     layout: layout(),
     narrow: false,
     shortcut: () => undefined,

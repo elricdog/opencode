@@ -295,17 +295,30 @@ export function NavigationSessions(props: {
 
   const ungrouped = createMemo(() => source.sessions().filter((session) => !props.groups.groupOf(session.key)))
 
+  const projectless = createMemo(() => source.sessions().filter((session) => session.projectID === undefined))
+
+  const removeSessions = (sessions: readonly NavSession[]) =>
+    sessions.forEach((session) => {
+      const entry = entryOf(session.key)
+
+      if (entry) void source.inbox.remove(entry)
+    })
+
   const deleteUngrouped = () =>
     dialog.show(() => (
-      <DeleteUngroupedDialog
-        sessions={ungrouped()}
-        onConfirm={() =>
-          ungrouped().forEach((session) => {
-            const entry = entryOf(session.key)
+      <DeleteSessionsDialog
+        title={language.t("navigation.deleteUngrouped.title")}
+        description={language.plural("navigation.deleteUngrouped.confirm", ungrouped().length)}
+        onConfirm={() => removeSessions(ungrouped())}
+      />
+    ))
 
-            if (entry) void source.inbox.remove(entry)
-          })
-        }
+  const deleteProjectless = () =>
+    dialog.show(() => (
+      <DeleteSessionsDialog
+        title={language.t("navigation.deleteProjectless.title")}
+        description={language.plural("navigation.deleteProjectless.confirm", projectless().length)}
+        onConfirm={() => removeSessions(projectless())}
       />
     ))
 
@@ -331,6 +344,8 @@ export function NavigationSessions(props: {
             onResetFilters={onResetFilters}
             ungroupedCount={ungrouped().length}
             onDeleteUngrouped={deleteUngrouped}
+            projectlessCount={projectless().length}
+            onDeleteProjectless={deleteProjectless}
           />
         </>
       }
@@ -394,6 +409,8 @@ export function NavigationSessions(props: {
         if (project) projectActions.closeProject(server, project)
       }}
       onAssignGroup={(key, group) => props.groups.assign(key, group)}
+      onReorderSession={(key, before) => props.groups.move(key, before)}
+      onReorderGroup={(id, before) => props.groups.reorderGroup(id, before)}
       onNewGroup={newGroup}
       onRename={(key, title) => {
         const entry = entryOf(key)
@@ -435,8 +452,8 @@ function SelectModeButton() {
   )
 }
 
-/** Confirms deleting every session no manual group holds, with its count. */
-function DeleteUngroupedDialog(props: { sessions: readonly NavSession[]; onConfirm: () => void }) {
+/** Confirms deleting a set of sessions at once, with its count. */
+function DeleteSessionsDialog(props: { title: string; description: string; onConfirm: () => void }) {
   const language = useLanguage()
   const dialog = useDialog()
   const layer = useDialogLayer()
@@ -452,10 +469,7 @@ function DeleteUngroupedDialog(props: { sessions: readonly NavSession[]; onConfi
   return (
     <Dialog fit>
       <DialogHeader hideClose>
-        <DialogTitleGroup
-          title={language.t("navigation.deleteUngrouped.title")}
-          description={language.plural("navigation.deleteUngrouped.confirm", props.sessions.length)}
-        />
+        <DialogTitleGroup title={props.title} description={props.description} />
       </DialogHeader>
       <DialogFooter>
         <Button variant="ghost" autofocus disabled={dialog.closing} onClick={close}>

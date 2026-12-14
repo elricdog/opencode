@@ -30,6 +30,7 @@ import type {
   DraftKey,
   DraftRow,
   FormItem,
+  GroupSort,
   ItemForm,
   NavigationGroup,
   NavigationKey,
@@ -49,6 +50,8 @@ export type NavigationRowActions = {
   onPin: (key: NavigationKey, pinned: boolean) => void
   /** Moves the session into a manual group, or out of every group with `group: undefined`. */
   onAssignGroup: (key: NavigationKey, group: string | undefined) => void
+  /** Places the session before another in the manual order; only offered while Group order is Manual. */
+  onReorderSession?: (key: NavigationKey, before: NavigationKey) => void
   /** New group… from the row menu: a new manual group holding this session. */
   onNewGroup: (key: NavigationKey) => void
   /** Detailed rows rename through this; Compact rows save through the row (`TabNavItem`). */
@@ -74,6 +77,8 @@ export type NavigationRowContext = {
   groups: NavigationGroup[]
   servers: NavServer[]
   now: number
+  /** How manual groups order their sessions; Manual lets a drag place a row before another. */
+  groupSort: GroupSort
   /** The row layout Detailed and Custom rows draw; undefined for Compact. */
   layout: RowLayout | undefined
   /** Below `NARROW_WIDTH`. */
@@ -122,14 +127,26 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
 
   const key = () => props.row.key
 
-  // Drag the row onto a group section to assign it; a plain click, or a drop outside a group, changes nothing.
+  // Drag the row onto a group section to assign it; in Manual group order, onto a row places it before that one.
+  // A plain click, or a drop outside a group, changes nothing.
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return
 
-    beginDrag(key(), session().title, event.clientX, event.clientY, (section) => {
+    beginDrag(key(), "session", session().title, event.clientX, event.clientY, ({ section, row }) => {
       const group = section?.getAttribute("data-group-id")
 
-      if (group) props.ctx.actions.onAssignGroup(key(), group)
+      if (!group) return
+
+      const before = row?.getAttribute("data-row")
+
+      if (before && before !== key() && !before.startsWith("draft:") && props.ctx.groupSort === "manual") {
+        props.ctx.actions.onAssignGroup(key(), group)
+        props.ctx.actions.onReorderSession?.(key(), before)
+
+        return
+      }
+
+      props.ctx.actions.onAssignGroup(key(), group)
     })
   }
 

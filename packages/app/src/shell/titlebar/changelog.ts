@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.20",
+    date: "2026-12-14",
+    notes: [
+      "Sidebar groups reorder by dragging their headers, and a new Groups submenu orders the sessions inside each group by Recent, Manual or Name",
+      "The view menu gains Show groups, which lists every session without the group sections, and Delete sessions without a project beside the ungrouped one",
+      "A manual group whose sessions the filters hid no longer shows an empty header",
+    ],
+  },
+  {
     version: "1.11.19",
     date: "2026-12-14",
     notes: ["The Explorer context menu items gather under one SMIOpenCode submenu, on folders, folder backgrounds and files"],

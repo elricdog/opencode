@@ -22,6 +22,11 @@ export const groupBysFor = (servers: number) =>
 export const effectiveGroupBy = (groupBy: GroupBy, servers: number): GroupBy =>
   groupBy === "server" && servers < 2 ? "none" : groupBy
 
+/** How the sessions inside a manual group order: by activity, by the manual drag order, or by name. */
+export const GROUP_SORTS = ["recent", "manual", "name"] as const
+
+export type GroupSort = (typeof GROUP_SORTS)[number]
+
 /** Compact is the one-line `TabNavItem`; Detailed renders `DEFAULT_ROW_LAYOUT`; Custom renders `rowLayout`. */
 export const ROW_DETAILS = ["compact", "detailed", "custom"] as const
 
@@ -142,6 +147,10 @@ export type NavigationSettings = {
   rowActions: RowAction[]
   /** On: children nest under their parent. Off: children are hidden and the root carries their requests. */
   subagents: boolean
+  /** How the sessions inside a manual group order. */
+  groupSort: GroupSort
+  /** On: manual groups show as sections above the grouped list. Off: the list ignores them. */
+  groupsVisible: boolean
   /** List archived and hidden sessions at the end. */
   archived: boolean
   /** Running sessions in a bottom shelf instead of in place. */
@@ -161,6 +170,8 @@ export const DEFAULT_NAVIGATION: NavigationSettings = {
   showDays: SHOW_DAYS.default,
   rowActions: ["archive"],
   subagents: false,
+  groupSort: "recent",
+  groupsVisible: true,
   archived: false,
   runningAtBottom: false,
   autoArchive: "never",

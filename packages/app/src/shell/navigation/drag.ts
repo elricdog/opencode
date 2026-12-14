@@ -1,13 +1,20 @@
 import { createStore } from "solid-js/store"
 
-/** Which row is dragged, its title, the pointer and the section under it, shared by rows, sections and the ghost. */
+/** Which row is dragged, its kind and title, the pointer and the section under it, shared by rows, sections and the ghost. */
 export const [dragState, setDragState] = createStore<{
   key: string | undefined
+  kind: DragKind | undefined
   title: string | undefined
   x: number
   y: number
   over: string | undefined
-}>({ key: undefined, title: undefined, x: 0, y: 0, over: undefined })
+}>({ key: undefined, kind: undefined, title: undefined, x: 0, y: 0, over: undefined })
+
+/** A session row dragged onto a group assigns it; a group header dragged onto another group reorders them. */
+export type DragKind = "session" | "group"
+
+/** Where a drag ended: the section under the pointer and, when it ended on one, the row. */
+export type DragTarget = { section: Element | undefined; row: Element | undefined }
 
 /**
  * Tracks the pointer from a row's pointerdown: past 4px of movement the row becomes the drag source and the
@@ -17,21 +24,24 @@ export const [dragState, setDragState] = createStore<{
  */
 export function beginDrag(
   key: string,
+  kind: DragKind,
   title: string,
   x: number,
   y: number,
-  resolve: (section: Element | undefined) => void,
+  resolve: (target: DragTarget) => void,
 ) {
   const start = { x, y }
   let active = false
 
   const sectionAt = (px: number, py: number) => document.elementFromPoint(px, py)?.closest("[data-section]") ?? undefined
 
+  const rowAt = (px: number, py: number) => document.elementFromPoint(px, py)?.closest("[data-row]") ?? undefined
+
   const move = (event: PointerEvent) => {
     if (!active) {
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 4) return
       active = true
-      setDragState({ key, title, x: event.clientX, y: event.clientY, over: undefined })
+      setDragState({ key, kind, title, x: event.clientX, y: event.clientY, over: undefined })
     }
 
     setDragState({
@@ -44,7 +54,11 @@ export function beginDrag(
   const up = (event: PointerEvent) => {
     cleanup()
 
-    if (active) resolve(sectionAt(event.clientX, event.clientY))
+    if (active)
+      resolve({
+        section: sectionAt(event.clientX, event.clientY),
+        row: rowAt(event.clientX, event.clientY),
+      })
   }
 
   const cancel = (event: KeyboardEvent) => {
@@ -55,7 +69,7 @@ export function beginDrag(
     document.removeEventListener("pointermove", move)
     document.removeEventListener("pointerup", up)
     document.removeEventListener("keydown", cancel)
-    setDragState({ key: undefined, title: undefined, over: undefined })
+    setDragState({ key: undefined, kind: undefined, title: undefined, over: undefined })
   }
 
   document.addEventListener("pointermove", move)

@@ -11,6 +11,7 @@ import {
   DEFAULT_CUSTOM_LAYOUT,
   effectiveGroupBy,
   GROUP_BYS,
+  GROUP_SORTS,
   groupBysFor,
   ROW_DETAILS,
   SAVED_VIEWS,
@@ -44,6 +45,9 @@ export function NavigationViewMenu(props: {
   /** Sessions in the list that no manual group holds; the menu offers to delete them all at once. */
   ungroupedCount: number
   onDeleteUngrouped: () => void
+  /** Sessions the list holds with no project; the menu offers to delete them all at once. */
+  projectlessCount: number
+  onDeleteProjectless: () => void
 }): JSX.Element {
   const language = useLanguage()
 
@@ -155,6 +159,39 @@ export function NavigationViewMenu(props: {
                       {(value) => (
                         <Menu.RadioItem closeOnSelect={false} value={value}>
                           {groupByLabel(value)}
+                        </Menu.RadioItem>
+                      )}
+                    </For>
+                  </Menu.RadioGroup>
+                </Menu.SubContent>
+              </Menu.Portal>
+            </Menu.Sub>
+            <Menu.Sub gutter={4} overflowPadding={16} overlap>
+              <Menu.SubTrigger data-action="navigation-view-groups" class="[&_[data-slot=menu-v2-item-chevron]]:text-v2-icon-icon-muted">
+                <span>{language.t("navigation.view.groups")}</span>
+              </Menu.SubTrigger>
+              <Menu.Portal>
+                <Menu.SubContent class="min-w-[172px]">
+                  <Menu.CheckboxItem
+                    closeOnSelect={false}
+                    checked={navigation().groupsVisible}
+                    onChange={(on) => settings.navigation.set({ groupsVisible: on })}
+                  >
+                    {language.t("navigation.setting.groupsVisible.title")}
+                  </Menu.CheckboxItem>
+                  <Menu.Separator />
+                  <Menu.RadioGroup
+                    value={navigation().groupSort}
+                    onChange={(value) => {
+                      const groupSort = GROUP_SORTS.find((item) => item === value)
+
+                      if (groupSort) settings.navigation.set({ groupSort })
+                    }}
+                  >
+                    <For each={GROUP_SORTS}>
+                      {(value) => (
+                        <Menu.RadioItem closeOnSelect={false} value={value}>
+                          {language.t(`navigation.setting.groupSort.${value}`)}
                         </Menu.RadioItem>
                       )}
                     </For>
@@ -291,6 +328,9 @@ export function NavigationViewMenu(props: {
             <Menu.Separator />
             <Menu.Item disabled={props.ungroupedCount === 0} onSelect={props.onDeleteUngrouped}>
               {language.t("navigation.view.deleteUngrouped")}
+            </Menu.Item>
+            <Menu.Item disabled={props.projectlessCount === 0} onSelect={props.onDeleteProjectless}>
+              {language.t("navigation.view.deleteProjectless")}
             </Menu.Item>
           </MenuScroll>
         </Menu.Content>

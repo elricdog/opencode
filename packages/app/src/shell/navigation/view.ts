@@ -178,17 +178,41 @@ export function navigationView(input: ViewInput, settings: NavigationSettings): 
     return id !== undefined && groupIDs.has(id) ? id : undefined
   }
 
+  // The order inside a manual group: activity, the manual drag order (keys it never touched stay last), or name.
+  const orderIndex = new Map(input.groups.order.map((key, index) => [key, index]))
+
+  const byManualOrder: Order = (a, b) => {
+    const left = orderIndex.get(a.key)
+    const right = orderIndex.get(b.key)
+
+    if (left === undefined || right === undefined) return left === undefined ? (right === undefined ? 0 : 1) : -1
+
+    return left - right
+  }
+
+  const byName: Order = (a, b) => a.title.localeCompare(b.title) || recent(a, b)
+
+  const groupOrder = (): Order => {
+    if (settings.groupSort === "manual") return byManualOrder
+
+    if (settings.groupSort === "name") return byName
+
+    return recent
+  }
+
   const grouped = [
-    ...input.groups.groups.map((group) =>
-      spec(
-        `group:${group.id}`,
-        "group",
-        { type: "group", group },
-        entries(unshelved.filter((session) => groupOf(session) === group.id)),
-      ),
-    ),
+    ...(settings.groupsVisible
+      ? input.groups.groups.map((group) =>
+          spec(
+            `group:${group.id}`,
+            "group",
+            { type: "group", group },
+            entries(unshelved.filter((session) => groupOf(session) === group.id), groupOrder()),
+          ),
+        )
+      : []),
     ...groupedSpecs(
-      unshelved.filter((session) => groupOf(session) === undefined),
+      unshelved.filter((session) => !settings.groupsVisible || groupOf(session) === undefined),
       input,
       settings,
       request,
@@ -224,9 +248,10 @@ export function navigationView(input: ViewInput, settings: NavigationSettings): 
 
   const dates = dateWindow(grouped, input, settings)
 
-  // A date section outside Show's window lists only what must show, and drops out when that's nothing.
+  // A date section outside Show's window lists only what must show, and drops out when that's nothing. A section
+  // filters down to nothing — a manual group whose sessions the filters hid — drops out too.
   const finished = specs.flatMap((item) => {
-    if (item.entries.length === 0 && !item.children?.length && item.heading?.type !== "group") return []
+    if (item.entries.length === 0 && !item.children?.length) return []
 
     const section = finish(item, input, settings, dates.get(item.id))
 
