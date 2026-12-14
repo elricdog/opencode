@@ -107,9 +107,14 @@ export function SettingsProjectRow(props: {
             onClick={() => props.onOpen(props.project)}
           >
             <ProjectIcon project={props.project} class="shrink-0" />
-            <bdi class="truncate text-[13px] font-[530] leading-5 tracking-[-0.04px] text-v2-text-text-base">
-              {displayName(props.project)}
-            </bdi>
+            <span class="flex min-w-0 flex-1 flex-col justify-center">
+              <bdi class="truncate text-[13px] font-[530] leading-5 tracking-[-0.04px] text-v2-text-text-base">
+                {displayName(props.project)}
+              </bdi>
+              <span class="truncate font-mono text-11-regular leading-4 text-v2-text-text-muted">
+                {props.project.worktree}
+              </span>
+            </span>
           </button>
           <Show when={props.onMove}>
             <div class="flex shrink-0 items-center">
