@@ -9,6 +9,7 @@ import { GROUP_COLORS } from "@/shell/navigation/model"
 import { GroupSquare } from "@/shell/titlebar/pinned-area"
 import { nextManualGroupColor, nextManualGroupNumber } from "@/shell/titlebar/tab-groups"
 import { SettingsList } from "@/settings/list"
+import "@/shell/titlebar/tab-groups.css"
 import "@/settings/settings.css"
 
 /** Renames, recolors, reorders, creates and deletes the sidebar tab groups, from the shared window store. */
@@ -119,12 +120,14 @@ export const SettingsGroups: Component = () => {
                         <button
                           type="button"
                           data-action="settings-group-color"
+                          data-group-color={color}
                           aria-pressed={group.color === color}
                           aria-label={`${language.t("settings.groups.recolor")}: ${color}`}
                           class="flex size-4 items-center justify-center rounded-[4px] hover:bg-v2-overlay-simple-overlay-hover"
+                          classList={{ "ring-2 ring-v2-text-text-base ring-offset-1 ring-offset-v2-background-bg-base": group.color === color }}
                           onClick={() => groups.recolor(group.id, color)}
                         >
-                          <span data-group-color={color} class="block size-2.5 rounded-full" style={{ background: "var(--tab-group-pill-bg)" }} />
+                          <span data-group-swatch class="block size-2.5 rounded-full" />
                         </button>
                       )}
                     </For>
