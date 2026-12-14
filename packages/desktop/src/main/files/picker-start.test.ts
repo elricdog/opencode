@@ -68,11 +68,25 @@ test.each([
     starts: [{ check: home, use: path.join(home, "notes.txt") }],
   },
   {
-    name: "a remembered folder is ignored outside save",
+    name: "an open picker prefers the remembered folder",
     requested: undefined,
     save: false,
     remembered,
-    starts: [{ check: home, use: home }],
+    starts: [
+      { check: remembered, use: remembered },
+      { check: home, use: home },
+    ],
+  },
+  {
+    name: "an open picker places the remembered folder before the requested one",
+    requested: project,
+    save: false,
+    remembered,
+    starts: [
+      { check: remembered, use: remembered },
+      { check: project, use: project },
+      { check: home, use: home },
+    ],
   },
   {
     name: "a relative remembered folder is no folder",

@@ -91,24 +91,25 @@ function make(
   path: Path.Path,
   pickedFiles: ReturnType<typeof createPickedFileAuthorizations>,
 ) {
-  // The folder the last save landed in, so every save picker reopens where the user keeps working.
+  // The folders the last save and the last load landed in, so pickers reopen where the user keeps working.
   const saveDirFile = () => path.join(app.getPath("userData"), "last-save-dir.json")
+  const loadDirFile = () => path.join(app.getPath("userData"), "last-load-dir.json")
 
-  const rememberedSaveDir = Effect.fnUntraced(function* () {
-    const text = yield* fs.readFileString(saveDirFile()).pipe(Effect.option)
+  const rememberedDir = Effect.fnUntraced(function* (file: string) {
+    const text = yield* fs.readFileString(file).pipe(Effect.option)
     const saved = text === undefined ? undefined : Option.getOrUndefined(Schema.decodeUnknownOption(SaveDir)(text))
 
     return saved?.dir
   })
 
-  const rememberSaveDir = Effect.fnUntraced(function* (saved: string) {
+  const rememberDir = Effect.fnUntraced(function* (file: string, landed: string) {
     // A failure here never un-saves the file; the next picker just opens where it did before.
-    yield* fs.writeFileString(saveDirFile(), JSON.stringify({ dir: path.dirname(saved) })).pipe(Effect.ignore)
+    yield* fs.writeFileString(file, JSON.stringify({ dir: path.dirname(landed) })).pipe(Effect.ignore)
   })
 
   // The first start that exists; none when even home is gone, which leaves the system to choose.
   const start = Effect.fnUntraced(function* (requested: string | undefined, save = false) {
-    const remembered = save ? yield* rememberedSaveDir() : undefined
+    const remembered = yield* rememberedDir(save ? saveDirFile() : loadDirFile())
 
     for (const candidate of pickerStarts(requested, app.getPath("home"), save, remembered)) {
       if (yield* fs.exists(candidate.check).pipe(Effect.orElseSucceed(() => false))) return candidate.use
@@ -165,6 +166,8 @@ function make(
         assertAttachmentBudget(files)
         const token = pickedFiles.grant(picker, result.filePaths)
 
+        if (token !== undefined && result.filePaths.length > 0) yield* rememberDir(loadDirFile(), result.filePaths[0])
+
         return token === undefined ? null : { token, files }
       }).pipe(Effect.ensuring(Effect.sync(() => pickedFiles.close(picker))))
     }),
@@ -192,7 +195,7 @@ function make(
 
       if (!result.filePath) return false
       yield* fs.writeFile(result.filePath, new TextEncoder().encode(content))
-      yield* rememberSaveDir(result.filePath)
+      yield* rememberDir(saveDirFile(), result.filePath)
 
       return true
     }),
@@ -216,7 +219,7 @@ function make(
 
       const pdf = yield* printHtmlToPdf(html)
       yield* fs.writeFile(result.filePath, pdf)
-      yield* rememberSaveDir(result.filePath)
+      yield* rememberDir(saveDirFile(), result.filePath)
 
       return true
     }),
