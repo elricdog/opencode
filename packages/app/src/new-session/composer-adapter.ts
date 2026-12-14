@@ -10,7 +10,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { useLocal } from "@/providers/models/selection"
 import { useData, useServer } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
-import { useTabs } from "@/shell/tabs/tabs"
+import { useTabs, type DraftTab } from "@/shell/tabs/tabs"
 import { createWorktree } from "@/workspaces/create"
 import { showToast } from "@/shell/notifications/toast"
 import type { DraftMcpControls } from "./mcp"
@@ -108,6 +108,9 @@ export function createNewSessionComposerAdapter(props: {
       const directory = worktree === "main" ? projectDirectory : worktree
       const sessionID = Session.ID.create()
       const settled = Promise.withResolvers<Started>()
+      // The name the new-session dialog gave the draft, read before prepareSession replaces the draft tab.
+      const draft = tabs.store.find((tab): tab is DraftTab => tab.type === "draft" && tab.draftID === props.draftID)
+      const title = draft?.title?.trim()
 
       const accepted = props.start.start(
         {
@@ -213,6 +216,7 @@ export function createNewSessionComposerAdapter(props: {
                       variant: selection.variant,
                     },
                     location: { directory: effect.directory },
+                    title: title || undefined,
                   })
                   .request.then(
                     () => {

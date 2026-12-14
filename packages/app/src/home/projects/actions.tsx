@@ -5,6 +5,7 @@ import { useGlobal } from "@/runtime/server/runtime"
 import { useSettingsSurface } from "@/settings/surface"
 import type { LocalProject } from "@/shell/state/layout"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
+import { useNewSessionSetup } from "@/new-session/setup"
 import { useProjectImport } from "./import-session"
 import { useRevealProject } from "./reveal"
 
@@ -16,6 +17,8 @@ export function createProjectActions() {
   const global = useGlobal()
 
   const sessions = createProjectSessionActions()
+
+  const setup = useNewSessionSetup()
 
   const revealProject = useRevealProject()
 
@@ -42,8 +45,8 @@ export function createProjectActions() {
     authenticate,
     editServer,
     openNewSession(conn: ServerConnection.Any, directory: string) {
-      if (authenticate(conn, (next) => sessions.openProjectNewSession(next, directory))) return
-      sessions.openProjectNewSession(conn, directory)
+      if (authenticate(conn, (next) => setup.open(next, directory))) return
+      setup.open(conn, directory)
     },
     canImportSession: importFlow.canImportSession,
     importingSession: importFlow.importingSession,

@@ -54,7 +54,8 @@ import { useSettingsCommand, useSettingsDialog } from "@/settings/command"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/plugin/titlebar-items"
 import { UpdateCountdown } from "@/shell/updates/UpdateCountdown"
 import { TitlebarWindowControls } from "./titlebar-window-controls"
-import { createRouteTabSync } from "./route-sync"
+import type { RouteTabSync } from "./route-sync"
+import { useNewSessionSetup } from "@/new-session/setup"
 import { createAutoTabSections } from "./auto-tab-sections"
 import {
   INITIAL_MOBILE_TABS_STATE,
@@ -65,7 +66,6 @@ import {
 import {
   createVerticalTabGroupSections,
   TabAddToGroupMenuItems,
-  TabGroupsProvider,
   useTabGroups,
   VerticalTabGroupsControls,
 } from "./tab-groups-ui"
@@ -93,7 +93,7 @@ const macTrafficLightsBaseWidth = 74
 // titlebar row stays 16px clear of it, as ChatGPT's phone header does. Without one, 8px matches the content gap below.
 const mobileTopClearance = "max(8px, min(16px, env(safe-area-inset-top, 0px) * 1000))"
 
-export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeSync: RouteTabSync }) {
   const platform = usePlatform()
   const command = useCommand()
   const language = useLanguage()
@@ -102,6 +102,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
 
   const openSettings = useSettingsDialog()
   const dialog = useDialog()
+  const setup = useNewSessionSetup()
   const location = useLocation()
   const mobile = createMediaQuery("(max-width: 767px)")
   const bottom = createMemo(() => mobile() && settings.general.mobileTitlebarPosition() === "bottom")
@@ -260,10 +261,9 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
             })
             const tabsStoreActions = tabs
 
-            const routeSync = createRouteTabSync()
-            const preparing = routeSync.preparing
-            const session = routeSync.session
-            const currentTab = routeSync.currentTab
+            const preparing = props.routeSync.preparing
+            const session = props.routeSync.session
+            const currentTab = props.routeSync.currentTab
             createNavigationSwitch(currentTab)
 
             makeEventListener(window, SESSION_TABS_REMOVED_EVENT, (event) => {
@@ -351,7 +351,50 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               }
             }
 
-            const openNewTab = () => openDraft(uuid())
+            // The server and directory a new session would open in, mirroring openDraft's context choice, for the
+            // new-session dialog. Undefined when the route gives no project to start from.
+            const newSessionContext = (): { conn: ServerConnection.Any; directory: string } | undefined => {
+              const route = layout.route()
+              const connOf = (key: string) => servers.visible.find((item) => ServerConnection.key(item) === key)
+
+              if (route.type === "session") {
+                const pending = tabs.pendingSession(route.server, route.sessionId)
+                const directory = pending ? pending.draft.directory : session()?.location.directory
+                const conn = connOf(route.server)
+
+                return conn && directory ? { conn, directory } : undefined
+              }
+
+              if (route.type === "draft") {
+                const activeTab = currentTab()
+
+                if (activeTab?.type !== "draft") return
+                const conn = connOf(activeTab.server)
+
+                return conn ? { conn, directory: activeTab.directory } : undefined
+              }
+
+              const selection = layout.home.selection()
+
+              const conn =
+                servers.visible.find((item) => ServerConnection.key(item) === selection.server) ?? servers.visible[0]
+
+              const projects = conn ? global.serverCtx(ServerConnection.key(conn))?.projects : undefined
+
+              const project =
+                projects?.list().find((item) => item.worktree === selection.directory) ??
+                projects?.last() ??
+                projects?.list()[0]
+
+              return conn && project ? { conn, directory: project.worktree } : undefined
+            }
+
+            const openNewTab = () => {
+              const context = newSessionContext()
+
+              if (!context) return openDraft(uuid())
+              setup.open(context.conn, context.directory)
+            }
 
             const toggleHome = () => tabs.toggleHome({ home: layout.route().type === "home", current: currentTab() })
 
@@ -691,8 +734,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               settings.general.sidebarOrganize() === "list"
 
             return (
-              <TabGroupsProvider currentTab={currentTab}>
-                <PinsProvider currentTab={currentTab}>
+              <PinsProvider currentTab={currentTab}>
                   {(() => {
                     const tabGroups = useTabGroups()
                     const pins = usePins()
@@ -1164,7 +1206,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                     )
                   })()}
                 </PinsProvider>
-              </TabGroupsProvider>
             )
           }}
         </Match>

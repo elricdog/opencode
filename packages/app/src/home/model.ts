@@ -4,6 +4,7 @@ import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { isServerFailed } from "@/runtime/server/health-machine"
 import { usePluginServers } from "@/runtime/plugin/servers"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
+import { useNewSessionSetup } from "@/new-session/setup"
 import { batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js"
 import { pathKey } from "@/workspaces/path-key"
 import { addProjects } from "./projects/add"
@@ -23,6 +24,7 @@ export function createHomeController() {
   const servers = useServers()
   const pluginServers = usePluginServers()
   const sessions = createProjectSessionActions()
+  const setup = useNewSessionSetup()
 
   const env = createMemo(
     (): HomeEnvSnapshot => ({
@@ -151,7 +153,7 @@ export function createHomeController() {
         const project = newSessionProject()
 
         if (!conn || !project) return
-        sessions.openProjectNewSession(conn, project.worktree)
+        setup.open(conn, project.worktree)
       },
       openProjectNewSession: sessions.openProjectNewSession,
       openProjectSession: sessions.openProjectSession,

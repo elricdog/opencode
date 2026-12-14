@@ -18,6 +18,8 @@ import {
 // A root lookup that has not answered by then counts as failed, so the route can still take a tab once it resolves.
 const RESOLVE_TIMEOUT_MS = 15_000
 
+export type RouteTabSync = ReturnType<typeof createRouteTabSync>
+
 /** Keeps the tab strip in step with the route: finds the tab that shows it, and adds (outside Inbox) or remembers it. */
 export function createRouteTabSync() {
   const layout = useLayout()

@@ -6,6 +6,8 @@ import { ResizeHandle } from "@opencode/ui/resize-handle"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { prefersReducedMotion } from "@opencode/ui/motion"
 import { Titlebar } from "@/shell/titlebar/titlebar"
+import { createRouteTabSync } from "@/shell/titlebar/route-sync"
+import { TabGroupsProvider } from "@/shell/titlebar/tab-groups-ui"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ToastRegion } from "@/shell/notifications/toast"
 import { createTipToasts } from "@/tips/model"
@@ -138,6 +140,9 @@ function MainShell(props: ParentProps) {
   const dialog = useDialog()
   const layout = useLayout()
   const mobile = createMediaQuery("(max-width: 767px)")
+  // The route-to-tab sync and the tab-group state live above both the titlebar and the routes, so a dialog opened
+  // from Home or a route reaches the groups with the same current tab the titlebar shows.
+  const routeSync = createRouteTabSync()
 
   createTipToasts()
 
@@ -289,8 +294,9 @@ function MainShell(props: ParentProps) {
   const dragInset = () => windowDragEnabled(platform) && !mobile()
 
   return (
-    <div
-      class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
+    <TabGroupsProvider currentTab={routeSync.currentTab}>
+      <div
+        class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
       style={{
         // Mobile panels only need clearance for their outer border.
         "--shell-inline-inset": mobile() ? "1px" : "8px",
@@ -311,7 +317,7 @@ function MainShell(props: ParentProps) {
           : "max(0px, calc(8px - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))))",
       }}
     >
-      <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} />
+      <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} routeSync={routeSync} />
       <div class="relative flex flex-1 min-h-0 min-w-0 flex-row">
         {/* The empty inset above the panels moves the window, as the titlebar does. */}
         <Show when={dragInset()}>
@@ -412,6 +418,7 @@ function MainShell(props: ParentProps) {
       <PluginSlot at="window.bottom" input={{}} />
       <ToastRegion />
       <UploadToastHost />
-    </div>
+      </div>
+    </TabGroupsProvider>
   )
 }
