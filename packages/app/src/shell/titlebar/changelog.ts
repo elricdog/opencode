@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.18",
+    date: "2026-12-14",
+    notes: ["The Explorer context menu folder items are top-level again: the classic menu cannot nest submenus"],
+  },
+  {
     version: "1.11.17",
     date: "2026-12-14",
     notes: [
