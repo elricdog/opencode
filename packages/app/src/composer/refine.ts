@@ -46,21 +46,30 @@ const StoredMetadata = Schema.Struct({
 
 const MODES: readonly RefineMode[] = ["fix-language", "rephrase-context", "translate-en"]
 
-const DEFAULT_MODES: Record<RefineMode, boolean> = { "fix-language": true, "rephrase-context": true, "translate-en": true }
+/** The shape of the app-level defaults, shared with the settings store so both read one schema. */
+export const RefineDefaults = Schema.Struct({
+  enabled: Schema.Boolean,
+  modes: Schema.Struct({
+    "fix-language": Schema.Boolean,
+    "rephrase-context": Schema.Boolean,
+    "translate-en": Schema.Boolean,
+  }),
+  combined: Schema.Boolean,
+})
 
-/** The enhanced-prompt settings, read from the session metadata under `utilities.refine`; all modes on by default. */
-export function refineSettings(metadata: SessionInfo["metadata"]): RefineSettings {
+/** The enhanced-prompt settings, read from the session metadata under `utilities.refine`; absent values fall back to the app defaults. */
+export function refineSettings(metadata: SessionInfo["metadata"], defaults: RefineSettings): RefineSettings {
   const stored = Schema.decodeUnknownOption(StoredMetadata)(metadata ?? {})
   const refine = Option.getOrUndefined(Option.map(stored, (value) => value.utilities?.refine))
 
   return {
-    enabled: refine?.enabled ?? true,
+    enabled: refine?.enabled ?? defaults.enabled,
     modes: {
-      "fix-language": refine?.modes?.["fix-language"] ?? DEFAULT_MODES["fix-language"],
-      "rephrase-context": refine?.modes?.["rephrase-context"] ?? DEFAULT_MODES["rephrase-context"],
-      "translate-en": refine?.modes?.["translate-en"] ?? DEFAULT_MODES["translate-en"],
+      "fix-language": refine?.modes?.["fix-language"] ?? defaults.modes["fix-language"],
+      "rephrase-context": refine?.modes?.["rephrase-context"] ?? defaults.modes["rephrase-context"],
+      "translate-en": refine?.modes?.["translate-en"] ?? defaults.modes["translate-en"],
     },
-    combined: refine?.combined ?? false,
+    combined: refine?.combined ?? defaults.combined,
   }
 }
 

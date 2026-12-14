@@ -591,6 +591,7 @@ export const dict = {
   "dialog.refine.fix.desc": "Fixes spelling, grammar and language mistakes without changing the meaning or tone.",
   "dialog.refine.rephrase.desc": "Rewrites the prompt to be clearer and more effective, taking the recent session context into account.",
   "dialog.refine.translate.desc": "Translates the prompt into English.",
+  "settings.refine.section.title": "Enhanced prompts defaults",
   "toast.refine.failed": "Enhanced prompts failed; the prompt was sent as written",
   "toast.refine.progress": "Improving prompt · step {{index}} of {{total}}: {{mode}}",
   "toast.refine.combined": "Improving your prompt…",

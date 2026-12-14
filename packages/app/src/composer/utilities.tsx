@@ -8,7 +8,7 @@ import { IconButton } from "@opencode/ui/icon-button"
 import { Icon } from "@opencode/ui/icon"
 import { Switch } from "@opencode/ui/switch"
 import { MenuScroll } from "@opencode/ui/menu-scroll"
-import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { useDialog } from "@opencode/ui/context/dialog"
 import type { SessionInfo, ToolCatalogEntry } from "@opencode/client/promise"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -16,6 +16,7 @@ import { useServerSDK } from "@/runtime/server/client"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
 import { toolTree } from "@/settings/tools/groups"
+import { useSettings } from "@/settings/model"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
 
 type Permissions = NonNullable<SessionInfo["permissions"]>
@@ -140,97 +141,101 @@ function DialogSessionTools(props: { sessionID: string }) {
 
   return (
     <Dialog class="session-tools-dialog" size="tall" fit>
-      <DialogTitle>{language.t("dialog.tools.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-4 px-5 pb-5">
-        <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-          {language.t("dialog.tools.description")}
-        </span>
-        <Show
-          when={state.status === "ready"}
-          fallback={
-            <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted py-4">
-              {state.status === "loading" ? language.t("common.loading") : language.t("common.requestFailed")}
-            </span>
-          }
-        >
-          <div class="flex items-center justify-end gap-2">
-            <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(true)}>
-              {language.t("dialog.tools.expandAll")}
-            </Button>
-            <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(false)}>
-              {language.t("dialog.tools.collapseAll")}
-            </Button>
-          </div>
-          <MenuScroll class="max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base">
-            <div class="flex flex-col gap-1 p-2" data-slot="menu-scroll-content">
-              <For each={tree()}>
-                {([group, rows]) => {
-                  const actions = () => rows.map((row) => row.action)
-                  const on = () => !actions().some((action) => denied().has(action))
-
-                  return (
-                    <Collapsible open={open[group] ?? false} onOpenChange={(value: boolean) => setOpen(group, value)}>
-                      <div class="flex items-center gap-2">
-                        <Collapsible.Trigger class="flex min-w-0 flex-1 items-center gap-2 rounded-[4px] px-2 py-1 text-left hover:bg-v2-overlay-simple-overlay-hover">
-                          <Collapsible.Arrow />
-                          <span class="text-[13px] leading-[var(--line-height-compact)] truncate">
-                            {language.t(groupLabels[group] ?? "settings.tools.group.external")}
-                          </span>
-                          <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
-                            {rows.length}
-                          </span>
-                        </Collapsible.Trigger>
-                        <Switch
-                          checked={on()}
-                          disabled={state.pending !== ""}
-                          aria-label={language.t(groupLabels[group] ?? "settings.tools.group.external")}
-                          onChange={(checked) => setActions(actions(), checked)}
-                        />
-                      </div>
-                      <Collapsible.Content>
-                        <div class="flex flex-col gap-1 ps-7 pe-2 pb-1">
-                          <For each={rows}>
-                            {(row) => {
-                              const names = () => row.entries.map((item) => item.name).join(", ")
-                              const disabled = () => row.entries.some((entry) => entry.disabled)
-
-                              return (
-                                <div class="flex items-center gap-3 rounded-[4px] px-2 py-1">
-                                  <div class="flex min-w-0 flex-1 flex-col">
-                                    <span class="text-[13px] leading-[var(--line-height-compact)] font-mono truncate">
-                                      {names()}
-                                    </span>
-                                    <Show when={disabled()}>
-                                      <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint truncate">
-                                        {language.t("dialog.tools.disabled")}
-                                      </span>
-                                    </Show>
-                                  </div>
-                                  <Switch
-                                    checked={!denied().has(row.action)}
-                                    disabled={disabled() || state.pending !== ""}
-                                    aria-label={names()}
-                                    onChange={(checked) => setActions([row.action], checked)}
-                                  />
-                                </div>
-                              )
-                            }}
-                          </For>
-                        </div>
-                      </Collapsible.Content>
-                    </Collapsible>
-                  )
-                }}
-              </For>
+      <div class="flex flex-col self-stretch">
+        <DialogHeader>
+          <DialogTitleGroup title={language.t("dialog.tools.title")} />
+        </DialogHeader>
+        <DialogBody class="flex flex-col gap-4 px-5">
+          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+            {language.t("dialog.tools.description")}
+          </span>
+          <Show
+            when={state.status === "ready"}
+            fallback={
+              <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted py-4">
+                {state.status === "loading" ? language.t("common.loading") : language.t("common.requestFailed")}
+              </span>
+            }
+          >
+            <div class="flex items-center justify-end gap-2">
+              <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(true)}>
+                {language.t("dialog.tools.expandAll")}
+              </Button>
+              <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(false)}>
+                {language.t("dialog.tools.collapseAll")}
+              </Button>
             </div>
-          </MenuScroll>
-        </Show>
-        <div class="flex items-center justify-end">
+            <MenuScroll class="max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base">
+              <div class="flex flex-col gap-1 p-2" data-slot="menu-scroll-content">
+                <For each={tree()}>
+                  {([group, rows]) => {
+                    const actions = () => rows.map((row) => row.action)
+                    const on = () => !actions().some((action) => denied().has(action))
+
+                    return (
+                      <Collapsible open={open[group] ?? false} onOpenChange={(value: boolean) => setOpen(group, value)}>
+                        <div class="flex items-center gap-2">
+                          <Collapsible.Trigger class="flex min-w-0 flex-1 items-center gap-2 rounded-[4px] px-2 py-1 text-left hover:bg-v2-overlay-simple-overlay-hover">
+                            <Collapsible.Arrow />
+                            <span class="text-[13px] leading-[var(--line-height-compact)] truncate">
+                              {language.t(groupLabels[group] ?? "settings.tools.group.external")}
+                            </span>
+                            <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                              {rows.length}
+                            </span>
+                          </Collapsible.Trigger>
+                          <Switch
+                            checked={on()}
+                            disabled={state.pending !== ""}
+                            aria-label={language.t(groupLabels[group] ?? "settings.tools.group.external")}
+                            onChange={(checked) => setActions(actions(), checked)}
+                          />
+                        </div>
+                        <Collapsible.Content>
+                          <div class="flex flex-col gap-1 ps-7 pe-2 pb-1">
+                            <For each={rows}>
+                              {(row) => {
+                                const names = () => row.entries.map((item) => item.name).join(", ")
+                                const disabled = () => row.entries.some((entry) => entry.disabled)
+
+                                return (
+                                  <div class="flex items-center gap-3 rounded-[4px] px-2 py-1">
+                                    <div class="flex min-w-0 flex-1 flex-col">
+                                      <span class="text-[13px] leading-[var(--line-height-compact)] font-mono truncate">
+                                        {names()}
+                                      </span>
+                                      <Show when={disabled()}>
+                                        <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint truncate">
+                                          {language.t("dialog.tools.disabled")}
+                                        </span>
+                                      </Show>
+                                    </div>
+                                    <Switch
+                                      checked={!denied().has(row.action)}
+                                      disabled={disabled() || state.pending !== ""}
+                                      aria-label={names()}
+                                      onChange={(checked) => setActions([row.action], checked)}
+                                    />
+                                  </div>
+                                )
+                              }}
+                            </For>
+                          </div>
+                        </Collapsible.Content>
+                      </Collapsible>
+                    )
+                  }}
+                </For>
+              </div>
+            </MenuScroll>
+          </Show>
+        </DialogBody>
+        <DialogFooter>
           <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
             {language.t("common.cancel")}
           </Button>
-        </div>
-      </DialogBody>
+        </DialogFooter>
+      </div>
     </Dialog>
   )
 }
@@ -240,17 +245,18 @@ function DialogRefineSettings(props: { sessionID: string }) {
   const dialog = useDialog()
   const language = useLanguage()
   const sdk = useServerSDK()
+  const settings = useSettings()
 
   const [state, setState] = createStore<RefineState>({
     session: undefined,
-    settings: refineSettings(undefined),
+    settings: refineSettings(undefined, settings.refine.defaults()),
     pending: false,
   })
 
   createEffect(() => {
     void sdk.api.session
       .get({ sessionID: props.sessionID })
-      .then((session) => setState({ session, settings: refineSettings(session.metadata) }))
+      .then((session) => setState({ session, settings: refineSettings(session.metadata, settings.refine.defaults()) }))
       .catch(() => undefined)
   })
 
@@ -288,37 +294,41 @@ function DialogRefineSettings(props: { sessionID: string }) {
     )
 
   return (
-    <Dialog class="refine-settings-dialog">
-      <DialogTitle>{language.t("dialog.refine.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-4 px-5 pb-5">
-        <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-          {language.t("dialog.refine.description")}
-        </span>
-        <div class="flex flex-col gap-3">
-          {row(
-            language.t("dialog.refine.enable"),
-            language.t("dialog.refine.enable.desc"),
-            state.settings.enabled,
-            state.pending,
-            (checked) => write({ ...state.settings, enabled: checked }),
-          )}
-          {row(
-            language.t("dialog.refine.combined"),
-            language.t("dialog.refine.combined.desc"),
-            state.settings.combined,
-            !state.settings.enabled || state.pending,
-            (checked) => write({ ...state.settings, combined: checked }),
-          )}
-          {modeRow("fix-language", "dialog.refine.fix", "dialog.refine.fix.desc")}
-          {modeRow("rephrase-context", "dialog.refine.rephrase", "dialog.refine.rephrase.desc")}
-          {modeRow("translate-en", "dialog.refine.translate", "dialog.refine.translate.desc")}
-        </div>
-        <div class="flex items-center justify-end">
+    <Dialog class="refine-settings-dialog" fit>
+      <div class="flex flex-col self-stretch">
+        <DialogHeader>
+          <DialogTitleGroup title={language.t("dialog.refine.title")} />
+        </DialogHeader>
+        <DialogBody class="flex flex-col gap-4 px-5">
+          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+            {language.t("dialog.refine.description")}
+          </span>
+          <div class="flex flex-col gap-3">
+            {row(
+              language.t("dialog.refine.enable"),
+              language.t("dialog.refine.enable.desc"),
+              state.settings.enabled,
+              state.pending,
+              (checked) => write({ ...state.settings, enabled: checked }),
+            )}
+            {row(
+              language.t("dialog.refine.combined"),
+              language.t("dialog.refine.combined.desc"),
+              state.settings.combined,
+              !state.settings.enabled || state.pending,
+              (checked) => write({ ...state.settings, combined: checked }),
+            )}
+            {modeRow("fix-language", "dialog.refine.fix", "dialog.refine.fix.desc")}
+            {modeRow("rephrase-context", "dialog.refine.rephrase", "dialog.refine.rephrase.desc")}
+            {modeRow("translate-en", "dialog.refine.translate", "dialog.refine.translate.desc")}
+          </div>
+        </DialogBody>
+        <DialogFooter>
           <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
             {language.t("common.cancel")}
           </Button>
-        </div>
-      </DialogBody>
+        </DialogFooter>
+      </div>
     </Dialog>
   )
 }

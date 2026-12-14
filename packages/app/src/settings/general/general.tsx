@@ -19,6 +19,7 @@ import {
 import { formatKeybind } from "@/shell/commands/command"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
+import type { RefineSettings } from "@/composer/refine"
 import { useServers } from "@/runtime/server/registry"
 import { createShellOptions } from "./behavior"
 import { createOptimisticSetting, createWebSearchController, type ShellSettingsController, type WebSearchSettingsController } from "./controllers"
@@ -42,6 +43,77 @@ const AutoApprovePermissionsSetting: Component = () => {
         />
       </div>
     </SettingsRow>
+  )
+}
+
+/** The app-level enhanced-prompt defaults: what a session's Utilities menu starts from before it overrides them. */
+const RefineDefaultsSection: Component = () => {
+  const language = useLanguage()
+  const settings = useSettings()
+  const defaults = settings.refine.defaults
+
+  const set = (patch: Partial<RefineSettings>) => settings.refine.setDefaults({ ...defaults(), ...patch })
+
+  const row = (
+    dataAction: string,
+    title: string,
+    description: string,
+    checked: boolean,
+    disabled: boolean,
+    onChange: (checked: boolean) => void,
+  ) => (
+    <SettingsRow title={title} description={description}>
+      <div data-action={dataAction}>
+        <Switch checked={checked} disabled={disabled} onChange={onChange} />
+      </div>
+    </SettingsRow>
+  )
+
+  const modeRow = (mode: keyof RefineSettings["modes"], dataAction: string, title: string, description: string) =>
+    row(
+      dataAction,
+      title,
+      description,
+      defaults().modes[mode],
+      !defaults().enabled,
+      (checked) => set({ modes: { ...defaults().modes, [mode]: checked } }),
+    )
+
+  return (
+    <div class="settings-section">
+      <h3 class="settings-section-title">{language.t("settings.refine.section.title")}</h3>
+      <SettingsList>
+        {row(
+          "settings-refine-enabled",
+          language.t("dialog.refine.enable"),
+          language.t("dialog.refine.enable.desc"),
+          defaults().enabled,
+          false,
+          (checked) => set({ enabled: checked }),
+        )}
+        {row(
+          "settings-refine-combined",
+          language.t("dialog.refine.combined"),
+          language.t("dialog.refine.combined.desc"),
+          defaults().combined,
+          !defaults().enabled,
+          (checked) => set({ combined: checked }),
+        )}
+        {modeRow("fix-language", "settings-refine-fix", language.t("dialog.refine.fix"), language.t("dialog.refine.fix.desc"))}
+        {modeRow(
+          "rephrase-context",
+          "settings-refine-rephrase",
+          language.t("dialog.refine.rephrase"),
+          language.t("dialog.refine.rephrase.desc"),
+        )}
+        {modeRow(
+          "translate-en",
+          "settings-refine-translate",
+          language.t("dialog.refine.translate"),
+          language.t("dialog.refine.translate.desc"),
+        )}
+      </SettingsList>
+    </div>
   )
 }
 
@@ -455,6 +527,8 @@ export const SettingsGeneral: Component = () => {
       </div>
       <div class="settings-tab-body settings-tab-body--sectioned">
         <GeneralSection />
+
+        <RefineDefaultsSection />
 
         <Show when={settings.general.newNavigation()}>
           <NavigationSettingsSection />

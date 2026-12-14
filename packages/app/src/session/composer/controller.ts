@@ -77,7 +77,7 @@ export function createSessionComposerController(input: {
   const refine = createRefineSubmit({
     sessionID: () => input.sessionID,
     api: sdk.api,
-    settings: () => refineSettings(data.session.get(input.sessionID)?.metadata),
+    settings: () => refineSettings(data.session.get(input.sessionID)?.metadata, settings.refine.defaults()),
     getText: () => composer.value(),
     setText: (text) => composer.setPromptText(text),
     onProgress: (progress) => refineToast.show(progress),

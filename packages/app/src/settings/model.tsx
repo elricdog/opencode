@@ -23,6 +23,7 @@ import {
   TAB_POSITIONS,
   type NavigationSettings,
 } from "@/shell/navigation/model"
+import { RefineDefaults, type RefineSettings } from "@/composer/refine"
 import { normalizeLayout } from "@/shell/navigation/row-layout"
 
 export type Settings = typeof settingsSchema.Type
@@ -280,6 +281,8 @@ export const settingsSchema = Persistence.struct({
   notifications: notificationsSchema,
   sounds: soundsSchema,
   navigation: Persistence.optional(navigationSchema),
+  // The app-level defaults the enhanced-prompt options fall back to; sessions override them in their metadata.
+  refine: Persistence.optional(RefineDefaults),
 })
 
 function storedTimelineCategory(category: TimelineCategory) {
@@ -381,6 +384,13 @@ export const settingsPersistence = Persistence.migrate(
 
 // SMIOpenCode factory defaults: the configured reference machine's choices, so a fresh install
 // opens the way the fork ships. Upstream's defaults differ; this fork replaces them wholesale.
+/** Enhanced prompts start off everywhere; a session turns them on in its own Utilities menu. */
+export const refineDefaultSettings: RefineSettings = {
+  enabled: false,
+  modes: { "fix-language": false, "rephrase-context": false, "translate-en": false },
+  combined: false,
+}
+
 export const defaultSettings: Settings = {
   general: {
     timelineDetail: { ...timelinePresets[2].value },
@@ -414,6 +424,7 @@ export const defaultSettings: Settings = {
     errors: "nope-03",
     interfaceEnabled: true,
   },
+  refine: refineDefaultSettings,
 }
 
 function withFallback<T>(read: () => T | undefined, fallback: T) {
@@ -770,6 +781,12 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
           return Object.entries(store.permissions?.autoApproveProjects ?? {}).some(
             ([key, value]) => value && key.startsWith(prefix),
           )
+        },
+      },
+      refine: {
+        defaults: withFallback(() => store.refine, refineDefaultSettings),
+        setDefaults(value: RefineSettings) {
+          setStore("refine", structuredClone(unwrap(value)))
         },
       },
       workspaces: {
