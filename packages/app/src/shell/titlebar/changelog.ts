@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.14",
+    date: "2026-12-14",
+    notes: ["The Prompts only timeline filter shows only the prompts, without the shell, edit and question rows the other presets keep"],
+  },
+  {
     version: "1.11.13",
     date: "2026-12-14",
     notes: ["The Explorer context menu groups the two folder items under a SMIOpenCode submenu"],
