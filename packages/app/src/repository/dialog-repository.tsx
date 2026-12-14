@@ -12,6 +12,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import type { ServerApi } from "@/runtime/server/api"
 import { ServerConnection } from "@/runtime/server/registry"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
+import { showProgressToast } from "@/shell/notifications/progress-toast"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
 
@@ -153,6 +154,7 @@ export function DialogRepository(props: {
     if (state.importing) return
 
     setState({ importing: entry.id })
+    const progress = showProgressToast(language.t("toast.repository.importing"))
     void props.api.experimental.repository
       .get({ id: entry.id })
       .then((full) =>
@@ -165,6 +167,7 @@ export function DialogRepository(props: {
         ),
       )
       .then((session) => {
+        progress.finish()
         dialog.close()
         sessions.openProjectSession(props.conn, props.directory, session)
         showToast({
@@ -175,6 +178,7 @@ export function DialogRepository(props: {
         })
       })
       .catch((cause: unknown) => {
+        progress.finish()
         setState({ importing: undefined })
         showToast({
           title: language.t("dialog.repository.import.failed"),

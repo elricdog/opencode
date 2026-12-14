@@ -34,6 +34,7 @@ import { sessionTreeIDs } from "@/session/requests/session-request-tree"
 import { projectSettingsKey, useSettings } from "@/settings/model"
 import { errorMessage } from "@/shell/layout/helpers"
 import { sessionStatus } from "@/shell/layout/project-avatar-state"
+import { showProgressToast } from "@/shell/notifications/progress-toast"
 import { showToast } from "@/shell/notifications/toast"
 import { tabKey, useTabs, type Tab } from "@/shell/tabs/tabs"
 import { notifySessionTabsRemoved } from "./session-events"
@@ -742,22 +743,30 @@ function EnabledSidebarSelectionProvider(props: ParentProps<{ mode: string }>) {
     if (targets.length === 0) return
     clear()
 
+    const progress = showProgressToast(language.t("toast.repository.publishing"), targets.length)
+
     void Promise.allSettled(
       targets.map(async (target) => {
-        const ctx = global.serverCtx(target.server)
+        try {
+          const ctx = global.serverCtx(target.server)
 
-        if (!ctx) throw new Error("Server context missing")
+          if (!ctx) throw new Error("Server context missing")
 
-        const data = await fetchSessionExport({ sessionID: target.session.id, api: ctx.sdk.api })
+          const data = await fetchSessionExport({ sessionID: target.session.id, api: ctx.sdk.api })
 
-        await ctx.sdk.api.experimental.repository.publish({
-          title: sessionTitle(target.session.title) ?? language.t("session.tab.session"),
-          project: getFilename(target.session.location.directory),
-          size: new TextEncoder().encode(JSON.stringify(data)).length,
-          export: data,
-        })
+          await ctx.sdk.api.experimental.repository.publish({
+            title: sessionTitle(target.session.title) ?? language.t("session.tab.session"),
+            project: getFilename(target.session.location.directory),
+            size: new TextEncoder().encode(JSON.stringify(data)).length,
+            export: data,
+          })
+        } finally {
+          progress.step()
+        }
       }),
     ).then((results) => {
+      progress.finish()
+
       const success = results.filter((result) => result.status === "fulfilled").length
       const failed = results.length - success
 

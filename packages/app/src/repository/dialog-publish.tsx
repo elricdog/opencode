@@ -8,6 +8,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import type { ServerApi } from "@/runtime/server/api"
 import { getFilename } from "@opencode/util/path"
+import { showProgressToast } from "@/shell/notifications/progress-toast"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
 import { fetchSessionExport, type SessionExportData } from "@/session/commands/export"
@@ -68,6 +69,7 @@ export function DialogPublish(props: { api: ServerApi; sessionID: string; title:
     if (!name) return
 
     setPublishing(true)
+    const progress = showProgressToast(language.t("toast.repository.publishing.single"))
     void fetchSessionExport({ sessionID: props.sessionID, api: props.api })
       .then((data) =>
         props.api.experimental.repository.publish({
@@ -97,7 +99,10 @@ export function DialogPublish(props: { api: ServerApi; sessionID: string; title:
           description: errorMessage(cause, language.t("common.requestFailed")),
         })
       })
-      .finally(() => setPublishing(false))
+      .finally(() => {
+        progress.finish()
+        setPublishing(false)
+      })
   }
 
   const suggestTags = () => {
