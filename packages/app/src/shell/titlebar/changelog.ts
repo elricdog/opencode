@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.34",
+    date: "2026-12-14",
+    notes: [
+      "Settings > Projects gains up and down arrows that set the order the sidebar shows the projects in",
+      "The Settings > Groups color pickers show each group's actual color, with a ring on the selected one",
+    ],
+  },
+  {
     version: "1.11.33",
     date: "2026-12-14",
     notes: [
