@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.3",
+    date: "2026-12-14",
+    notes: [
+      "The MCP extensions toggle in Settings > Extensions now persists: enabled and disabled servers keep their state across restarts",
+    ],
+  },
+  {
     version: "1.11.2",
     date: "2026-12-14",
     notes: [
