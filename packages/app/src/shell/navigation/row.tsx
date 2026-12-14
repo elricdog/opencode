@@ -909,7 +909,8 @@ function Meta(props: { icon: string; text: string; form: ItemForm; tooltip?: str
         </Tooltip>
       }
     >
-      <Show when={props.tooltip && props.tooltip !== props.text} fallback={named()}>
+      {/* A tooltip shows even when it repeats the name: the name truncates, the tooltip stays whole. */}
+      <Show when={props.tooltip} fallback={named()}>
         <Tooltip placement="top" value={props.tooltip} class={`min-w-0 shrink ${props.class ?? ""}`}>
           {named("w-full")}
         </Tooltip>
