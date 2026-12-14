@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.11",
+    date: "2026-12-14",
+    notes: [
+      "The enhanced prompts dialog explains what each improvement does and offers a combined run mode that applies every active improvement in a single request",
+      "Sending a prompt with enhanced prompts on shows a progress toast per request to the model, so the wait never looks like a hang",
+    ],
+  },
+  {
     version: "1.11.10",
     date: "2026-12-14",
     notes: [
