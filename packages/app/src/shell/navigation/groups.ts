@@ -61,6 +61,21 @@ export function assignGroup(state: NavigationGroups, key: NavigationKey, group: 
   return { ...state, groups: withoutEmpty(state.groups, membership, state.membership[key] ?? []), membership }
 }
 
+/** Moves a group before `before` in the group list, or to the end. A missing `before` puts it first. */
+export function moveGroup(state: NavigationGroups, id: string, before: string | undefined) {
+  if (before === id) return state
+  const moving = state.groups.find((group) => group.id === id)
+
+  if (!moving) return state
+  const rest = state.groups.filter((group) => group.id !== id)
+  const index = before === undefined ? rest.length : Math.max(0, rest.findIndex((group) => group.id === before))
+  const groups = [...rest.slice(0, index), moving, ...rest.slice(index)]
+
+  if (groups.length === state.groups.length && groups.every((group, i) => group === state.groups[i])) return state
+
+  return { ...state, groups }
+}
+
 /** Moves a session before `before` in manual order, or to the end. */
 export function moveSession(state: NavigationGroups, key: NavigationKey, before: NavigationKey | undefined) {
   if (before === key) return state
@@ -141,6 +156,7 @@ export function createNavigationGroups() {
     rename: (id: string, name: string) => apply((value) => renameGroup(value, id, name)),
     recolor: (id: string, color: GroupColor) => apply((value) => recolorGroup(value, id, color)),
     ungroup: (id: string) => apply((value) => ungroup(value, id)),
+    reorderGroup: (id: string, before: string | undefined) => apply((value) => moveGroup(value, id, before)),
     assign: (key: NavigationKey, group: string | undefined) => apply((value) => assignGroup(value, key, group)),
     move: (key: NavigationKey, before: NavigationKey | undefined) => apply((value) => moveSession(value, key, before)),
     prune: (keep: (key: NavigationKey) => boolean) => apply((value) => pruneGroups(value, keep)),

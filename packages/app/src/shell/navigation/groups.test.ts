@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { EMPTY_NAVIGATION_GROUPS, navigationKey, type NavigationGroups } from "./model"
-import { assignGroup, createGroup, moveSession, pruneGroups, recolorGroup, renameGroup, ungroup } from "./groups"
+import { assignGroup, createGroup, moveGroup, moveSession, pruneGroups, recolorGroup, renameGroup, ungroup } from "./groups"
 
 const key = (id: string) => navigationKey("local", id)
 
@@ -84,6 +84,21 @@ describe("navigation groups", () => {
     expect(moveSession(base, a, b)).toBe(base)
     expect(moveSession(base, c, undefined)).toBe(base)
     expect(moveSession(base, a, a)).toBe(base)
+  })
+
+  test("moveGroup places a group before another, or at the end", () => {
+    const three: NavigationGroups = { ...base, groups: [group("g1"), group("g2"), group("g3")] }
+
+    expect(moveGroup(three, "g3", "g1").groups.map((item) => item.id)).toEqual(["g3", "g1", "g2"])
+    expect(moveGroup(three, "g1", undefined).groups.map((item) => item.id)).toEqual(["g2", "g3", "g1"])
+  })
+
+  test("moveGroup returns the same state when the order does not change or the group is unknown", () => {
+    const three: NavigationGroups = { ...base, groups: [group("g1"), group("g2")] }
+
+    expect(moveGroup(three, "g1", "g2")).toBe(three)
+    expect(moveGroup(three, "g2", undefined)).toBe(three)
+    expect(moveGroup(three, "missing", "g1")).toBe(three)
   })
 
   test("pruneGroups drops membership and order of rejected sessions but keeps groups", () => {

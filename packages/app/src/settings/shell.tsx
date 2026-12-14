@@ -24,6 +24,7 @@ import { SettingsServerUnavailable } from "./servers/unavailable"
 import { useSettingsServers, useSettingsServersLoaded } from "./servers/inventory"
 import { serverPagesConnection } from "./servers/machine"
 import { SettingsTools } from "./tools/tools"
+import { SettingsGroups } from "./groups/groups"
 import { SettingsWorkspaces } from "./workspaces/workspaces"
 import { useWorkspacesPrefetch } from "./workspaces/queries"
 import { SettingsProjects } from "./workspaces/projects"
@@ -46,7 +47,6 @@ const rootClientTabs = [
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
   { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },
-  { value: "tools", icon: pageIcons.tools, label: "settings.tab.tools" },
 ] as const
 
 const serverTabs = [
@@ -54,7 +54,9 @@ const serverTabs = [
   { value: "models", icon: pageIcons.models, label: "settings.models.title" },
   { value: "roles", icon: pageIcons.roles, label: "settings.roles.title" },
   { value: "secrets", icon: pageIcons.secrets, label: "settings.tab.secrets" },
+  { value: "tools", icon: pageIcons.tools, label: "settings.tab.tools" },
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
+  { value: "groups", icon: pageIcons.groups, label: "settings.tab.groups" },
   { value: "projects", icon: pageIcons.projects, label: "settings.tab.projects" },
   { value: "workspaces", icon: pageIcons.workspaces, label: "settings.tab.workspaces" },
 ] as const
@@ -316,6 +318,9 @@ function RootSettings() {
           )}
         </Show>
       </SettingsPanel>
+      <SettingsPanel value="groups">
+        <SettingsGroups />
+      </SettingsPanel>
       <PluginSettingsPages />
       <SettingsPanel value="experimental">
         <SettingsExperimental />
@@ -329,7 +334,8 @@ function RootSettings() {
         fallback={
           <Show when={surface.server()}>
             {(entry) => (
-              <For each={visibleServerTabs()}>
+              // Tools and Groups render their own panels outside this scope, so the fallback skips them.
+              <For each={visibleServerTabs().filter((item) => item.value !== "tools" && item.value !== "groups")}>
                 {(item) => (
                   <SettingsPanel value={item.value}>
                     <SettingsServerUnavailable

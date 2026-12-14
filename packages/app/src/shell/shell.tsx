@@ -124,7 +124,9 @@ function SettingsWindowShell(props: ParentProps) {
       </Show>
       <main class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-start contain-content">
         <PluginServerCover>
-          <Suspense>{props.children}</Suspense>
+          <NavigationGroupsProvider>
+            <Suspense>{props.children}</Suspense>
+          </NavigationGroupsProvider>
         </PluginServerCover>
       </main>
       <ToastRegion />
