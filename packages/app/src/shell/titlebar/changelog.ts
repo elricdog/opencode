@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.8",
+    date: "2026-12-14",
+    notes: [
+      "Settings > Models moves Tools just above Extensions, and a new Settings > Groups section renames, recolors, reorders, creates and deletes the sidebar tab groups",
+    ],
+  },
+  {
     version: "1.11.7",
     date: "2026-12-14",
     notes: [
