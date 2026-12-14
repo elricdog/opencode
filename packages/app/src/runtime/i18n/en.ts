@@ -841,6 +841,7 @@ export const dict = {
   "home.projects.all": "All projects",
   "home.groups": "Groups",
   "home.groups.all": "All groups",
+  "home.groups.none": "No group assigned",
   "home.project.add": "Add project",
   "home.project.missing.title": "Project folder not found",
   "home.project.missing.description": "The folder for {{name}} no longer exists.",

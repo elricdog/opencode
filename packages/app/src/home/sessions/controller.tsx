@@ -42,6 +42,7 @@ import { useProjectImport } from "@/home/projects/import-session"
 import { useNavigationGroups } from "@/shell/navigation/groups-provider"
 import { navigationKey } from "@/shell/navigation/model"
 import { archiveHomeSession } from "./archive"
+import { HOME_GROUP_NONE } from "./group-scope"
 import { homeSessionsQuery, lookupHomeSession, projectSessionDirectories, projectSessionsQuery } from "./queries"
 import {
   HOME_SESSIONS_STALE_MS,
@@ -276,14 +277,19 @@ export function createHomeSessionsController(home: HomeController) {
     const membership = navGroups.state().membership
     const serverKey = ServerConnection.key(conn)
 
-    return records.filter((record) => membership[navigationKey(serverKey, record.session.id)] === filter)
+    return records.filter((record) =>
+      filter === HOME_GROUP_NONE
+        ? membership[navigationKey(serverKey, record.session.id)] === undefined
+        : membership[navigationKey(serverKey, record.session.id)] === filter,
+    )
   }
 
   // A group deleted elsewhere leaves its filter pointing at nothing; the list falls back to all groups.
   createEffect(() => {
     const filter = groupFilter()
 
-    if (filter && !navGroups.groups().some((group) => group.id === filter)) setGroupFilter(undefined)
+    if (filter && filter !== HOME_GROUP_NONE && !navGroups.groups().some((group) => group.id === filter))
+      setGroupFilter(undefined)
   })
 
   const allRecords = createMemo(() => recordsFor(indexedSessions))

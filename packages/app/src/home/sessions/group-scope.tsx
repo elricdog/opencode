@@ -7,6 +7,9 @@ import { MenuScroll } from "@opencode/ui/menu-scroll"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { NavigationGroup } from "@/shell/navigation/model"
 
+/** The filter value for sessions no navigation group holds. */
+export const HOME_GROUP_NONE = "__none__"
+
 /** The group picker at the end of Home's search field: narrows the session list to one navigation group. */
 export function HomeGroupScope(props: {
   groups: () => readonly NavigationGroup[]
@@ -19,7 +22,10 @@ export function HomeGroupScope(props: {
   let trigger: HTMLButtonElement | undefined
 
   const selectedGroup = createMemo(() => props.groups().find((group) => group.id === props.selected()))
-  const label = () => selectedGroup()?.name ?? language.t("home.groups.all")
+
+  const label = () =>
+    selectedGroup()?.name ??
+    (props.selected() === HOME_GROUP_NONE ? language.t("home.groups.none") : language.t("home.groups.all"))
 
   return (
     <Show when={props.groups().length > 0}>
@@ -59,6 +65,21 @@ export function HomeGroupScope(props: {
             class="z-50 max-h-[min(70dvh,var(--kb-popper-content-available-height))] w-56 overflow-hidden rounded-[10px] bg-v2-background-bg-base p-1.5 shadow-[var(--v2-elevation-floating)] outline-none data-[expanded]:animate-in data-[expanded]:fade-in data-[expanded]:slide-in-from-top-2 duration-150 ease-out motion-reduce:animate-none"
           >
             <MenuScroll class="max-h-64" viewportClass="flex flex-col gap-px p-1">
+              <button
+                type="button"
+                data-action="home-group-scope-option"
+                aria-pressed={props.selected() === undefined}
+                class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
+                classList={{ "bg-v2-overlay-simple-overlay-hover": props.selected() === undefined }}
+                onClick={() => {
+                  props.onSelect(undefined)
+                  setState("open", false)
+                }}
+              >
+                <span class="block size-3 shrink-0" />
+                <span class="min-w-0 truncate">{language.t("home.groups.all")}</span>
+              </button>
+              <div class="h-px bg-v2-border-border-base" />
               <For each={props.groups()}>
                 {(group) => (
                   <button
@@ -81,6 +102,21 @@ export function HomeGroupScope(props: {
                   </button>
                 )}
               </For>
+              <div class="h-px bg-v2-border-border-base" />
+              <button
+                type="button"
+                data-action="home-group-scope-option"
+                aria-pressed={props.selected() === HOME_GROUP_NONE}
+                class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
+                classList={{ "bg-v2-overlay-simple-overlay-hover": props.selected() === HOME_GROUP_NONE }}
+                onClick={() => {
+                  props.onSelect(HOME_GROUP_NONE)
+                  setState("open", false)
+                }}
+              >
+                <span class="block size-3 shrink-0" />
+                <span class="min-w-0 truncate">{language.t("home.groups.none")}</span>
+              </button>
             </MenuScroll>
           </Popover.Content>
         </Popover.Portal>
