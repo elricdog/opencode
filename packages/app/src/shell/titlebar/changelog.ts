@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.6",
+    date: "2026-12-14",
+    notes: ["In settings, the wheel scrolls only the option panel's content and the sidebar stays beside it"],
+  },
+  {
     version: "1.12.5",
     date: "2026-12-14",
     notes: [
