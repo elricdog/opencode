@@ -3,6 +3,7 @@ import { createStore } from "solid-js/store"
 import type { Accessor } from "solid-js"
 import { Menu } from "@opencode/ui/menu"
 import { Button } from "@opencode/ui/button"
+import { TextInput } from "@opencode/ui/text-input"
 import { Collapsible } from "@opencode/ui/collapsible"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Icon } from "@opencode/ui/icon"
@@ -15,7 +16,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
-import { toolTree } from "@/settings/tools/groups"
+import { toolTree, type ToolTree } from "@/settings/tools/groups"
 import { useSettings } from "@/settings/model"
 import { useCommand } from "@/shell/commands/command"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
@@ -27,6 +28,7 @@ type ToolsState = {
   entries: ToolCatalogEntry[]
   permissions: Permissions
   pending: string
+  query: string
 }
 
 type RefineState = {
@@ -102,6 +104,7 @@ function DialogSessionTools(props: { sessionID: string }) {
     entries: [],
     permissions: [],
     pending: "",
+    query: "",
   })
 
   const [open, setOpen] = createStore<Record<string, boolean>>({})
@@ -114,6 +117,22 @@ function DialogSessionTools(props: { sessionID: string }) {
   })
 
   const tree = createMemo(() => toolTree(state.entries))
+
+  // The search hides groups without a match and opens the ones that have one, so a query lands on its rows.
+  const searching = createMemo(() => state.query.trim() !== "")
+
+  const visibleTree = createMemo((): ToolTree => {
+    const query = state.query.trim().toLowerCase()
+
+    if (query === "") return tree()
+
+    return tree()
+      .map(
+        ([group, rows]) =>
+          [group, rows.filter((row) => row.entries.some((entry) => entry.name.toLowerCase().includes(query)))] as const,
+      )
+      .filter(([, rows]) => rows.length > 0)
+  })
 
   const denied = createMemo(() =>
     new Set(
@@ -162,6 +181,13 @@ function DialogSessionTools(props: { sessionID: string }) {
               </span>
             }
           >
+            <TextInput
+              type="text"
+              value={state.query}
+              onInput={(event) => setState({ query: event.currentTarget.value })}
+              placeholder={language.t("dialog.tools.search")}
+              aria-label={language.t("dialog.tools.search")}
+            />
             <div class="flex items-center justify-end gap-2">
               <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(true)}>
                 {language.t("dialog.tools.expandAll")}
@@ -170,69 +196,86 @@ function DialogSessionTools(props: { sessionID: string }) {
                 {language.t("dialog.tools.collapseAll")}
               </Button>
             </div>
-            <MenuScroll class="max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base">
-              <div class="flex flex-col gap-1 p-2" data-slot="menu-scroll-content">
-                <For each={tree()}>
-                  {([group, rows]) => {
-                    const actions = () => rows.map((row) => row.action)
-                    const on = () => !actions().some((action) => denied().has(action))
+            <Show
+              when={visibleTree().length > 0}
+              fallback={
+                <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted py-4 text-center">
+                  {language.t("dialog.tools.noMatches")}
+                </span>
+              }
+            >
+              <MenuScroll class="max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base">
+                <div class="flex flex-col gap-1 p-2" data-slot="menu-scroll-content">
+                  <For each={visibleTree()}>
+                    {([group, rows]) => {
+                      // The group switch covers every action of the group; the search only narrows what shows.
+                      const actions = () => (tree().find(([key]) => key === group)?.[1] ?? []).map((row) => row.action)
+                      const on = () => !actions().some((action) => denied().has(action))
 
-                    return (
-                      <Collapsible open={open[group] ?? false} onOpenChange={(value: boolean) => setOpen(group, value)}>
-                        <div class="flex items-center gap-2">
-                          <Collapsible.Trigger class="flex min-w-0 flex-1 items-center gap-2 rounded-[4px] px-2 py-1 text-left hover:bg-v2-overlay-simple-overlay-hover">
-                            <Collapsible.Arrow />
-                            <span class="text-[13px] leading-[var(--line-height-compact)] truncate">
-                              {language.t(groupLabels[group] ?? "settings.tools.group.external")}
-                            </span>
-                            <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
-                              {rows.length}
-                            </span>
-                          </Collapsible.Trigger>
-                          <Switch
-                            checked={on()}
-                            disabled={state.pending !== ""}
-                            aria-label={language.t(groupLabels[group] ?? "settings.tools.group.external")}
-                            onChange={(checked) => setActions(actions(), checked)}
-                          />
-                        </div>
-                        <Collapsible.Content>
-                          <div class="flex flex-col gap-1 ps-7 pe-2 pb-1">
-                            <For each={rows}>
-                              {(row) => {
-                                const names = () => row.entries.map((item) => item.name).join(", ")
-                                const disabled = () => row.entries.some((entry) => entry.disabled)
-
-                                return (
-                                  <div class="flex items-center gap-3 rounded-[4px] px-2 py-1">
-                                    <div class="flex min-w-0 flex-1 flex-col">
-                                      <span class="text-[13px] leading-[var(--line-height-compact)] font-mono truncate">
-                                        {names()}
-                                      </span>
-                                      <Show when={disabled()}>
-                                        <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint truncate">
-                                          {language.t("dialog.tools.disabled")}
-                                        </span>
-                                      </Show>
-                                    </div>
-                                    <Switch
-                                      checked={!denied().has(row.action)}
-                                      disabled={disabled() || state.pending !== ""}
-                                      aria-label={names()}
-                                      onChange={(checked) => setActions([row.action], checked)}
-                                    />
-                                  </div>
-                                )
-                              }}
-                            </For>
+                      return (
+                        <Collapsible
+                          open={searching() || (open[group] ?? false)}
+                          onOpenChange={(value: boolean) => setOpen(group, value)}
+                        >
+                          <div class="flex items-center gap-2">
+                            <Collapsible.Trigger class="flex min-w-0 flex-1 items-center gap-2 rounded-[4px] px-2 py-1 text-left hover:bg-v2-overlay-simple-overlay-hover">
+                              <Collapsible.Arrow />
+                              <span class="text-[13px] leading-[var(--line-height-compact)] truncate">
+                                {language.t(groupLabels[group] ?? "settings.tools.group.external")}
+                              </span>
+                              <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                                {rows.length}
+                              </span>
+                            </Collapsible.Trigger>
+                            <Switch
+                              checked={on()}
+                              disabled={state.pending !== ""}
+                              aria-label={language.t(groupLabels[group] ?? "settings.tools.group.external")}
+                              onChange={(checked) => setActions(actions(), checked)}
+                            />
                           </div>
-                        </Collapsible.Content>
-                      </Collapsible>
-                    )
-                  }}
-                </For>
-              </div>
-            </MenuScroll>
+                          <Collapsible.Content>
+                            <div class="flex flex-col gap-1 ps-7 pe-2 pb-1">
+                              <For each={rows}>
+                                {(row) => {
+                                  const names = () => row.entries.map((item) => item.name).join(", ")
+                                  const disabled = () => row.entries.some((entry) => entry.disabled)
+
+                                  return (
+                                    <div class="flex items-start gap-3 rounded-[4px] px-2 py-1">
+                                      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <For each={row.entries}>
+                                          {(entry) => (
+                                            <span class="text-[13px] leading-[var(--line-height-compact)] font-mono truncate">
+                                              {entry.name}
+                                            </span>
+                                          )}
+                                        </For>
+                                        <Show when={disabled()}>
+                                          <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint truncate">
+                                            {language.t("dialog.tools.disabled")}
+                                          </span>
+                                        </Show>
+                                      </div>
+                                      <Switch
+                                        checked={!denied().has(row.action)}
+                                        disabled={disabled() || state.pending !== ""}
+                                        aria-label={names()}
+                                        onChange={(checked) => setActions([row.action], checked)}
+                                      />
+                                    </div>
+                                  )
+                                }}
+                              </For>
+                            </div>
+                          </Collapsible.Content>
+                        </Collapsible>
+                      )
+                    }}
+                  </For>
+                </div>
+              </MenuScroll>
+            </Show>
           </Show>
         </DialogBody>
         <DialogFooter>

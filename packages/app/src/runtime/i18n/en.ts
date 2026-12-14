@@ -580,6 +580,8 @@ export const dict = {
   "dialog.tools.disabled": "Disabled in Settings",
   "dialog.tools.expandAll": "Expand all",
   "dialog.tools.collapseAll": "Collapse all",
+  "dialog.tools.search": "Search tools",
+  "dialog.tools.noMatches": "No tools match this search.",
   "dialog.refine.title": "Enhanced prompts",
   "dialog.refine.description": "Improves the prompt with the configured model before sending.",
   "dialog.refine.enable": "Apply improvements before sending",
