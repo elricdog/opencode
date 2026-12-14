@@ -3,6 +3,7 @@ import { createStore } from "solid-js/store"
 import type { Accessor } from "solid-js"
 import { Menu } from "@opencode/ui/menu"
 import { Button } from "@opencode/ui/button"
+import { Collapsible } from "@opencode/ui/collapsible"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Icon } from "@opencode/ui/icon"
 import { Switch } from "@opencode/ui/switch"
@@ -14,6 +15,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
+import { toolTree } from "@/settings/tools/groups"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
 
 type Permissions = NonNullable<SessionInfo["permissions"]>
@@ -30,9 +32,6 @@ type RefineState = {
   settings: RefineSettings
   pending: boolean
 }
-
-const denyRules = (permissions: Permissions, action: string) =>
-  permissions.filter((rule) => rule.action !== action || rule.resource !== "*" || rule.effect !== "deny")
 
 /** The composer's Utilities menu: per-session tools and the enhanced-prompt settings. */
 export function ComposerUtilities(props: { sessionID: Accessor<string | undefined>; disabled: Accessor<boolean> }) {
@@ -72,6 +71,20 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
   )
 }
 
+const groupLabels = {
+  files: "settings.tools.group.files",
+  editing: "settings.tools.group.editing",
+  shell: "settings.tools.group.shell",
+  web: "settings.tools.group.web",
+  sessions: "settings.tools.group.sessions",
+  workspaces: "settings.tools.group.workspaces",
+  media: "settings.tools.group.media",
+  planning: "settings.tools.group.planning",
+  automation: "settings.tools.group.automation",
+  opencode: "settings.tools.group.opencode",
+  external: "settings.tools.group.external",
+}
+
 /** The session's active tools: Settings stays the baseline, and a switch here redefines the session only. */
 function DialogSessionTools(props: { sessionID: string }) {
   const dialog = useDialog()
@@ -85,12 +98,16 @@ function DialogSessionTools(props: { sessionID: string }) {
     pending: "",
   })
 
+  const [open, setOpen] = createStore<Record<string, boolean>>({})
+
   createEffect(() => {
     void Promise.all([sdk.api.tool.list(), sdk.api.session.get({ sessionID: props.sessionID })]).then(
       ([tools, session]) => setState({ status: "ready", entries: tools.data, permissions: session.permissions ?? [] }),
       () => setState({ status: "failed", entries: [], permissions: [] }),
     )
   })
+
+  const tree = createMemo(() => toolTree(state.entries))
 
   const denied = createMemo(() =>
     new Set(
@@ -100,12 +117,14 @@ function DialogSessionTools(props: { sessionID: string }) {
     ),
   )
 
-  const toggle = (entry: ToolCatalogEntry, enabled: boolean) => {
+  const setAll = (value: boolean) => setOpen(Object.fromEntries(tree().map(([group]) => [group, value])))
+
+  const setActions = (actions: readonly string[], enabled: boolean) => {
     if (state.pending) return
 
-    setState({ pending: entry.permissionAction })
-    const rules = denyRules(state.permissions, entry.permissionAction)
-    const next = enabled ? rules : [...rules, { action: entry.permissionAction, resource: "*", effect: "deny" as const }]
+    setState({ pending: "bulk" })
+    const others = state.permissions.filter((rule) => !actions.includes(rule.action))
+    const next = enabled ? others : [...others, ...actions.map((action) => ({ action, resource: "*", effect: "deny" as const }))]
 
     void sdk.api.session
       .update({ sessionID: props.sessionID, permissions: next })
@@ -120,9 +139,9 @@ function DialogSessionTools(props: { sessionID: string }) {
   }
 
   return (
-    <Dialog class="session-tools-dialog">
+    <Dialog class="session-tools-dialog" size="tall" fit>
       <DialogTitle>{language.t("dialog.tools.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-3 px-4 pb-4">
+      <DialogBody class="flex flex-col gap-4 px-5 pb-5">
         <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
           {language.t("dialog.tools.description")}
         </span>
@@ -134,29 +153,72 @@ function DialogSessionTools(props: { sessionID: string }) {
             </span>
           }
         >
-          <MenuScroll class="max-h-[40vh] min-h-0 rounded-[6px] border border-v2-border-border-base">
-            <div class="flex flex-col p-1" data-slot="menu-scroll-content">
-              <For each={state.entries}>
-                {(entry) => {
-                  const on = () => !denied().has(entry.permissionAction)
+          <div class="flex items-center justify-end gap-2">
+            <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(true)}>
+              {language.t("dialog.tools.expandAll")}
+            </Button>
+            <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(false)}>
+              {language.t("dialog.tools.collapseAll")}
+            </Button>
+          </div>
+          <MenuScroll class="max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base">
+            <div class="flex flex-col gap-1 p-2" data-slot="menu-scroll-content">
+              <For each={tree()}>
+                {([group, rows]) => {
+                  const actions = () => rows.map((row) => row.action)
+                  const on = () => !actions().some((action) => denied().has(action))
 
                   return (
-                    <div class="flex items-center gap-3 rounded-[4px] px-2 py-1">
-                      <div class="flex min-w-0 flex-1 flex-col">
-                        <span class="text-[13px] leading-[var(--line-height-compact)] truncate">{entry.name}</span>
-                        <Show when={entry.disabled}>
-                          <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint truncate">
-                            {language.t("dialog.tools.disabled")}
+                    <Collapsible open={open[group] ?? false} onOpenChange={(value: boolean) => setOpen(group, value)}>
+                      <div class="flex items-center gap-2">
+                        <Collapsible.Trigger class="flex min-w-0 flex-1 items-center gap-2 rounded-[4px] px-2 py-1 text-left hover:bg-v2-overlay-simple-overlay-hover">
+                          <Collapsible.Arrow />
+                          <span class="text-[13px] leading-[var(--line-height-compact)] truncate">
+                            {language.t(groupLabels[group] ?? "settings.tools.group.external")}
                           </span>
-                        </Show>
+                          <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                            {rows.length}
+                          </span>
+                        </Collapsible.Trigger>
+                        <Switch
+                          checked={on()}
+                          disabled={state.pending !== ""}
+                          aria-label={language.t(groupLabels[group] ?? "settings.tools.group.external")}
+                          onChange={(checked) => setActions(actions(), checked)}
+                        />
                       </div>
-                      <Switch
-                        checked={on()}
-                        disabled={entry.disabled || state.pending !== ""}
-                        aria-label={entry.name}
-                        onChange={(checked) => toggle(entry, checked)}
-                      />
-                    </div>
+                      <Collapsible.Content>
+                        <div class="flex flex-col gap-1 ps-7 pe-2 pb-1">
+                          <For each={rows}>
+                            {(row) => {
+                              const names = () => row.entries.map((item) => item.name).join(", ")
+                              const disabled = () => row.entries.some((entry) => entry.disabled)
+
+                              return (
+                                <div class="flex items-center gap-3 rounded-[4px] px-2 py-1">
+                                  <div class="flex min-w-0 flex-1 flex-col">
+                                    <span class="text-[13px] leading-[var(--line-height-compact)] font-mono truncate">
+                                      {names()}
+                                    </span>
+                                    <Show when={disabled()}>
+                                      <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint truncate">
+                                        {language.t("dialog.tools.disabled")}
+                                      </span>
+                                    </Show>
+                                  </div>
+                                  <Switch
+                                    checked={!denied().has(row.action)}
+                                    disabled={disabled() || state.pending !== ""}
+                                    aria-label={names()}
+                                    onChange={(checked) => setActions([row.action], checked)}
+                                  />
+                                </div>
+                              )
+                            }}
+                          </For>
+                        </div>
+                      </Collapsible.Content>
+                    </Collapsible>
                   )
                 }}
               </For>
