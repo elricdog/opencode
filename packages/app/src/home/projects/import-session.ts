@@ -3,9 +3,11 @@ import { toaster } from "@opencode/ui/toast"
 import { createSignal, onCleanup, untrack } from "solid-js"
 import { Option, Schema } from "effect"
 import { useLanguage } from "@/runtime/i18n/language"
+import { Persist, persisted } from "@/runtime/persistence/storage"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
+import { getDirectory } from "@opencode/util/path"
 import { errorMessage } from "@/shell/layout/helpers"
 import { showToast } from "@/shell/notifications/toast"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
@@ -32,6 +34,14 @@ export function useProjectImport() {
 
   const currentPath = () => location.pathname + location.search
   const [importState, setImportState] = createSignal(INITIAL_PROJECT_IMPORT_STATE)
+
+  // The picker reopens where the last import read from, so repeating an import skips the folder walk.
+  const [lastDirectory, setLastDirectory] = persisted(
+    Persist.global("session-import-directory"),
+    Schema.Struct({ directory: Schema.String }),
+    { directory: "" },
+  )
+
   let pendingToast: number | undefined
 
   const dispatchImport = (event: ProjectImportEvent) => {
@@ -57,13 +67,19 @@ export function useProjectImport() {
           {
             title: language.t("command.session.import"),
             multiple: true,
+            defaultPath: lastDirectory.directory === "" ? undefined : lastDirectory.directory,
           },
           async (file) => {
             picked.push(file)
           },
         )
         .then(
-          () => dispatchImport({ type: "picker.closed", attempt: effect.attempt, files: picked }),
+          () => {
+            const directory = getDirectory(picked.at(0) ? platform.getPathForFile?.(picked[0]) : undefined)
+
+            if (directory) setLastDirectory({ directory })
+            dispatchImport({ type: "picker.closed", attempt: effect.attempt, files: picked })
+          },
           (cause: unknown) => dispatchImport({ type: "picker.failed", attempt: effect.attempt, cause }),
         )
 
