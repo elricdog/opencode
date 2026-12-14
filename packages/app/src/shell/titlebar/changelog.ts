@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.5",
+    date: "2026-12-14",
+    notes: [
+      "Maximizing the session repository gallery now fills the window, winning over the dialog size CSS",
+      "The ServerIA API key set in settings is picked up by the running background service without a restart",
+    ],
+  },
+  {
     version: "1.12.4",
     date: "2026-12-14",
     notes: [
