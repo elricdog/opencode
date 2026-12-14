@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.1",
+    date: "2026-12-14",
+    notes: [
+      "A new Roles section in Preferences lists every SMIOpenCode surface as a toggle and saves roles, so a simpler environment can hide the advanced ones",
+    ],
+  },
+  {
     version: "1.12.0",
     date: "2026-12-14",
     notes: ["The 1.12 milestone: the same build as 1.11.37, closing the 1.11 series"],
