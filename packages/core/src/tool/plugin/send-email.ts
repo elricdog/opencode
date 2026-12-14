@@ -53,7 +53,16 @@ export const Plugin = {
               content: result.message_id ?? result.id ?? "sent",
               metadata: { ok: result.ok, accepted: result.accepted },
             }
-          }).pipe(Effect.mapError((error) => new ToolFailure({ message: "Unable to send the email", error }))),
+          }).pipe(
+            // The cause names the real failure (missing key, gateway status, decode); hiding it
+            // behind one generic message leaves logs and the model with nothing to act on.
+            Effect.mapError((error) =>
+              new ToolFailure({
+                message: `Unable to send the email: ${error instanceof Error ? error.message : String(error)}`,
+                error,
+              }),
+            ),
+          ),
       }),
     )
   }),
