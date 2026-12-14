@@ -541,6 +541,7 @@ export const dict = {
   "settings.permissions.tool.doom_loop.description": "Detecteu trucades d'eines repetides amb entrada idèntica",
   "session.delete.failed.title": "No s'ha pogut suprimir la sessió",
   "session.delete.title": "Suprimeix la sessió",
+  "session.import.invalid": "Aquest fitxer no és una exportació de sessió OpenCode",
   "session.delete.confirm": 'Voleu suprimir la sessió "{{name}}"?',
   "session.delete.button": "Suprimeix la sessió",
   "workspace.new": "Nou espai de treball",

@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.15",
+    date: "2026-12-14",
+    notes: [
+      "The session import picker accepts any file and rejects, with a clear message, what is not an OpenCode session export",
+    ],
+  },
+  {
     version: "1.11.14",
     date: "2026-12-14",
     notes: ["The Prompts only timeline filter shows only the prompts, without the shell, edit and question rows the other presets keep"],

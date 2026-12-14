@@ -195,7 +195,7 @@ export const dict = {
   "command.session.export": "Export session",
   "command.session.export.description": "Export the full session transcript as JSON",
   "command.session.import": "Import session",
-  "command.session.import.description": "Import a session transcript JSON file into this session's project",
+  "command.session.import.description": "Import an OpenCode session transcript file into this session's project",
   "command.session.copyID": "Copy Session ID",
   "command.session.archive": "Archive session",
   "command.session.unarchive": "Unarchive session",
@@ -2041,6 +2041,7 @@ export const dict = {
   "session.delete.title": "Delete session",
   "session.delete.confirm": 'Delete session "{{name}}"?',
   "session.delete.button": "Delete session",
+  "session.import.invalid": "That file is not an OpenCode session export",
 
   "workspace.new": "New worktree",
   "common.viewAll": "View all",

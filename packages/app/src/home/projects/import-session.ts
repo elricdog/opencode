@@ -1,7 +1,7 @@
 import { useLocation } from "@solidjs/router"
 import { toaster } from "@opencode/ui/toast"
 import { createSignal, onCleanup, untrack } from "solid-js"
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ServerConnection } from "@/runtime/server/registry"
@@ -51,12 +51,11 @@ export function useProjectImport() {
 
       if (!platform.openAttachmentPickerDialog)
         return dispatchImport({ type: "picker.closed", attempt: effect.attempt, files: [] })
+      // No extension filter: the upload validates the transcript, so any file may be picked.
       void platform
         .openAttachmentPickerDialog(
           {
             title: language.t("command.session.import"),
-            accept: ["application/json"],
-            extensions: ["json"],
             multiple: true,
           },
           async (file) => {
@@ -130,6 +129,13 @@ export function useProjectImport() {
     const data = await Schema.decodeUnknownPromise(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)))(
       await file.text(),
     )
+
+    // The export carries { info, messages }; the endpoint validates the transcript deeper.
+    const exported = Schema.decodeUnknownOption(
+      Schema.Struct({ info: Schema.Record(Schema.String, Schema.Json), messages: Schema.Array(Schema.Json) }),
+    )(data)
+
+    if (Option.isNone(exported)) throw new Error(language.t("session.import.invalid"))
 
     const ctx = untrack(() => global.serverCtx(ServerConnection.key(target.conn)))
 
