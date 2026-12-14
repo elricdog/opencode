@@ -9,6 +9,7 @@ import { Tooltip } from "@opencode/ui/tooltip"
 import { getFilename } from "@opencode/util/path"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useGlobal } from "@/runtime/server/runtime"
+import { createSessionExporter } from "@/session/commands/export-session"
 import { SessionReadMenuItem } from "@/session/session-read-menu-item"
 import { SessionTabAvatarView } from "@/shell/layout/session-tab-avatar"
 import { draftHref, tabHref } from "@/shell/tabs/tabs"
@@ -114,6 +115,8 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
   const global = useGlobal()
 
   const dialog = useDialog()
+
+  const exporter = createSessionExporter()
 
   const session = () => props.row.session
 
@@ -251,6 +254,12 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
           </Menu.SubContent>
         </Menu.Portal>
       </Menu.Sub>
+      <Menu.Item
+        disabled={exporter.exporting({ server: session().server, sessionID: info().id })}
+        onSelect={() => exporter.export({ server: session().server, sessionID: info().id })}
+      >
+        {language.t("common.export")}…
+      </Menu.Item>
       <Show when={props.ctx.actions.rowMenu}>{(extra) => extra()(props.row, "archive")}</Show>
       <Menu.Separator />
       <Menu.Item onSelect={rename}>{language.t("common.rename")}</Menu.Item>
