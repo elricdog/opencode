@@ -32,7 +32,11 @@ import {
 } from "./model"
 import { createAutoArchive, createNavigationArchive } from "./archive"
 import type { NavigationGroupsStore } from "./groups"
-import { setSidebarSelectionMode, sidebarSelectionMode } from "@/shell/titlebar/sidebar-selection"
+import {
+  createSidebarMultiSelectEnabled,
+  setSidebarSelectionMode,
+  sidebarSelectionMode,
+} from "@/shell/titlebar/sidebar-selection"
 import { NavigationList } from "./list"
 import { NavigationSearchField } from "./navigation-search"
 import { NavigationViewMenu } from "./view-menu"
@@ -123,6 +127,7 @@ export function NavigationSessions(props: {
   const pins = usePins()
   const global = useGlobal()
   const settingsSurface = useSettingsSurface()
+  const sidebarMultiSelect = createSidebarMultiSelectEnabled()
   const projectActions = createProjectSessionActions()
   const source = props.navigation.source
   const entryOf = props.navigation.entryOf
@@ -315,7 +320,9 @@ export function NavigationSessions(props: {
       actions={props.actions}
       options={
         <>
-          <SelectModeButton />
+          <Show when={sidebarMultiSelect()}>
+            <SelectModeButton />
+          </Show>
           <NavigationViewMenu
             filters={state.filters}
             servers={source.servers()}
@@ -417,10 +424,11 @@ function SelectModeButton() {
         data-action="navigation-select-mode"
         variant="ghost-muted"
         size="small"
-        class="me-0.5"
+        class="me-0.5 data-[state=pressed]:text-v2-icon-icon-accent"
         icon={<Icon name="checklist" />}
         aria-label={language.t("navigation.selectMode")}
         aria-pressed={sidebarSelectionMode()}
+        state={sidebarSelectionMode() ? "pressed" : undefined}
         onClick={() => setSidebarSelectionMode((value) => !value)}
       />
     </Tooltip>

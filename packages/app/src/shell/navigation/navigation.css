@@ -1,10 +1,10 @@
 /* New navigation Sessions list. Rows are the tab rows (tab-nav.css); only what the list adds is styled here. */
 
-/* The working ring's muted dots barely read against the sidebar's rows; the base icon color keeps the radar legible. */
+/* The working ring's muted dots barely read against the sidebar's rows; the accent keeps the radar legible. */
 [data-slot="navigation-row"] [data-component="activity-ring"],
 [data-slot="navigation-section-mark"] [data-component="activity-ring"],
 [data-component="activity-ring"][data-slot="navigation-tray-ring"] {
-  color: var(--v2-icon-icon-base);
+  color: var(--v2-icon-icon-accent);
 }
 
 /* The Customize button sits at the end of the New session row, so the label stops short of it. */
@@ -85,6 +85,12 @@
 
 [data-slot="navigation-row"][data-selected] {
   --navigation-row-fill: var(--v2-overlay-simple-overlay-pressed);
+}
+
+/* The multi-select fill sits on the sidebar's deep background, where the pressed overlay all but vanishes: the
+   selected row takes an accent tint instead. */
+[data-component="navigation-list"] [data-slot="navigation-row-link"][data-selected="true"] {
+  background-color: color-mix(in srgb, var(--v2-icon-icon-accent) 14%, transparent);
 }
 
 [data-slot="navigation-row-actions"] {

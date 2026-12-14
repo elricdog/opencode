@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.10",
+    date: "2026-12-14",
+    notes: [
+      "The sidebar Select sessions button only appears while the multi-select setting is on, shows a pressed state, and selected rows take an accent tint",
+      "The sidebar working ring takes the accent color for a clearly visible contrast against the rows",
+    ],
+  },
+  {
     version: "1.11.9",
     date: "2026-12-14",
     notes: [
