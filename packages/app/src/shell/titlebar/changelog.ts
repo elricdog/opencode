@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.32",
+    date: "2026-12-14",
+    notes: ["The Utilities menu gains Notepad, a side panel of per-session markdown annotations with category tabs, autosave into the session, save-to-disk and email"],
+  },
+  {
     version: "1.11.31",
     date: "2026-12-14",
     notes: ["The session header's options menu gains Information, opening the same floating session info window as the sidebar row menu"],
