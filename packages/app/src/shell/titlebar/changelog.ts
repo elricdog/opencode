@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.1",
+    date: "2026-12-14",
+    notes: [
+      "Settings > Models gains a Default model row: pick the model preselected for new sessions without editing the config file",
+    ],
+  },
+  {
     version: "1.11.0",
     date: "2026-12-14",
     notes: [
