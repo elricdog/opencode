@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js"
-import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { Button } from "@opencode/ui/button"
 import { TextInput } from "@opencode/ui/text-input"
 import { useDialog } from "@opencode/ui/context/dialog"
@@ -105,59 +105,63 @@ export function DialogEmailSession(props: { sessionID: string; title: string }) 
   }
 
   return (
-    <Dialog class="email-dialog">
-      <DialogTitle>{language.t("dialog.email.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-4">
-        <div class="flex flex-col gap-2">
-          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-            {language.t("dialog.email.to")}
-          </span>
-          <TextInput
-            type="text"
-            value={to()}
-            onInput={(event) => setTo(event.currentTarget.value)}
-            placeholder={language.t("dialog.email.to.placeholder")}
-            aria-label={language.t("dialog.email.to")}
-          />
-        </div>
-        <div class="flex flex-col gap-2">
-          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-            {language.t("dialog.email.subject")}
-          </span>
-          <TextInput
-            type="text"
-            value={subject()}
-            onInput={(event) => setSubject(event.currentTarget.value)}
-            aria-label={language.t("dialog.email.subject")}
-          />
-        </div>
-        <div class="flex flex-col gap-2">
-          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-            {language.t("dialog.email.attachment")}
-          </span>
-          <div class="flex items-center gap-2">
-            {(["none", "markdown", "pdf"] as const).map((kind) => (
-              <Button
-                type="button"
-                variant={attachment() === kind ? "contrast" : "ghost-muted"}
-                aria-pressed={attachment() === kind}
-                disabled={kind === "pdf" && !platform.printToPdf}
-                onClick={() => setAttachment(kind)}
-              >
-                {language.t(`dialog.email.attach.${kind}`)}
-              </Button>
-            ))}
+    <Dialog fit>
+      <div class="flex flex-col self-stretch">
+        <DialogHeader>
+          <DialogTitleGroup title={language.t("dialog.email.title")} />
+        </DialogHeader>
+        <DialogBody class="flex flex-col gap-4 px-4">
+          <div class="flex flex-col gap-2">
+            <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+              {language.t("dialog.email.to")}
+            </span>
+            <TextInput
+              type="text"
+              value={to()}
+              onInput={(event) => setTo(event.currentTarget.value)}
+              placeholder={language.t("dialog.email.to.placeholder")}
+              aria-label={language.t("dialog.email.to")}
+            />
           </div>
-        </div>
-        <div class="flex items-center justify-end gap-2">
+          <div class="flex flex-col gap-2">
+            <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+              {language.t("dialog.email.subject")}
+            </span>
+            <TextInput
+              type="text"
+              value={subject()}
+              onInput={(event) => setSubject(event.currentTarget.value)}
+              aria-label={language.t("dialog.email.subject")}
+            />
+          </div>
+          <div class="flex flex-col gap-2">
+            <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+              {language.t("dialog.email.attachment")}
+            </span>
+            <div class="flex items-center gap-2">
+              {(["none", "markdown", "pdf"] as const).map((kind) => (
+                <Button
+                  type="button"
+                  variant={attachment() === kind ? "contrast" : "ghost-muted"}
+                  aria-pressed={attachment() === kind}
+                  disabled={kind === "pdf" && !platform.printToPdf}
+                  onClick={() => setAttachment(kind)}
+                >
+                  {language.t(`dialog.email.attach.${kind}`)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </DialogBody>
+        <DialogFooter>
           <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
             {language.t("common.cancel")}
           </Button>
           <Button type="button" variant="contrast" disabled={sending() || to().trim() === ""} onClick={send}>
             {language.t("dialog.email.send")}
           </Button>
-        </div>
-      </DialogBody>
+        </DialogFooter>
+      </div>
     </Dialog>
   )
 }
