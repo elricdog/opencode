@@ -776,7 +776,7 @@ function SectionHeader(props: {
             }
           >
             <Show when={props.trayLabel}>
-              <ActivityRing class="ms-1 shrink-0 text-v2-icon-icon-muted" />
+              <ActivityRing data-slot="navigation-tray-ring" class="ms-1 shrink-0" />
             </Show>
             <span class="min-w-0 flex-1" />
             <Icon
@@ -799,7 +799,7 @@ function SectionHeader(props: {
                 !!props.menu,
             }}
           >
-            <Show when={value() !== "working"} fallback={<ActivityRing class="shrink-0 text-v2-icon-icon-muted" />}>
+            <Show when={value() !== "working"} fallback={<ActivityRing class="shrink-0" />}>
               <span
                 class="size-[7px] rounded-full"
                 classList={{

@@ -897,7 +897,7 @@ function StatusMark(props: { status: Status }) {
       when={props.status === "working"}
       fallback={<span aria-hidden="true" class="size-[7px] shrink-0 rounded-full" classList={dotColor(props.status)} />}
     >
-      <ActivityRing class="shrink-0 text-v2-icon-icon-muted" />
+      <ActivityRing class="shrink-0" />
     </Show>
   )
 }
