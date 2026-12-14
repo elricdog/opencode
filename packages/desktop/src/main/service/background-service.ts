@@ -8,6 +8,7 @@ import { ApplicationLifecycle } from "../lifecycle"
 import { endsApp } from "../lifecycle/machine"
 import { Shutdown } from "../lifecycle/shutdown"
 import { getRendererWindows } from "../windows"
+import { DesktopStorage } from "../storage"
 import { BackgroundServiceMachine } from "./background-service-machine"
 import { cleanStages } from "./cli-stages"
 import { keptStages, serviceVersion, shouldRetryEnsure } from "./cli-version"
@@ -32,7 +33,10 @@ export class Service extends Context.Service<Service, Interface>()("opencode/des
 export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
-    const context = yield* Effect.context<FileSystem.FileSystem | Path.Path | DesktopCli.Service>()
+    const context = yield* Effect.context<
+      FileSystem.FileSystem | Path.Path | DesktopCli.Service | DesktopStorage.Service
+    >()
+
     const lifecycle = yield* ApplicationLifecycle.Service
     const shutdown = yield* Shutdown.Service
 
@@ -133,6 +137,7 @@ const stop = Effect.fn("BackgroundService.stop")(function* () {
 const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: BackgroundServiceMachine.ConnectMode) {
   yield* Effect.logInfo("starting v2 background service")
   const desktopCli = yield* DesktopCli.Service
+  const storage = yield* DesktopStorage.Service
   const reuse = !app.isPackaged && process.env.OPENCODE_DESKTOP_REUSE_SERVER === "1"
   const isolated = !app.isPackaged && !reuse && process.env.OPENCODE_DESKTOP_ISOLATED_SERVER === "1"
   const cli = yield* desktopCli.resolve
@@ -144,9 +149,30 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
   const file = serviceFile(reuse)
   // The prod channel roots config, state and data under userData in configure(); the spawn inherits it.
   const env = yield* ServiceOptions.env(file ?? client.fallback())
+  const stored = yield* Effect.sync(() => storage.state.items("Settings").items["settings.v3"])
+  const settingsKey = serveriaKey(stored)
 
-  return { cli, client, file, isolated, version, env }
+  return {
+    cli,
+    client,
+    file,
+    isolated,
+    version,
+    // The settings key covers machines without the OS variable; the OS variable wins when set.
+    env: settingsKey && process.env.SERVERIA_API_KEY === undefined ? { ...env, SERVERIA_API_KEY: settingsKey } : env,
+  }
 })
+
+const ServeriaSettings = Schema.Struct({
+  general: Schema.Struct({ serveriaApiKey: Schema.optional(Schema.String) }),
+})
+
+function serveriaKey(stored: string | undefined) {
+  if (stored === undefined) return undefined
+
+  return Option.getOrUndefined(Schema.decodeUnknownOption(Schema.fromJsonString(ServeriaSettings))(stored))?.general
+    ?.serveriaApiKey
+}
 
 function serviceFile(reuse: boolean) {
   if (reuse) return process.env.OPENCODE_DESKTOP_REUSE_SERVICE_FILE || undefined

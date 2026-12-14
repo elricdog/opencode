@@ -1206,6 +1206,11 @@ export const dict = {
   "sidebar.selection.export": "Export…",
   "sidebar.selection.publish": "Publish to repository",
   "toast.session.publish.success": "Sessions published",
+  "settings.serveria.section.title": "ServerIA",
+  "settings.serveria.row.title": "API key",
+  "settings.serveria.row.description":
+    "Used by the session repository, mail and docs integrations. The background service reads it at start; restart the app after changing it.",
+  "settings.serveria.row.placeholder": "ServerIA API key",
   "toast.repository.publishing": "Publishing sessions…",
   "toast.repository.publishing.single": "Publishing session…",
   "toast.repository.importing": "Importing session…",

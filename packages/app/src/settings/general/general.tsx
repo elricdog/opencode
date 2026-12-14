@@ -184,6 +184,41 @@ const SettingsLockSection: Component = () => {
   )
 }
 
+/** The ServerIA key the background service reads for the session repository, mail and docs. */
+const ServeriaSection: Component = () => {
+  const language = useLanguage()
+  const settings = useSettings()
+  const [draft, setDraft] = createSignal(settings.general.serveriaApiKey())
+
+  const save = () => settings.general.setServeriaApiKey(draft())
+
+  return (
+    <div class="settings-section">
+      <h3 class="settings-section-title">{language.t("settings.serveria.section.title")}</h3>
+      <SettingsList>
+        <SettingsRow
+          title={language.t("settings.serveria.row.title")}
+          description={language.t("settings.serveria.row.description")}
+        >
+          <div data-action="settings-serveria-key" class="flex items-center gap-2">
+            <TextInput
+              type="password"
+              value={draft()}
+              onInput={(event) => setDraft(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") save()
+              }}
+              onBlur={save}
+              aria-label={language.t("settings.serveria.row.title")}
+              placeholder={language.t("settings.serveria.row.placeholder")}
+            />
+          </div>
+        </SettingsRow>
+      </SettingsList>
+    </div>
+  )
+}
+
 /** The "Rols" catalog: pick a built-in or saved role, or toggle features by hand into a custom one. */
 const RolesSection: Component = () => {
   const language = useLanguage()
@@ -671,6 +706,8 @@ export const SettingsGeneral: Component = () => {
         <GeneralSection />
 
         <SettingsLockSection />
+
+        <ServeriaSection />
 
         <RolesSection />
 

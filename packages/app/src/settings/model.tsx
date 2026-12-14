@@ -181,6 +181,8 @@ const generalSchema = Persistence.struct({
   questionSubmitKey: Schema.Literals(["enter", "mod+enter"]),
   // The password that locks opening Settings; empty or absent turns the lock off.
   lockPassword: Persistence.optional(Schema.String),
+  // The ServerIA key the background service reads for the session repository, mail and docs.
+  serveriaApiKey: Persistence.optional(Schema.String),
   // When the "do not ask again" checkbox last ran out, so the lock stays quiet until then.
   lockSnoozedUntil: Persistence.optional(Schema.Number),
 })
@@ -691,6 +693,10 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         lockSnoozedUntil: withFallback(() => store.general?.lockSnoozedUntil, 0),
         setLockSnoozedUntil(value: number) {
           setStore("general", "lockSnoozedUntil", value)
+        },
+        serveriaApiKey: withFallback(() => store.general?.serveriaApiKey, ""),
+        setServeriaApiKey(value: string) {
+          setStore("general", "serveriaApiKey", value.trim())
         },
       },
       roles: {
