@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.35",
+    date: "2026-12-14",
+    notes: [
+      "The session Information window gains an Active tools tab: a table of every tool and MCP server with what blocks it (config, session deny, MCP status) and whether it is effective",
+    ],
+  },
+  {
     version: "1.11.34",
     date: "2026-12-14",
     notes: [

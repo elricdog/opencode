@@ -1,3 +1,4 @@
+import { createSignal, Show } from "solid-js"
 import { Button } from "@opencode/ui/button"
 import { useDialog, useDialogLayer } from "@opencode/ui/context/dialog"
 import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
@@ -6,6 +7,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import type { NavigationGroup, Status } from "./model"
+import { SessionInfoTools } from "./session-info-tools"
 
 /**
  * The floating window the session menus' Information item opens: everything the client knows about one session.
@@ -24,6 +26,8 @@ export function SessionInfoDialog(props: {
 
   const session = () => props.session
   const close = () => dialog.close(layer?.id)
+
+  const [tab, setTab] = createSignal<"info" | "tools">("info")
 
   const serverKey = () => props.server
 
@@ -106,9 +110,38 @@ export function SessionInfoDialog(props: {
       <DialogHeader>
         <DialogTitleGroup title={language.t("navigation.session.info.title")} description={session().title} />
       </DialogHeader>
-      <div class="flex min-h-0 flex-col gap-1.5 overflow-y-auto px-4 py-2 text-[13px] leading-[var(--line-height-compact)]">
-        {rows.flatMap((row) => (row.value ? [<InfoRow label={row.label} value={row.value} mono={row.mono} />] : []))}
+      <div class="flex items-center gap-1 px-4 pt-2">
+        <Button
+          variant="ghost-muted"
+          size="small"
+          data-state={tab() === "info" ? "pressed" : undefined}
+          aria-pressed={tab() === "info"}
+          class="data-[state=pressed]:bg-v2-overlay-simple-overlay-pressed data-[state=pressed]:text-v2-text-text-base"
+          onClick={() => setTab("info")}
+        >
+          {language.t("navigation.session.info.tab.info")}
+        </Button>
+        <Button
+          variant="ghost-muted"
+          size="small"
+          data-state={tab() === "tools" ? "pressed" : undefined}
+          aria-pressed={tab() === "tools"}
+          class="data-[state=pressed]:bg-v2-overlay-simple-overlay-pressed data-[state=pressed]:text-v2-text-text-base"
+          onClick={() => setTab("tools")}
+        >
+          {language.t("navigation.session.info.tab.tools")}
+        </Button>
       </div>
+      <Show when={tab() === "info"}>
+        <div class="flex min-h-0 flex-col gap-1.5 overflow-y-auto px-4 py-2 text-[13px] leading-[var(--line-height-compact)]">
+          {rows.flatMap((row) => (row.value ? [<InfoRow label={row.label} value={row.value} mono={row.mono} />] : []))}
+        </div>
+      </Show>
+      <Show when={tab() === "tools"}>
+        <div class="min-h-0 overflow-y-auto px-2 py-2">
+          <SessionInfoTools server={serverKey()} session={session()} />
+        </div>
+      </Show>
       <DialogFooter>
         <Button variant="ghost" autofocus onClick={close}>
           {language.t("common.close")}
