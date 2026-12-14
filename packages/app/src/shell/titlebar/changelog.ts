@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.26",
+    date: "2026-12-14",
+    notes: [
+      "Right-clicking selected sidebar sessions no longer fails: the bulk export menu reads the session exporter from the shell, which covers every sidebar context menu",
+    ],
+  },
+  {
     version: "1.11.25",
     date: "2026-12-14",
     notes: [

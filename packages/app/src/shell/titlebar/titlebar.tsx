@@ -30,7 +30,6 @@ import {
   SidebarSelectionBar,
   SidebarSelectionProvider,
 } from "./sidebar-selection"
-import { SessionExportProvider } from "@/session/commands/export-session"
 import { createNavigationSwitch } from "@/shell/tabs/navigation-switch"
 import { useNavigationGroups } from "@/shell/navigation/groups-provider"
 import {
@@ -1175,9 +1174,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
                                           <RecentSessions />
                                         </Match>
                                       </Switch>
-                                      <SessionExportProvider>
-                                        <SidebarSelectionBar />
-                                      </SessionExportProvider>
+                                      <SidebarSelectionBar />
                                     </SidebarSelectionProvider>
                                     <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">
                                       <Show when={titlebarItems.ids().length > 0}>

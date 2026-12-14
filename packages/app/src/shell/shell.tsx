@@ -6,6 +6,7 @@ import { ResizeHandle } from "@opencode/ui/resize-handle"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { prefersReducedMotion } from "@opencode/ui/motion"
 import { Titlebar } from "@/shell/titlebar/titlebar"
+import { SessionExportProvider } from "@/session/commands/export-session"
 import { createRouteTabSync } from "@/shell/titlebar/route-sync"
 import { TabGroupsProvider } from "@/shell/titlebar/tab-groups-ui"
 import { NavigationGroupsProvider } from "@/shell/navigation/groups-provider"
@@ -321,7 +322,10 @@ function MainShell(props: ParentProps) {
           : "max(0px, calc(8px - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))))",
       }}
     >
-      <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} routeSync={routeSync} />
+      {/* The sidebar's bulk menus read the exporter from here: their portals keep this owner chain. */}
+      <SessionExportProvider>
+        <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} routeSync={routeSync} />
+      </SessionExportProvider>
       <div class="relative flex flex-1 min-h-0 min-w-0 flex-row">
         {/* The empty inset above the panels moves the window, as the titlebar does. */}
         <Show when={dragInset()}>
