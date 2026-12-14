@@ -1,8 +1,11 @@
 export * as DesktopFiles from "./index"
 
 import { execFile, spawn } from "node:child_process"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import { app, BrowserWindow, clipboard, dialog, nativeImage, shell, webContents } from "electron"
-import { Context, Effect, FileSystem, Layer, Path } from "effect"
+import { Context, Effect, FileSystem, Layer, Option, Path, Schema } from "effect"
 import type { DirectoryPickerOptions, FilePickerOptions, SaveFilePickerOptions } from "../../shared/ipc-contract"
 import { scoped } from "../native/logging"
 import { nativeT } from "../native/translations"
@@ -11,6 +14,8 @@ import { resolveExternalURL } from "./external-url"
 import { pickerStarts } from "./picker-start"
 
 export type Interface = ReturnType<typeof make>
+
+const SaveDir = Schema.Struct({ dir: Schema.String })
 
 export class Service extends Context.Service<Service, Interface>()("opencode/desktop/DesktopFiles") {}
 
@@ -32,16 +37,27 @@ export const layer = Layer.effect(
 )
 
 // The transcript PDF export prints in a hidden window: a real PDF, not the reader's print dialog.
+// The HTML travels through a temp file: a data: URL dies at Chromium's 2 MB URL limit, and a long
+// transcript passes it once the markup and percent-encoding inflate the document.
 function printHtmlToPdf(html: string) {
   return Effect.tryPromise(async () => {
-    const window = new BrowserWindow({ show: false })
+    const directory = await mkdtemp(path.join(tmpdir(), "opencode-pdf-"))
+    const file = path.join(directory, "transcript.html")
 
     try {
-      await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+      await writeFile(file, html, "utf8")
 
-      return await window.webContents.printToPDF({})
+      const window = new BrowserWindow({ show: false })
+
+      try {
+        await window.loadFile(file)
+
+        return await window.webContents.printToPDF({})
+      } finally {
+        window.destroy()
+      }
     } finally {
-      window.destroy()
+      await rm(directory, { recursive: true, force: true })
     }
   })
 }
@@ -75,9 +91,26 @@ function make(
   path: Path.Path,
   pickedFiles: ReturnType<typeof createPickedFileAuthorizations>,
 ) {
+  // The folder the last save landed in, so every save picker reopens where the user keeps working.
+  const saveDirFile = () => path.join(app.getPath("userData"), "last-save-dir.json")
+
+  const rememberedSaveDir = Effect.fnUntraced(function* () {
+    const text = yield* fs.readFileString(saveDirFile()).pipe(Effect.option)
+    const saved = text === undefined ? undefined : Option.getOrUndefined(Schema.decodeUnknownOption(SaveDir)(text))
+
+    return saved?.dir
+  })
+
+  const rememberSaveDir = Effect.fnUntraced(function* (saved: string) {
+    // A failure here never un-saves the file; the next picker just opens where it did before.
+    yield* fs.writeFileString(saveDirFile(), JSON.stringify({ dir: path.dirname(saved) })).pipe(Effect.ignore)
+  })
+
   // The first start that exists; none when even home is gone, which leaves the system to choose.
   const start = Effect.fnUntraced(function* (requested: string | undefined, save = false) {
-    for (const candidate of pickerStarts(requested, app.getPath("home"), save)) {
+    const remembered = save ? yield* rememberedSaveDir() : undefined
+
+    for (const candidate of pickerStarts(requested, app.getPath("home"), save, remembered)) {
       if (yield* fs.exists(candidate.check).pipe(Effect.orElseSucceed(() => false))) return candidate.use
     }
 
@@ -159,6 +192,7 @@ function make(
 
       if (!result.filePath) return false
       yield* fs.writeFile(result.filePath, new TextEncoder().encode(content))
+      yield* rememberSaveDir(result.filePath)
 
       return true
     }),
@@ -182,6 +216,7 @@ function make(
 
       const pdf = yield* printHtmlToPdf(html)
       yield* fs.writeFile(result.filePath, pdf)
+      yield* rememberSaveDir(result.filePath)
 
       return true
     }),
