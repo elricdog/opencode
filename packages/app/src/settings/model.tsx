@@ -461,7 +461,8 @@ export function resolveNavigation(stored: Settings["navigation"]): NavigationSet
   return {
     enabled: stored?.enabled ?? DEFAULT_NAVIGATION.enabled,
     seeded: stored?.seeded ?? DEFAULT_NAVIGATION.seeded,
-    mode: stored?.mode ?? DEFAULT_NAVIGATION.mode,
+    // The Tabs layout is retired: Home adds nothing the Sessions list does not, so a stored tabs mode reads as sessions.
+    mode: stored?.mode === "tabs" ? "sessions" : (stored?.mode ?? DEFAULT_NAVIGATION.mode),
     tabPosition: stored?.tabPosition ?? DEFAULT_NAVIGATION.tabPosition,
     groupBy: stored?.groupBy === "manual" ? "none" : (stored?.groupBy ?? DEFAULT_NAVIGATION.groupBy),
     rowDetails: stored?.rowDetails ?? DEFAULT_NAVIGATION.rowDetails,

@@ -148,7 +148,8 @@ function NavigationModeRow() {
     >
       <fieldset data-component="navigation-mode" data-action="settings-navigation-mode">
         <legend class="sr-only">{language.t("navigation.setting.mode.title")}</legend>
-        <For each={NAVIGATION_MODES}>
+        {/* Only Sessions is selectable: the Tabs layout is retired. */}
+        <For each={NAVIGATION_MODES.filter((option) => option === "sessions")}>
           {(option) => (
             <label data-slot="navigation-mode-option" data-checked={mode() === option ? "" : undefined}>
               <input
