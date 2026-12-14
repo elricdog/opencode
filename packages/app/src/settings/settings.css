@@ -971,21 +971,16 @@
   background-color: var(--v2-background-bg-layer-01);
 }
 
-/* The whole view scrolls and the sidebar sticks, so a wheel over the gutters or the page list scrolls the page natively. */
+/* Only the content column scrolls and the sidebar stays put beside it, so a wheel moves the page's panel, not the canvas. */
 @container settings-screen (min-width: 800px) {
-  /* Centers the home page's 1056px layout with padding, so the gutters belong to the page scroller and the sidebar and
-     content line up with home's projects and sessions columns. */
+  /* Centers the home page's 1056px layout with padding, so the sidebar and content line up with home's columns. */
   .settings-screen > .settings {
     padding-inline: max(24px, calc((100% - 1056px) / 2 + 24px));
-    align-items: flex-start;
-    overflow-y: auto;
-    scrollbar-width: none;
+    overflow: hidden;
   }
 
   .settings-screen > .settings > .settings-sidebar {
-    position: sticky;
-    top: 0;
-    height: 100%;
+    min-height: 0;
   }
 
   .settings-screen > .settings > .settings-sidebar > .settings-nav {
@@ -993,7 +988,9 @@
   }
 
   .settings-screen > .settings > .settings-content {
-    min-height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
     /* The panels' 4px shadow room sits in home's 32px column gap and right gutter, so cards span the search field. */
     margin-inline: 28px -4px;
   }
