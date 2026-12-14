@@ -17,6 +17,7 @@ import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
 import { toolTree } from "@/settings/tools/groups"
 import { useSettings } from "@/settings/model"
+import { useCommand } from "@/shell/commands/command"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
 
 type Permissions = NonNullable<SessionInfo["permissions"]>
@@ -38,6 +39,7 @@ type RefineState = {
 export function ComposerUtilities(props: { sessionID: Accessor<string | undefined>; disabled: Accessor<boolean> }) {
   const dialog = useDialog()
   const language = useLanguage()
+  const command = useCommand()
 
   const open = (render: (sessionID: string) => JSX.Element) => {
     const sessionID = props.sessionID()
@@ -65,6 +67,9 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
           </Menu.Item>
           <Menu.Item onSelect={() => open((sessionID) => <DialogRefineSettings sessionID={sessionID} />)}>
             {language.t("composer.utilities.refine")}
+          </Menu.Item>
+          <Menu.Item onSelect={() => command.trigger("notepad.toggle")}>
+            {language.t("composer.utilities.notepad")}
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>

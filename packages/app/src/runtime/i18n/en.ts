@@ -574,6 +574,7 @@ export const dict = {
   "composer.utilities": "Utilities",
   "composer.utilities.tools": "Active tools…",
   "composer.utilities.refine": "Enhanced prompts…",
+  "composer.utilities.notepad": "Notepad…",
   "dialog.tools.title": "Active tools for this session",
   "dialog.tools.description": "Settings stay the baseline; the switches here redefine this session only.",
   "dialog.tools.disabled": "Disabled in Settings",
