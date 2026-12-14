@@ -73,7 +73,7 @@ export function DialogRepository(props: {
       .get({ id: entry.id })
       .then((full) =>
         // SAFETY: the import endpoint validates the transcript, including exports written by earlier releases.
-        Schema.decodeUnknownPromise(Schema.Record(Schema.String, Schema.Json))(JSON.stringify(full.export)).then(
+        Schema.decodeUnknownPromise(Schema.Record(Schema.String, Schema.Json))(full.export).then(
           (payload) =>
             props.api.experimental.session.import({ ...payload, location: { directory: props.directory } } as Parameters<
               typeof props.api.experimental.session.import
