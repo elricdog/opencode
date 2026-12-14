@@ -6,6 +6,7 @@ import { useSettingsSurface } from "@/settings/surface"
 import type { LocalProject } from "@/shell/state/layout"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
 import { useNewSessionSetup } from "@/new-session/setup"
+import { useRepository } from "@/repository/use-repository"
 import { useProjectImport } from "./import-session"
 import { useRevealProject } from "./reveal"
 
@@ -19,6 +20,8 @@ export function createProjectActions() {
   const sessions = createProjectSessionActions()
 
   const setup = useNewSessionSetup()
+
+  const repository = useRepository()
 
   const revealProject = useRevealProject()
 
@@ -55,6 +58,9 @@ export function createProjectActions() {
     },
     importFile(conn: ServerConnection.Any, project: LocalProject, file: File) {
       importFlow.importFile(conn, project.worktree, file)
+    },
+    openRepository(conn: ServerConnection.Any, project: LocalProject) {
+      repository.gallery(conn, project.worktree)
     },
     edit(conn: ServerConnection.Any, project: LocalProject) {
       settings.openProject({ server: ServerConnection.key(conn), project: project.worktree })

@@ -5402,6 +5402,27 @@ export type ExperimentalMailSendOutput = {
   data: { ok: boolean; id?: string; message_id?: string; accepted?: Array<string> }
 }["data"]
 
+export type ExperimentalRepositoryListOutput = {
+  data: { entries: Array<{ id: string; title: string; author?: string; publishedAt: number; tags?: Array<string> }> }
+}["data"]
+
+export type ExperimentalRepositoryGetInput = { readonly id: string }
+
+export type ExperimentalRepositoryGetOutput = {
+  data: { id: string; title: string; author?: string; publishedAt: number; tags?: Array<string>; export: JsonValue }
+}["data"]
+
+export type ExperimentalRepositoryPublishInput = {
+  readonly title: string
+  readonly author?: string | undefined
+  readonly tags?: ReadonlyArray<string> | undefined
+  readonly export: JsonValue
+}
+
+export type ExperimentalRepositoryPublishOutput = {
+  data: { id: string; title: string; author?: string; publishedAt: number; tags?: Array<string> }
+}["data"]
+
 export type ExperimentalDocsExtractInput = {
   readonly name: string
   readonly data_b64: string

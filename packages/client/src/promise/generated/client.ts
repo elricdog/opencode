@@ -276,6 +276,11 @@ import type {
   ExperimentalBrowserTunnelOutput,
   ExperimentalMailSendInput,
   ExperimentalMailSendOutput,
+  ExperimentalRepositoryListOutput,
+  ExperimentalRepositoryGetInput,
+  ExperimentalRepositoryGetOutput,
+  ExperimentalRepositoryPublishInput,
+  ExperimentalRepositoryPublishOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -1848,6 +1853,43 @@ export function make(options: ClientOptions) {
                 reply_to: input["reply_to"],
                 tag: input["tag"],
               },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+      },
+      repository: {
+        list: (requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalRepositoryListOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/repository/list`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        get: (input: ExperimentalRepositoryGetInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalRepositoryGetOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/repository/get`,
+              query: { id: input["id"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        publish: (input: ExperimentalRepositoryPublishInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalRepositoryPublishOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/repository/publish`,
+              body: { title: input["title"], author: input["author"], tags: input["tags"], export: input["export"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,

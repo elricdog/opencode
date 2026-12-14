@@ -2623,6 +2623,47 @@ export type ExperimentalMailSendOperation<E = never> = (
   input: ExperimentalMailSendInput,
 ) => Effect.Effect<ExperimentalMailSendOutput, E>
 
+export type ExperimentalRepositoryListOutput = {
+  readonly entries: ReadonlyArray<{
+    readonly id: string
+    readonly title: string
+    readonly author?: string | undefined
+    readonly publishedAt: number
+    readonly tags?: ReadonlyArray<string> | undefined
+  }>
+}
+export type ExperimentalRepositoryListOperation<E = never> = () => Effect.Effect<ExperimentalRepositoryListOutput, E>
+
+export type ExperimentalRepositoryGetInput = { readonly id: string }
+export type ExperimentalRepositoryGetOutput = {
+  readonly id: string
+  readonly title: string
+  readonly author?: string | undefined
+  readonly publishedAt: number
+  readonly tags?: ReadonlyArray<string> | undefined
+  readonly export: unknown
+}
+export type ExperimentalRepositoryGetOperation<E = never> = (
+  input: ExperimentalRepositoryGetInput,
+) => Effect.Effect<ExperimentalRepositoryGetOutput, E>
+
+export type ExperimentalRepositoryPublishInput = {
+  readonly title: string
+  readonly author?: string | undefined
+  readonly tags?: ReadonlyArray<string> | undefined
+  readonly export: unknown
+}
+export type ExperimentalRepositoryPublishOutput = {
+  readonly id: string
+  readonly title: string
+  readonly author?: string | undefined
+  readonly publishedAt: number
+  readonly tags?: ReadonlyArray<string> | undefined
+}
+export type ExperimentalRepositoryPublishOperation<E = never> = (
+  input: ExperimentalRepositoryPublishInput,
+) => Effect.Effect<ExperimentalRepositoryPublishOutput, E>
+
 export type ExperimentalDocsExtractInput = {
   readonly name: string
   readonly data_b64: string
@@ -3088,6 +3129,11 @@ export interface ExperimentalApi<E = never> {
   }
   readonly browser: { readonly tunnel: ExperimentalBrowserTunnelOperation<E> }
   readonly mail: { readonly send: ExperimentalMailSendOperation<E> }
+  readonly repository: {
+    readonly list: ExperimentalRepositoryListOperation<E>
+    readonly get: ExperimentalRepositoryGetOperation<E>
+    readonly publish: ExperimentalRepositoryPublishOperation<E>
+  }
   readonly docs: { readonly extract: ExperimentalDocsExtractOperation<E> }
   readonly automation: {
     readonly create: ExperimentalAutomationCreateOperation<E>

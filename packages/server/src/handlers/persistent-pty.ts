@@ -1,6 +1,7 @@
 import { ServerHandoff } from "@opencode/core/codemode/handoff-signal"
 import { ServeriaDocs } from "@opencode/core/docs/serveria"
 import { ServeriaMail } from "@opencode/core/mail/serveria"
+import { ServeriaRepository } from "@opencode/core/repository/serveria"
 import { PersistentPty } from "@opencode/core/persistent-pty"
 import { PtyTicket } from "@opencode/core/pty/ticket"
 import {
@@ -34,6 +35,11 @@ import { makeMediaGet } from "./media"
 import { makePush } from "./push"
 import { makeSpace } from "./space"
 import { type Outbound, runPtySocket } from "./pty-socket"
+
+const repositoryError = (error: unknown) =>
+  error instanceof ServeriaRepository.MissingKeyError
+    ? new ServiceUnavailableError({ message: "ServerIA repository needs the API key. Set SERVERIA_API_KEY." })
+    : new InvalidRequestError({ message: error instanceof Error ? error.message : String(error) })
 
 export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experimental", (handlers) =>
   Effect.gen(function* () {
@@ -116,6 +122,15 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
           }
         }),
       )
+      .handle("repository.list", Effect.fnUntraced(function* () {
+        return { data: yield* ServeriaRepository.list().pipe(Effect.mapError(repositoryError)) }
+      }))
+      .handle("repository.get", Effect.fnUntraced(function* (ctx) {
+        return { data: yield* ServeriaRepository.get(ctx.query.id).pipe(Effect.mapError(repositoryError)) }
+      }))
+      .handle("repository.publish", Effect.fnUntraced(function* (ctx) {
+        return { data: yield* ServeriaRepository.publish(ctx.payload).pipe(Effect.mapError(repositoryError)) }
+      }))
       .handle(
         "docs.extract",
         Effect.fnUntraced(function* (ctx) {

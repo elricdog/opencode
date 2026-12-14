@@ -17,6 +17,7 @@ export function ProjectMenuItems(props: {
   canRevealProject: (server: ServerConnection.Any) => boolean
   onOpenProjectNewSession: (server: ServerConnection.Any, directory: string) => void
   onImportSession: (server: ServerConnection.Any, project: LocalProject) => void
+  onOpenRepository: (server: ServerConnection.Any, project: LocalProject) => void
   onEditProject: (server: ServerConnection.Any, project: LocalProject) => void
   onRevealProject: (server: ServerConnection.Any, project: LocalProject) => void
   onClearNotifications: (server: ServerConnection.Any, project: LocalProject) => void
@@ -48,6 +49,9 @@ export function ProjectMenuItems(props: {
           {language.t("command.session.import")}
         </Menu.Item>
       </Show>
+      <Menu.Item onSelect={() => props.onOpenRepository(props.server, props.project)}>
+        {language.t("menu.project.repository")}
+      </Menu.Item>
       <Menu.Item onSelect={() => props.onEditProject(props.server, props.project)}>
         {language.t("dialog.project.edit.title")}
       </Menu.Item>

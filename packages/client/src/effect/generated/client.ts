@@ -274,6 +274,11 @@ import type {
   ExperimentalBrowserTunnelOutput,
   ExperimentalMailSendInput,
   ExperimentalMailSendOutput,
+  ExperimentalRepositoryListOutput,
+  ExperimentalRepositoryGetInput,
+  ExperimentalRepositoryGetOutput,
+  ExperimentalRepositoryPublishInput,
+  ExperimentalRepositoryPublishOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -1861,6 +1866,34 @@ const EndpointExperimentalMailSend = (raw: RawClient["server.experimental"]) => 
     ),
   )
 
+const EndpointExperimentalRepositoryList = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalRepositoryListOutput>()(
+    raw["repository.list"]({}).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointExperimentalRepositoryGet =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalRepositoryGetInput) =>
+    preserveEffect<ExperimentalRepositoryGetOutput>()(
+      raw["repository.get"]({ query: { id: input["id"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalRepositoryPublish =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalRepositoryPublishInput) =>
+    preserveEffect<ExperimentalRepositoryPublishOutput>()(
+      raw["repository.publish"]({
+        payload: { title: input["title"], author: input["author"], tags: input["tags"], export: input["export"] },
+      }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
 const EndpointExperimentalDocsExtract =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalDocsExtractInput) =>
     preserveEffect<ExperimentalDocsExtractOutput>()(
@@ -2275,6 +2308,11 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
   },
   browser: { tunnel: EndpointExperimentalBrowserTunnel(raw) },
   mail: { send: EndpointExperimentalMailSend(raw) },
+  repository: {
+    list: EndpointExperimentalRepositoryList(raw),
+    get: EndpointExperimentalRepositoryGet(raw),
+    publish: EndpointExperimentalRepositoryPublish(raw),
+  },
   docs: { extract: EndpointExperimentalDocsExtract(raw) },
   automation: {
     create: EndpointExperimentalAutomationCreate(raw),

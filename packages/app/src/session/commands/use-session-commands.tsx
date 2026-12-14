@@ -14,6 +14,7 @@ import { projectSettingsKey, useSettings } from "@/settings/model"
 import { showToast } from "@/shell/notifications/toast"
 import { useSessionExporter } from "@/session/commands/export-session"
 import { useProjectImport } from "@/home/projects/import-session"
+import { useRepository } from "@/repository/use-repository"
 import { DialogEmailSession } from "./dialog-email-session"
 import { usePlatform } from "@/runtime/platform/platform"
 import type { SessionModel } from "@/session/model"
@@ -110,6 +111,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
   const platform = usePlatform()
   const exporter = useSessionExporter()
   const importFlow = useProjectImport()
+  const repository = useRepository()
   const pluginScoped = usePluginScoped()
   const pluginClaims = usePluginClaims()
   const tabs = useTabs()
@@ -331,6 +333,14 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
 
     if (!info || !sessionID) return
     dialog.show(() => <DialogEmailSession sessionID={sessionID} title={info.title ?? ""} />)
+  }
+
+  const publishSession = () => {
+    const info = actions.session.data.info()
+    const sessionID = actions.session.identity.params.id
+
+    if (!info || !sessionID) return
+    repository.publish(server.key, sessionID, info.title ?? "")
   }
 
   const copySessionID = async () => {
@@ -638,6 +648,14 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       slash: "email",
       disabled: !actions.session.identity.params.id,
       onSelect: emailSession,
+    }),
+    sessionCommand({
+      id: "session.repositoryPublish",
+      title: language.t("command.session.publish"),
+      description: language.t("command.session.publish.description"),
+      slash: "publish",
+      disabled: !actions.session.identity.params.id,
+      onSelect: publishSession,
     }),
     sessionCommand({
       id: "session.archive",
