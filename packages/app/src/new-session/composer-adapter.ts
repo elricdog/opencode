@@ -11,6 +11,9 @@ import { useLocal } from "@/providers/models/selection"
 import { useData, useServer } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { useTabs, type DraftTab } from "@/shell/tabs/tabs"
+import { uuid } from "@opencode/util/uuid"
+import type { NavigationGroupsStore } from "@/shell/navigation/groups"
+import { navigationKey } from "@/shell/navigation/model"
 import { createWorktree } from "@/workspaces/create"
 import { showToast } from "@/shell/notifications/toast"
 import type { DraftMcpControls } from "./mcp"
@@ -83,6 +86,7 @@ export function createNewSessionComposerAdapter(props: {
   submitted: () => void
   mcp: DraftMcpControls
   start: NewSessionStartStore
+  groups: NavigationGroupsStore
 }) {
   const prompt = useComposerState()
   const state = prompt.capture()
@@ -111,6 +115,8 @@ export function createNewSessionComposerAdapter(props: {
       // The name the new-session dialog gave the draft, read before prepareSession replaces the draft tab.
       const draft = tabs.store.find((tab): tab is DraftTab => tab.type === "draft" && tab.draftID === props.draftID)
       const title = draft?.title?.trim()
+      // The group the new-session dialog picked; the navigation store keys groups by session, so it lands on promote.
+      const groupIntent = draft?.group
 
       const accepted = props.start.start(
         {
@@ -236,6 +242,13 @@ export function createNewSessionComposerAdapter(props: {
             }
 
             if (effect.type === "session.promote") {
+              if (groupIntent) {
+                const key = navigationKey(server.key, effect.sessionID)
+
+                if (groupIntent.kind === "existing") props.groups.assign(key, groupIntent.id)
+                else props.groups.create({ id: uuid(), name: groupIntent.name, color: groupIntent.color }, [key])
+              }
+
               const cleanupReady = startTransition(() => {
                 local.session.promote(effect.directory, effect.sessionID, {
                   agent: selection.agent,

@@ -27,9 +27,8 @@ import { RecentSessions } from "@/shell/titlebar/recent-sessions"
 import { createSidebarMultiSelectEnabled, SidebarSelectionBar, SidebarSelectionProvider } from "./sidebar-selection"
 import { SessionExportProvider } from "@/session/commands/export-session"
 import { createNavigationSwitch } from "@/shell/tabs/navigation-switch"
-import { createNavigationGroups } from "@/shell/navigation/groups"
+import { useNavigationGroups } from "@/shell/navigation/groups-provider"
 import {
-  createNavigationGroupsPrune,
   createNavigationWindow,
   NavigationAnnouncer,
   NavigationSessions,
@@ -742,9 +741,8 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
                     const pinnedTop = createPinnedLeading("horizontal")
                     const pinnedSide = createPinnedLeading("vertical")
                     const grouped = createAutoTabSections({ hidden: pins.holds, currentTab })
-                    // New navigation's manual groups, one store shared by its tabs and its Sessions list.
-                    const navigationGroups = createNavigationGroups()
-                    createNavigationGroupsPrune(navigationGroups)
+                    // New navigation's manual groups, one store shared by its tabs, its Sessions list and the dialog.
+                    const navigationGroups = useNavigationGroups()
                     const newNavigation = () => settings.general.newNavigation()
 
                     // One source, auto-archive and live region per window while New navigation is on, in both modes.

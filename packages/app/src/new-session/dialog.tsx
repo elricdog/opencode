@@ -8,10 +8,14 @@ import { MenuScroll } from "@opencode/ui/menu-scroll"
 import { displayName } from "@opencode/ui/project-avatar"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { useLanguage } from "@/runtime/i18n/language"
-import type { ManualTabGroup } from "@/shell/titlebar/tab-groups"
+import { GROUP_COLORS } from "@/shell/navigation/model"
+import type { TabGroupColor } from "@/shell/titlebar/tab-groups"
 import type { PromptProject } from "./project/selector"
 
-export type NewSessionGroupSelection = { kind: "none" } | { kind: "existing"; id: string } | { kind: "new"; name: string }
+export type NewSessionGroupSelection =
+  | { kind: "none" }
+  | { kind: "existing"; id: string }
+  | { kind: "new"; name: string; color: TabGroupColor }
 
 export type NewSessionSelection = {
   title: string
@@ -24,12 +28,23 @@ type DialogState = {
   groupMode: "none" | "existing" | "new"
   groupId: string
   newGroupName: string
+  newGroupColor: TabGroupColor
+  projectPage: number
+  groupPage: number
 }
+
+/** One page of the picker lists, so many projects or groups keep the dialog at a readable size. */
+const PAGE_SIZE = 5
+
+const pager = (page: number, pages: number) => ({
+  page: Math.min(page, Math.max(0, pages - 1)),
+  pages,
+})
 
 /** The floating window a new session starts in: a name, an optional project, an optional tab group. */
 export function DialogNewSession(props: {
   projects: PromptProject[]
-  groups: readonly ManualTabGroup[]
+  groups: readonly { id: string; name: string; color: TabGroupColor }[]
   defaultDirectory: string
   /** The group the selected session is in, pre-selected so a new session continues it. */
   defaultGroup?: string
@@ -40,6 +55,7 @@ export function DialogNewSession(props: {
   const dialog = useDialog()
   const language = useLanguage()
   const initialGroup = props.groups.some((group) => group.id === props.defaultGroup)
+  const initialColor = GROUP_COLORS.find((color) => !props.groups.some((group) => group.color === color)) ?? GROUP_COLORS[0]
 
   const [state, setState] = createStore<DialogState>({
     title: "",
@@ -47,9 +63,24 @@ export function DialogNewSession(props: {
     groupMode: initialGroup ? "existing" : "none",
     groupId: props.defaultGroup ?? "",
     newGroupName: "",
+    newGroupColor: initialColor,
+    projectPage: 0,
+    groupPage: 0,
   })
 
   const selected = createMemo(() => props.projects.find((project) => project.worktree === state.directory))
+
+  const projectPage = createMemo(() => pager(state.projectPage, Math.ceil(props.projects.length / PAGE_SIZE)))
+
+  const visibleProjects = createMemo(() =>
+    props.projects.slice(projectPage().page * PAGE_SIZE, projectPage().page * PAGE_SIZE + PAGE_SIZE),
+  )
+
+  const groupPage = createMemo(() => pager(state.groupPage, Math.ceil(props.groups.length / PAGE_SIZE)))
+
+  const visibleGroups = createMemo(() =>
+    props.groups.slice(groupPage().page * PAGE_SIZE, groupPage().page * PAGE_SIZE + PAGE_SIZE),
+  )
 
   const addProject = async () => {
     const directory = await props.onAddProject()
@@ -63,7 +94,7 @@ export function DialogNewSession(props: {
     if (state.groupMode === "new") {
       const name = state.newGroupName.trim() || language.t("tabs.groups.unnamed", { number: props.groups.length + 1 })
 
-      return { kind: "new", name }
+      return { kind: "new", name, color: state.newGroupColor }
     }
 
     return { kind: "none" }
@@ -74,10 +105,40 @@ export function DialogNewSession(props: {
     props.onConfirm({ title: state.title.trim(), group: groupSelection(), directory: state.directory })
   }
 
+  const pageControls = (page: { page: number; pages: number }, set: (value: number) => void) => (
+    <Show when={page.pages > 1}>
+      <div class="flex items-center justify-between gap-2">
+        <Button
+          type="button"
+          variant="ghost-muted"
+          size="small"
+          disabled={page.page === 0}
+          aria-label={language.t("dialog.newSession.page.previous")}
+          onClick={() => set(page.page - 1)}
+        >
+          <Icon name="chevron-left" />
+        </Button>
+        <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+          {page.page + 1} / {page.pages}
+        </span>
+        <Button
+          type="button"
+          variant="ghost-muted"
+          size="small"
+          disabled={page.page >= page.pages - 1}
+          aria-label={language.t("dialog.newSession.page.next")}
+          onClick={() => set(page.page + 1)}
+        >
+          <Icon name="chevron-right" />
+        </Button>
+      </div>
+    </Show>
+  )
+
   return (
-    <Dialog class="new-session-dialog">
+    <Dialog class="new-session-dialog" size="tall" fit>
       <DialogTitle>{language.t("dialog.newSession.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-4">
+      <DialogBody class="flex flex-col gap-4 px-4 pb-4">
         <div class="flex flex-col gap-2">
           <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
             {language.t("dialog.newSession.name")}
@@ -98,7 +159,7 @@ export function DialogNewSession(props: {
           </span>
           <MenuScroll class="max-h-[180px] rounded-[6px] border border-v2-border-border-base">
             <div class="flex flex-col p-1" data-slot="menu-scroll-content">
-              <For each={props.projects}>
+              <For each={visibleProjects()}>
                 {(project) => {
                   const active = () => project.worktree === state.directory
 
@@ -128,6 +189,7 @@ export function DialogNewSession(props: {
               </button>
             </div>
           </MenuScroll>
+          {pageControls(projectPage(), (value) => setState("projectPage", value))}
           <Show when={selected()}>
             {(project) => (
               <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
@@ -152,7 +214,7 @@ export function DialogNewSession(props: {
               <Icon name="outline-eye-slash" class="shrink-0 text-v2-icon-icon-muted" />
               <span>{language.t("dialog.newSession.group.none")}</span>
             </button>
-            <For each={props.groups}>
+            <For each={visibleGroups()}>
               {(group) => (
                 <button
                   type="button"
@@ -167,6 +229,7 @@ export function DialogNewSession(props: {
                 </button>
               )}
             </For>
+            {pageControls(groupPage(), (value) => setState("groupPage", value))}
             <button
               type="button"
               aria-pressed={state.groupMode === "new"}
@@ -178,13 +241,35 @@ export function DialogNewSession(props: {
               <span>{language.t("dialog.newSession.group.create")}</span>
             </button>
             <Show when={state.groupMode === "new"}>
-              <TextInput
-                type="text"
-                value={state.newGroupName}
-                onInput={(event) => setState("newGroupName", event.currentTarget.value)}
-                placeholder={language.t("dialog.newSession.group.create.placeholder")}
-                aria-label={language.t("dialog.newSession.group.create")}
-              />
+              <div class="flex flex-col gap-2">
+                <TextInput
+                  type="text"
+                  value={state.newGroupName}
+                  onInput={(event) => setState("newGroupName", event.currentTarget.value)}
+                  placeholder={language.t("dialog.newSession.group.create.placeholder")}
+                  aria-label={language.t("dialog.newSession.group.create")}
+                />
+                <div class="flex items-center gap-1" role="group" aria-label={language.t("dialog.newSession.group.color")}>
+                  <For each={GROUP_COLORS}>
+                    {(color) => (
+                      <button
+                        type="button"
+                        data-action="new-session-group-color"
+                        aria-pressed={state.newGroupColor === color}
+                        aria-label={`${language.t("dialog.newSession.group.color")}: ${color}`}
+                        class="flex size-5 items-center justify-center rounded-[4px] hover:bg-v2-overlay-simple-overlay-hover"
+                        onClick={() => setState("newGroupColor", color)}
+                      >
+                        <span
+                          data-group-color={color}
+                          class="block size-3 rounded-full"
+                          style={{ background: "var(--tab-group-pill-bg)" }}
+                        />
+                      </button>
+                    )}
+                  </For>
+                </div>
+              </div>
             </Show>
           </div>
         </div>

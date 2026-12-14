@@ -3,6 +3,7 @@ export * as TabStorage from "./schema"
 import { Schema, SchemaGetter } from "effect"
 import { ServerKey } from "@/runtime/server/persistence"
 import { Persistence } from "@/runtime/persistence/schema"
+import { GROUP_COLORS } from "@/shell/navigation/model"
 
 export { ServerKey }
 
@@ -23,6 +24,13 @@ export const Draft = Persistence.struct({
   branch: Persistence.optional(Schema.String),
   // The name the new-session dialog gave this draft; empty leaves the title to the generator.
   title: Persistence.optional(Schema.String),
+  // The group the new-session dialog picked; applied when the draft promotes to a session.
+  group: Persistence.optional(
+    Schema.Union([
+      Schema.Struct({ kind: Schema.Literal("existing"), id: Schema.String }),
+      Schema.Struct({ kind: Schema.Literal("new"), name: Schema.String, color: Schema.Literals(GROUP_COLORS) }),
+    ]),
+  ),
   mcp: Persistence.optional(Persistence.struct({ target: Schema.String, states: Persistence.record(Schema.Boolean) })),
 })
 

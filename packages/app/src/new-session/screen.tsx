@@ -1,6 +1,7 @@
 import { createPromptProjectController } from "@/new-session/project/selector"
 import { useNewSessionLocationDialog } from "@/new-session/location/dialog"
 import { useTabs, type DraftTab } from "@/shell/tabs/tabs"
+import { useNavigationGroups } from "@/shell/navigation/groups-provider"
 import { useLayout } from "@/shell/state/layout"
 import { useSearchParams } from "@solidjs/router"
 import { createEffect, createMemo, createResource, on, untrack } from "solid-js"
@@ -41,6 +42,8 @@ export default function NewSessionPage(props: { draftId: string }) {
     preparing: () => start.view().preparingMcp,
   })
 
+  const navigationGroups = useNavigationGroups()
+
   const composer = createNewSessionComposerAdapter({
     draftID: props.draftId,
     worktree: workspace.selection.value,
@@ -49,6 +52,7 @@ export default function NewSessionPage(props: { draftId: string }) {
     submitted: workspace.selection.remember,
     mcp,
     start,
+    groups: navigationGroups,
   })
 
   const model = createComposerModel(composer.adapter)

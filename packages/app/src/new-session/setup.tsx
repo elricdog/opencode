@@ -2,8 +2,12 @@ import { useDialog } from "@opencode/ui/context/dialog"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
+import { useSettings } from "@/settings/model"
+import { useSettingsSurface } from "@/settings/surface"
 import { useTabs, type Tab } from "@/shell/tabs/tabs"
 import { useTabGroups } from "@/shell/titlebar/tab-groups-ui"
+import { useNavigationGroups } from "@/shell/navigation/groups-provider"
+import { navigationKey } from "@/shell/navigation/model"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { DialogNewSession, type NewSessionSelection } from "./dialog"
 import type { PromptProject } from "./project/selector"
@@ -17,7 +21,10 @@ export function useNewSessionSetup() {
   const tabs = useTabs()
   const global = useGlobal()
   const tabGroups = useTabGroups()
+  const navigationGroups = useNavigationGroups()
   const language = useLanguage()
+  const settings = useSettings()
+  const surface = useSettingsSurface()
   const pickDirectory = useDirectoryPicker()
 
   return {
@@ -27,8 +34,15 @@ export function useNewSessionSetup() {
 
       if (!ctx) return
 
+      // The new navigation keeps its groups in its own store; the titlebar's manual groups serve the old layout.
+      const modern = () => settings.general.newNavigation()
+      const groups = () => (modern() ? navigationGroups.groups() : tabGroups.manualGroups())
+
       // The selected session's group becomes the default, so a new session continues where the reader is.
-      const defaultGroup = activeTab ? tabGroups.manualGroupOf(activeTab) : undefined
+      const defaultGroup =
+        activeTab && activeTab.type === "session"
+          ? navigationGroups.groupOf(navigationKey(server, activeTab.sessionId))?.id
+          : undefined
 
       const projects = (): PromptProject[] => {
         const used = ctx.projects.used()
@@ -40,6 +54,7 @@ export function useNewSessionSetup() {
         ]
       }
 
+      // Adding a project opens its edit panel, where name, icon, color, permissions and startup script live.
       const addProject = () =>
         new Promise<string | undefined>((resolve) => {
           pickDirectory({
@@ -49,14 +64,29 @@ export function useNewSessionSetup() {
               const picked = Array.isArray(result) ? result[0] : result
 
               if (!picked) return resolve(undefined)
-              void ctx.projects.add(picked).then(() => resolve(picked))
+              void ctx.projects.add(picked).then(() => {
+                dialog.close()
+                surface.openProject({ server, project: picked })
+                resolve(undefined)
+              })
             },
           })
         })
 
       const confirm = async (selection: NewSessionSelection & { directory: string }) => {
         ctx.projects.touch(selection.directory)
-        const tab = await tabs.newDraft({ server, directory: selection.directory, title: selection.title || undefined })
+
+        // The modern store keys groups by session, so the choice rides on the draft until it promotes.
+        const group = modern() && selection.group.kind !== "none" ? selection.group : undefined
+
+        const tab = await tabs.newDraft({
+          server,
+          directory: selection.directory,
+          title: selection.title || undefined,
+          group,
+        })
+
+        if (modern()) return
 
         if (selection.group.kind === "existing") tabGroups.assignTabToManualGroup(tab, selection.group.id)
         else if (selection.group.kind === "new") tabGroups.createManualGroup([tab], selection.group.name)
@@ -65,7 +95,7 @@ export function useNewSessionSetup() {
       dialog.show(() => (
         <DialogNewSession
           projects={projects()}
-          groups={tabGroups.manualGroups()}
+          groups={groups()}
           defaultDirectory={directory}
           defaultGroup={defaultGroup}
           onAddProject={addProject}

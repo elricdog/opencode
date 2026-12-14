@@ -8,6 +8,7 @@ import { prefersReducedMotion } from "@opencode/ui/motion"
 import { Titlebar } from "@/shell/titlebar/titlebar"
 import { createRouteTabSync } from "@/shell/titlebar/route-sync"
 import { TabGroupsProvider } from "@/shell/titlebar/tab-groups-ui"
+import { NavigationGroupsProvider } from "@/shell/navigation/groups-provider"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ToastRegion } from "@/shell/notifications/toast"
 import { createTipToasts } from "@/tips/model"
@@ -294,7 +295,8 @@ function MainShell(props: ParentProps) {
   const dragInset = () => windowDragEnabled(platform) && !mobile()
 
   return (
-    <TabGroupsProvider currentTab={routeSync.currentTab}>
+    <NavigationGroupsProvider>
+      <TabGroupsProvider currentTab={routeSync.currentTab}>
       <div
         class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
       style={{
@@ -419,6 +421,7 @@ function MainShell(props: ParentProps) {
       <ToastRegion />
       <UploadToastHost />
       </div>
-    </TabGroupsProvider>
+      </TabGroupsProvider>
+    </NavigationGroupsProvider>
   )
 }
