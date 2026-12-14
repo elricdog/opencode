@@ -1,6 +1,6 @@
 import type { SessionMessageAssistant, SessionMessageInfo } from "@opencode/client/promise"
 import { untrack } from "solid-js"
-import { timelineNoticeRequired, type TimelineDetail, type TimelinePlacement } from "./detail"
+import { timelineCategories, timelineNoticeRequired, type TimelineDetail, type TimelinePlacement } from "./detail"
 import { placeFactOf, scriptChangePaths, scriptFilePartID, type Fact, type PlaceFact } from "./facts"
 
 /**
@@ -171,11 +171,12 @@ function placeFact(fact: Placeable, detail: TimelineDetail, timeline: TimelineKi
     // The current timeline reads a call's own name, so v1 commands and patches keep their old rows.
     const failed = fact.status === "error" || (fact.failed && fact.tool !== "bash")
 
-    // A secret request is the user's prompt to act, so it always stands on its own.
+    // A secret request is the user's prompt to act, so it always stands on its own. Prompts only hides every call.
     const shows =
-      failed ||
-      fact.tool === "request_secret" ||
-      (fact.tool !== "todowrite" && (fact.tool === "question" ? settled : setting !== "hidden"))
+      !promptsOnly(detail) &&
+      (failed ||
+        fact.tool === "request_secret" ||
+        (fact.tool !== "todowrite" && (fact.tool === "question" ? settled : setting !== "hidden")))
 
     const group: PlaceGroup =
       (fact.tool === "question" && !failed) || fact.tool === "request_secret"
@@ -202,8 +203,9 @@ function placeFact(fact: Placeable, detail: TimelineDetail, timeline: TimelineKi
     return { category, placement: shows ? (group === "context" ? "grouped" : "separate") : "hidden", group, opens }
   }
 
-  // A call stopped before the model finished writing it did nothing.
+  // A call stopped before the model finished writing it did nothing. Prompts only hides every call.
   const shows =
+    !promptsOnly(detail) &&
     fact.name !== "todowrite" &&
     !(fact.stopped && !fact.called) &&
     (fact.name === "request_secret" || (fact.name === "question" ? settled : setting !== "hidden"))
@@ -250,6 +252,11 @@ export function hidesActivity(detail: TimelineDetail) {
   )
 }
 
+/** Whether the setting hides everything, as Prompts only does: only the user's own messages show. */
+export function promptsOnly(detail: TimelineDetail) {
+  return timelineCategories.every((category) => detail[category].placement === "hidden")
+}
+
 /**
  * Where a notice shows. What background work reports stands on its own, so it shows where it finished. Where its
  * setting hides it, a notice that needs attention still shows. In the New timeline, a shell's report follows the shell
@@ -270,7 +277,8 @@ export function placeNotice(
         ? detail.shell.placement
         : detail.notices.placement
 
-  if (placement === "hidden") return timelineNoticeRequired(message) ? "separate" : "hidden"
+  if (placement === "hidden")
+    return !promptsOnly(detail) && timelineNoticeRequired(message) ? "separate" : "hidden"
 
   return source === "subagent" || source === "shell" ? "separate" : placement
 }

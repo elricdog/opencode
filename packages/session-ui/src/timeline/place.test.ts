@@ -79,6 +79,17 @@ describe("place", () => {
     expect(place([call({})], detail, { timeline: "current" })[0]!.placement).toBe("hidden")
   })
 
+  test("prompts only hides the failures and notices that would otherwise stand alone", () => {
+    const detail = preset("prompts")
+    const failed = call({ status: "error", failed: true })
+    const failedNotice: SessionMessageInfo = { id: "n", type: "synthetic", text: "", metadata: { state: "error" }, time: { created: 0 } }
+
+    expect(place([failed], detail, { timeline: "current" })[0]!.placement).toBe("hidden")
+    expect(place([failed], detail, { timeline: "next" })[0]!.placement).toBe("hidden")
+    expect(placeNotice(failedNotice, detail, "current")).toBe("hidden")
+    expect(placeNotice(failedNotice, detail, "next")).toBe("hidden")
+  })
+
   test("a call stopped before it was written hides in the New timeline", () => {
     const stopped = call({ status: "error", stopped: true, called: false })
 

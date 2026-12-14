@@ -29,6 +29,7 @@ import {
   placeNotice,
   placer,
   placeScriptChange,
+  promptsOnly,
   scriptChangeItems,
   type Place,
   type PlaceFactOf,
@@ -532,7 +533,8 @@ function constructTurns(input: Input) {
 
       // The summary follows the turn's last prompt, after any failure the marker reports.
       // Sorted like the diff route's git order, so the list keeps its order when the diffs arrive.
-      if (input.turnDiffs && execution?.files.size)
+      // Prompts only hides the edits the summary reports.
+      if (input.turnDiffs && !promptsOnly(input.detail) && execution?.files.size)
         execution.turn.entries.push({
           type: "diff",
           message,
@@ -658,7 +660,7 @@ function turnRows(
     // The user stopped the turn, so the timeline confirms it whatever the setting. Where the setting hides all of the
     // agent's activity, the work stopped first says how long it ran.
     if (interruptedAt >= 0) {
-      if (hidesActivity(detail) && !rows.some((row) => Predicate.isTagged(row, "Worked")))
+      if (!promptsOnly(detail) && hidesActivity(detail) && !rows.some((row) => Predicate.isTagged(row, "Worked")))
         rows.push(new TimelineRow.Worked({ userMessageID: turn.id }))
       rows.push(new TimelineRow.TurnDivider({ userMessageID: turn.id }))
       appendGroups(after)
