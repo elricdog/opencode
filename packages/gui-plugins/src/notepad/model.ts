@@ -24,6 +24,8 @@ export function createNotepad() {
   const [activeTab, setActiveTab] = createSignal<string | undefined>(undefined)
   const [activeNote, setActiveNote] = createSignal<string | undefined>(undefined)
   const [mode, setMode] = createSignal<"edit" | "preview" | "split">("split")
+  // The note each category tab last showed, so switching tabs brings its note back.
+  const [tabNotes, setTabNotes] = createSignal<Record<string, string | undefined>>({})
   let metadata: SessionInfo["metadata"]
   let saveTimer: ReturnType<typeof setTimeout> | undefined
   let attempt = 0
@@ -34,6 +36,16 @@ export function createNotepad() {
 
   const dispatch = (event: NotepadEvent) => setView((previous) => transitionNotepad(previous, event))
 
+  const tabKey = (tab: string | undefined) => tab ?? "none"
+
+  const startNote = (session: MountedSession, data: NotepadData) => {
+    const added = addNote(data, activeTab(), Date.now())
+    commit(session, added.data)
+    setActiveNote(added.note.id)
+
+    return added.note.id
+  }
+
   const load = (session: MountedSession) => {
     const current = ++attempt
 
@@ -41,6 +53,7 @@ export function createNotepad() {
     setView(initialNotepad())
     setActiveTab(undefined)
     setActiveNote(undefined)
+    setTabNotes({})
 
     void session.server.client.session
       .get({ sessionID: session.id })
@@ -48,7 +61,12 @@ export function createNotepad() {
         (info) => {
           if (current !== attempt) return
           metadata = info.metadata
-          dispatch({ type: "loaded", data: notepadData(info.metadata) })
+          const data = notepadData(info.metadata)
+
+          dispatch({ type: "loaded", data })
+
+          // Opening a session whose notepad holds no notes starts its first one.
+          if (data.notes.length === 0) startNote(session, data)
         },
         () => {
           if (current === attempt) dispatch({ type: "load-failed" })
@@ -88,13 +106,27 @@ export function createNotepad() {
     return current.status === "ready" ? current.data : undefined
   }
 
+  const selectTab = (tab: string | undefined) => {
+    setTabNotes((previous) => ({ ...previous, [tabKey(activeTab())]: activeNote() }))
+    setActiveTab(tab)
+
+    const current = view()
+    const remembered = tabNotes()[tabKey(tab)]
+
+    setActiveNote(
+      current.status === "ready" && remembered !== undefined && current.data.notes.some((note) => note.id === remembered)
+        ? remembered
+        : undefined,
+    )
+  }
+
   return {
     view,
     activeTab,
     activeNote,
     mode,
     setMode,
-    setActiveTab,
+    selectTab,
     setActiveNote,
     load,
     flush,
@@ -119,18 +151,12 @@ export function createNotepad() {
       if (!data) return
       commit(session, removeTab(data, id))
 
-      if (activeTab() === id) setActiveTab(undefined)
+      if (activeTab() === id) selectTab(undefined)
     },
     newNote: (session: MountedSession) => {
       const data = ready()
 
-      if (!data) return undefined
-
-      const added = addNote(data, activeTab(), Date.now())
-      commit(session, added.data)
-      setActiveNote(added.note.id)
-
-      return added.note.id
+      return data ? startNote(session, data) : undefined
     },
     editNote: (session: MountedSession, id: string, patch: { title?: string; markdown?: string }) => {
       const data = ready()
@@ -144,6 +170,15 @@ export function createNotepad() {
       commit(session, removeNote(data, id))
 
       if (activeNote() === id) setActiveNote(undefined)
+      setTabNotes((previous) => {
+        const kept: Record<string, string | undefined> = {}
+
+        for (const [key, value] of Object.entries(previous)) {
+          if (value !== id) kept[key] = value
+        }
+
+        return kept
+      })
     },
   }
 }

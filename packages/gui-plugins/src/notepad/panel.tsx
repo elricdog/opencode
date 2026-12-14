@@ -160,7 +160,7 @@ export default function NotepadPanel(props: { notepad: NotepadModel; session: Mo
             <ctx.ui.Button
               size="small"
               variant={props.notepad.activeTab() === undefined ? "contrast" : "ghost-muted"}
-              onClick={() => props.notepad.setActiveTab(undefined)}
+              onClick={() => props.notepad.selectTab(undefined)}
             >
               {ctx.t("category.uncategorized")}
             </ctx.ui.Button>
@@ -173,7 +173,7 @@ export default function NotepadPanel(props: { notepad: NotepadModel; session: Mo
                       <ctx.ui.Button
                         size="small"
                         variant={props.notepad.activeTab() === tab.id ? "contrast" : "ghost-muted"}
-                        onClick={() => props.notepad.setActiveTab(tab.id)}
+                        onClick={() => props.notepad.selectTab(tab.id)}
                       >
                         {tab.name}
                       </ctx.ui.Button>
@@ -215,7 +215,7 @@ export default function NotepadPanel(props: { notepad: NotepadModel; session: Mo
                 const id = props.notepad.addCategory(props.session, ctx.t("category.new"))
 
                 if (!id) return
-                props.notepad.setActiveTab(id)
+                props.notepad.selectTab(id)
                 setRenamed(ctx.t("category.new"))
                 setRenaming(`tab:${id}`)
               }}
