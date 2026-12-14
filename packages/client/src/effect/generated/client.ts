@@ -281,6 +281,8 @@ import type {
   ExperimentalRepositoryGetOutput,
   ExperimentalRepositoryPublishInput,
   ExperimentalRepositoryPublishOutput,
+  ExperimentalRepositoryDeleteInput,
+  ExperimentalRepositoryDeleteOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -1920,6 +1922,15 @@ const EndpointExperimentalRepositoryPublish =
       ),
     )
 
+const EndpointExperimentalRepositoryDelete =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalRepositoryDeleteInput) =>
+    preserveEffect<ExperimentalRepositoryDeleteOutput>()(
+      raw["repository.delete"]({ query: { id: input["id"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
 const EndpointExperimentalDocsExtract =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalDocsExtractInput) =>
     preserveEffect<ExperimentalDocsExtractOutput>()(
@@ -2339,6 +2350,7 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     list: EndpointExperimentalRepositoryList(raw),
     get: EndpointExperimentalRepositoryGet(raw),
     publish: EndpointExperimentalRepositoryPublish(raw),
+    delete: EndpointExperimentalRepositoryDelete(raw),
   },
   docs: { extract: EndpointExperimentalDocsExtract(raw) },
   automation: {

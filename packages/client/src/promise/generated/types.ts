@@ -5468,6 +5468,21 @@ export type ExperimentalRepositoryPublishOutput = {
   }
 }["data"]
 
+export type ExperimentalRepositoryDeleteInput = { readonly id: string }
+
+export type ExperimentalRepositoryDeleteOutput = {
+  data: {
+    id: string
+    title: string
+    author?: string
+    publishedAt: number
+    tags?: Array<string>
+    project?: string
+    size?: number
+    group?: string
+  }
+}["data"]
+
 export type ExperimentalDocsExtractInput = {
   readonly name: string
   readonly data_b64: string

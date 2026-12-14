@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createMemo } from "solid-js"
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Schema } from "effect"
 import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
@@ -30,6 +30,38 @@ const sizeLabel = (size: number | undefined) => {
 
   return `${(size / 1024 / 1024).toFixed(1)} MB`
 }
+
+// The preview reads the stored export, which the list never carries: a loose shape over the message
+// transcript, tolerant of every message type the transfer format has produced.
+const PreviewPart = Schema.Struct({
+  type: Schema.optional(Schema.String),
+  text: Schema.optional(Schema.String),
+  name: Schema.optional(Schema.String),
+})
+
+const PreviewMessage = Schema.Struct({
+  type: Schema.optional(Schema.String),
+  text: Schema.optional(Schema.String),
+  command: Schema.optional(Schema.String),
+  content: Schema.optional(Schema.Array(PreviewPart)),
+})
+
+const PreviewExport = Schema.Struct({ messages: Schema.optional(Schema.Array(PreviewMessage)) })
+
+type PreviewMessage = typeof PreviewMessage.Type
+
+const messageLines = (message: PreviewMessage): string[] => {
+  if (message.type === "shell") return [message.command ?? ""]
+
+  if (message.type === "system" || message.type === "skill") return [message.text ?? ""]
+
+  return (message.content ?? [])
+    .map((part) => (part.type === "tool" ? `[${part.name ?? "tool"}]` : part.text ?? ""))
+    .filter(Boolean)
+}
+
+const roleLabel = (type: string, language: ReturnType<typeof useLanguage>) =>
+  language.t(`dialog.repository.preview.role.${type === "assistant" || type === "user" || type === "system" || type === "shell" || type === "skill" ? type : "other"}`)
 
 type GalleryState = {
   status: "loading" | "ready" | "failed"
@@ -82,7 +114,7 @@ export function DialogRepository(props: {
 
   const published = (entry: Entry) => new Date(entry.publishedAt).toLocaleDateString()
 
-  createEffect(() => {
+  const load = () =>
     void props.api.experimental.repository
       .list()
       .then((data) => setState({ status: "ready", entries: data.entries }))
@@ -93,7 +125,28 @@ export function DialogRepository(props: {
           message: errorMessage(cause, language.t("dialog.repository.failed")),
         }),
       )
-  })
+
+  createEffect(load)
+
+  const deleteEntry = (entry: Entry) =>
+    dialog.show(() => (
+      <DialogDelete
+        api={props.api}
+        entry={entry}
+        onDeleted={() => {
+          load()
+          showToast({
+            variant: "success",
+            icon: "circle-check",
+            title: language.t("dialog.repository.deleted"),
+            description: entry.title,
+          })
+        }}
+      />
+    ))
+
+  const previewEntry = (entry: Entry) =>
+    dialog.show(() => <DialogPreview api={props.api} entry={entry} />)
 
   const importEntry = (entry: Entry) => {
     if (state.importing) return
@@ -130,7 +183,7 @@ export function DialogRepository(props: {
   }
 
   return (
-    <Dialog class="repository-dialog">
+    <Dialog class="repository-dialog" size="large">
       <DialogTitle>{language.t("dialog.repository.title")}</DialogTitle>
       <DialogBody class="flex flex-col gap-3">
         <div class="flex items-center gap-2">
@@ -215,7 +268,10 @@ export function DialogRepository(props: {
                         {entry.tags?.join(", ")}
                       </span>
                     </Show>
-                    <div class="flex justify-end pt-0.5">
+                    <div class="flex items-center justify-end gap-1 pt-0.5">
+                      <Button type="button" variant="ghost-muted" onClick={() => previewEntry(entry)}>
+                        {language.t("dialog.repository.preview")}
+                      </Button>
                       <Button
                         type="button"
                         variant="ghost-muted"
@@ -225,6 +281,9 @@ export function DialogRepository(props: {
                         {state.importing === entry.id
                           ? language.t("dialog.repository.importing")
                           : language.t("dialog.repository.import")}
+                      </Button>
+                      <Button type="button" variant="ghost-muted" onClick={() => deleteEntry(entry)}>
+                        {language.t("dialog.repository.delete")}
                       </Button>
                     </div>
                   </div>
@@ -238,6 +297,149 @@ export function DialogRepository(props: {
             {language.t("common.cancel")}
           </Button>
         </div>
+      </DialogBody>
+    </Dialog>
+  )
+}
+
+function DialogDelete(props: { api: ServerApi; entry: Entry; onDeleted: () => void }) {
+  const dialog = useDialog()
+  const language = useLanguage()
+  const [deleting, setDeleting] = createSignal(false)
+
+  const del = () => {
+    setDeleting(true)
+    void props.api.experimental.repository
+      .delete({ id: props.entry.id })
+      .then(() => {
+        dialog.close()
+        props.onDeleted()
+      })
+      .catch((cause: unknown) => {
+        setDeleting(false)
+        showToast({
+          title: language.t("dialog.repository.delete.failed"),
+          description: errorMessage(cause, language.t("common.requestFailed")),
+        })
+      })
+  }
+
+  return (
+    <Dialog>
+      <DialogTitle>{language.t("dialog.repository.delete.title")}</DialogTitle>
+      <DialogBody class="flex flex-col gap-3">
+        <p class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+          {language.t("dialog.repository.delete.confirm", { title: props.entry.title })}
+        </p>
+        <div class="flex items-center justify-end gap-2">
+          <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
+            {language.t("common.cancel")}
+          </Button>
+          <Button type="button" variant="danger" disabled={deleting()} onClick={del}>
+            {language.t("dialog.repository.delete")}
+          </Button>
+        </div>
+      </DialogBody>
+    </Dialog>
+  )
+}
+
+type PreviewState = {
+  status: "loading" | "ready" | "failed"
+  view: "prompts" | "full"
+  messages: readonly PreviewMessage[]
+  message?: string
+}
+
+function DialogPreview(props: { api: ServerApi; entry: Entry }) {
+  const language = useLanguage()
+
+  const [state, setState] = createStore<PreviewState>({
+    status: "loading",
+    view: "prompts",
+    messages: [],
+    message: undefined,
+  })
+
+  createEffect(() => {
+    void props.api.experimental.repository
+      .get({ id: props.entry.id })
+      .then((full) => setState({ status: "ready", messages: Schema.decodeUnknownSync(PreviewExport)(full.export).messages ?? [] }))
+      .catch((cause: unknown) =>
+        setState({ status: "failed", message: errorMessage(cause, language.t("dialog.repository.preview.failed")) }),
+      )
+  })
+
+  const blocks = createMemo(() => {
+    if (state.status !== "ready") return []
+
+    const picked = state.view === "prompts" ? state.messages.filter((message) => message.type === "user") : state.messages
+
+    return picked
+      .map((message) => ({ type: message.type ?? "other", lines: messageLines(message) }))
+      .filter((block) => block.lines.length > 0)
+  })
+
+  return (
+    <Dialog size="x-large">
+      <DialogTitle>{props.entry.title}</DialogTitle>
+      <DialogBody class="flex min-h-0 flex-col gap-3">
+        <div class="flex shrink-0 gap-1">
+          <Button
+            type="button"
+            variant={state.view === "prompts" ? "contrast" : "ghost-muted"}
+            onClick={() => setState({ view: "prompts" })}
+          >
+            {language.t("dialog.repository.preview.prompts")}
+          </Button>
+          <Button
+            type="button"
+            variant={state.view === "full" ? "contrast" : "ghost-muted"}
+            onClick={() => setState({ view: "full" })}
+          >
+            {language.t("dialog.repository.preview.full")}
+          </Button>
+        </div>
+        <Show
+          when={state.status === "ready"}
+          fallback={
+            state.status === "loading" ? (
+              <div class="flex items-center justify-center py-6">
+                <Loader />
+              </div>
+            ) : (
+              <p class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted py-4">
+                {state.message ?? language.t("dialog.repository.preview.failed")}
+              </p>
+            )
+          }
+        >
+          <Show
+            when={blocks().length > 0}
+            fallback={
+              <p class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted py-4">
+                {language.t("dialog.repository.preview.empty")}
+              </p>
+            }
+          >
+            <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1" data-scrollable>
+              <For each={blocks()}>
+                {(block) => (
+                  <div class="flex flex-col gap-1">
+                    <Show when={state.view === "full"}>
+                      <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                        {roleLabel(block.type, language)}
+                      </span>
+                    </Show>
+                    <span class="whitespace-pre-wrap text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base">
+                      {block.lines.join("\n")}
+                    </span>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+        </Show>
       </DialogBody>
     </Dialog>
   )

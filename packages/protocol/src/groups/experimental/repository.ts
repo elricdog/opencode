@@ -34,3 +34,13 @@ export const RepositoryPublishEndpoint = HttpApiEndpoint.post(
     error: [InvalidRequestError, ServiceUnavailableError],
   },
 ).annotateMerge(annotate("publish", "Publish a session", "Publish one session export to the repository."))
+
+export const RepositoryDeleteEndpoint = HttpApiEndpoint.delete(
+  "repository.delete",
+  "/api/experimental/repository/delete",
+  {
+    query: Schema.Struct({ id: Schema.String }),
+    success: Schema.Struct({ data: SessionRepository.Meta }),
+    error: [InvalidRequestError, ServiceUnavailableError],
+  },
+).annotateMerge(annotate("delete", "Delete a repository session", "Delete one published session from the repository."))

@@ -2690,6 +2690,21 @@ export type ExperimentalRepositoryPublishOperation<E = never> = (
   input: ExperimentalRepositoryPublishInput,
 ) => Effect.Effect<ExperimentalRepositoryPublishOutput, E>
 
+export type ExperimentalRepositoryDeleteInput = { readonly id: string }
+export type ExperimentalRepositoryDeleteOutput = {
+  readonly id: string
+  readonly title: string
+  readonly author?: string | undefined
+  readonly publishedAt: number
+  readonly tags?: ReadonlyArray<string> | undefined
+  readonly project?: string | undefined
+  readonly size?: number | undefined
+  readonly group?: string | undefined
+}
+export type ExperimentalRepositoryDeleteOperation<E = never> = (
+  input: ExperimentalRepositoryDeleteInput,
+) => Effect.Effect<ExperimentalRepositoryDeleteOutput, E>
+
 export type ExperimentalDocsExtractInput = {
   readonly name: string
   readonly data_b64: string
@@ -3160,6 +3175,7 @@ export interface ExperimentalApi<E = never> {
     readonly list: ExperimentalRepositoryListOperation<E>
     readonly get: ExperimentalRepositoryGetOperation<E>
     readonly publish: ExperimentalRepositoryPublishOperation<E>
+    readonly delete: ExperimentalRepositoryDeleteOperation<E>
   }
   readonly docs: { readonly extract: ExperimentalDocsExtractOperation<E> }
   readonly automation: {

@@ -283,6 +283,8 @@ import type {
   ExperimentalRepositoryGetOutput,
   ExperimentalRepositoryPublishInput,
   ExperimentalRepositoryPublishOutput,
+  ExperimentalRepositoryDeleteInput,
+  ExperimentalRepositoryDeleteOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -1920,6 +1922,18 @@ export function make(options: ClientOptions) {
                 group: input["group"],
                 export: input["export"],
               },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        delete: (input: ExperimentalRepositoryDeleteInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalRepositoryDeleteOutput }>(
+            {
+              method: "DELETE",
+              path: `/api/experimental/repository/delete`,
+              query: { id: input["id"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,

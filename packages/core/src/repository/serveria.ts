@@ -54,3 +54,9 @@ export const publish = Effect.fn("ServeriaRepository.publish")(function* (input:
     JSON.parse(text) as SessionRepository.Meta,
   )
 })
+
+export const del = Effect.fn("ServeriaRepository.delete")(function* (id: string) {
+  return yield* request(`/delete?id=${encodeURIComponent(id)}`, { method: "DELETE" }, (text) =>
+    JSON.parse(text) as SessionRepository.Meta,
+  )
+})

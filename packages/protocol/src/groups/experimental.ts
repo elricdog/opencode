@@ -6,7 +6,12 @@ import { EnvSecretEndpoints } from "./env-secret.js"
 import { DocsExtractEndpoint } from "./experimental/docs.js"
 import { MailSendEndpoint } from "./experimental/mail.js"
 import { AiRefineEndpoint } from "./experimental/ai.js"
-import { RepositoryGetEndpoint, RepositoryListEndpoint, RepositoryPublishEndpoint } from "./experimental/repository.js"
+import {
+  RepositoryDeleteEndpoint,
+  RepositoryGetEndpoint,
+  RepositoryListEndpoint,
+  RepositoryPublishEndpoint,
+} from "./experimental/repository.js"
 import { JobEndpoints } from "./job.js"
 import { MachineEndpoints } from "./machine.js"
 import { SpaceEndpoints } from "./space.js"
@@ -24,6 +29,7 @@ export const ExperimentalGroup = PersistentPtyGroup.add(
   RepositoryListEndpoint,
   RepositoryGetEndpoint,
   RepositoryPublishEndpoint,
+  RepositoryDeleteEndpoint,
   DocsExtractEndpoint,
   ...AutomationEndpoints,
   ...ArtifactEndpoints,
