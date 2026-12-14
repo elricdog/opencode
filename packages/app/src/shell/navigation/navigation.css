@@ -7,6 +7,28 @@
   color: var(--v2-icon-icon-accent);
 }
 
+/* A running row's ring takes its group's hue, and its card breathes in the same color. */
+[data-slot="navigation-row"][data-status="working"] [data-component="activity-ring"] {
+  color: var(--tab-group-swatch, var(--v2-icon-icon-accent));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="navigation-row"][data-status="working"] {
+    animation: navigation-row-running 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes navigation-row-running {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+
+  50% {
+    background-color: color-mix(in srgb, var(--tab-group-swatch, var(--v2-icon-icon-accent)) 14%, transparent);
+  }
+}
+
 /* The Customize button sits at the end of the New session row, so the label stops short of it. */
 [data-slot="navigation-new-session-row"] > [data-titlebar-tab-action] {
   padding-inline-end: 32px;

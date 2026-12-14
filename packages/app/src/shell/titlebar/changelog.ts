@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.2",
+    date: "2026-12-14",
+    notes: [
+      "A running session's sidebar card breathes in its group's color and its working ring takes the same hue, so a working session reads at a glance",
+    ],
+  },
+  {
     version: "1.12.1",
     date: "2026-12-14",
     notes: [

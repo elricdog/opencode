@@ -308,6 +308,7 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
       onPointerDown={onPointerDown}
       data-row={key()}
       data-status={props.row.status}
+      data-group-color={props.row.group?.color}
       data-selected={props.row.selected ? "" : undefined}
       data-surfaced={props.row.surfaced ? "" : undefined}
       data-archived={props.row.archived ? "" : undefined}
