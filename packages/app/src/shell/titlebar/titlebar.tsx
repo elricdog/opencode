@@ -24,7 +24,12 @@ import { macTrafficLightsTopClearance, macVerticalTrafficLights, SidebarToggle }
 import { SidebarInbox } from "@/shell/titlebar/inbox"
 import { SidebarCustomized, type SidebarStripGrouping } from "@/shell/titlebar/sidebar-customized"
 import { RecentSessions } from "@/shell/titlebar/recent-sessions"
-import { createSidebarMultiSelectEnabled, SidebarSelectionBar, SidebarSelectionProvider } from "./sidebar-selection"
+import {
+  createSidebarMultiSelectEnabled,
+  sidebarSelectionMode,
+  SidebarSelectionBar,
+  SidebarSelectionProvider,
+} from "./sidebar-selection"
 import { SessionExportProvider } from "@/session/commands/export-session"
 import { createNavigationSwitch } from "@/shell/tabs/navigation-switch"
 import { useNavigationGroups } from "@/shell/navigation/groups-provider"
@@ -1120,7 +1125,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
                                       </Show>
                                     </Show>
                                     <SidebarSelectionProvider
-                                      enabled={sidebarMultiSelect()}
+                                      enabled={sidebarMultiSelect() || sidebarSelectionMode()}
                                       mode={`${settings.appearance.tabLayout()}:${settings.general.sidebarOrganize()}:${settings.general.newNavigation()}:${settings.appearance.navigation()}`}
                                     >
                                       <Switch fallback={defaultVerticalTabStrip()}>

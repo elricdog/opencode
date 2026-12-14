@@ -53,6 +53,9 @@ export function isSidebarSelectionModifier(event: { shiftKey: boolean; metaKey: 
   return event.shiftKey || isSidebarSelectionMod(event)
 }
 
+/** Selection mode from the sidebar header: while on, a plain click selects the row instead of opening it. */
+export const [sidebarSelectionMode, setSidebarSelectionMode] = createSignal(false)
+
 export function isMacContextClick(event: { ctrlKey: boolean }) {
   return IS_MAC && event.ctrlKey
 }
@@ -193,10 +196,13 @@ export function createSidebarMultiSelectEnabled() {
   return () => contexts().some((ctx) => ctx.data.location.flag("sidebar_multi_select"))
 }
 
-/** Rows find no selection context while the flag is off, so the sidebar behaves as it does without multi-select. */
+/** Rows find no selection context while the flag is off and selection mode is off, so the sidebar behaves as it does without multi-select. */
 export function SidebarSelectionProvider(props: ParentProps<{ mode: string; enabled: boolean }>) {
   return (
-    <Show when={props.enabled} fallback={<div class="flex min-h-0 flex-1 flex-col gap-1">{props.children}</div>}>
+    <Show
+      when={props.enabled || sidebarSelectionMode()}
+      fallback={<div class="flex min-h-0 flex-1 flex-col gap-1">{props.children}</div>}
+    >
       <EnabledSidebarSelectionProvider mode={props.mode}>{props.children}</EnabledSidebarSelectionProvider>
     </Show>
   )
@@ -312,13 +318,14 @@ function EnabledSidebarSelectionProvider(props: ParentProps<{ mode: string }>) {
       return
     }
 
-    if (mod) dispatch({ type: "toggle", key, orderedKeys: ordered })
+    // Selection mode lets a plain click toggle, without holding a modifier.
+    if (mod || sidebarSelectionMode()) dispatch({ type: "toggle", key, orderedKeys: ordered })
   }
 
   const handlePointerDown = (key: string, event: MouseEvent) => {
     if (event.button !== 0) return false
 
-    if (!isSidebarSelectionModifier(event)) return false
+    if (!isSidebarSelectionModifier(event) && !sidebarSelectionMode()) return false
     event.preventDefault()
     event.stopPropagation()
     applyModifierSelect(key, event)
@@ -327,7 +334,7 @@ function EnabledSidebarSelectionProvider(props: ParentProps<{ mode: string }>) {
   }
 
   const handleClick = (key: string, event: MouseEvent) => {
-    if (!isSidebarSelectionModifier(event)) return false
+    if (!isSidebarSelectionModifier(event) && !sidebarSelectionMode()) return false
     event.preventDefault()
     event.stopPropagation()
     applyModifierSelect(key, event)

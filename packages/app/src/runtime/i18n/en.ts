@@ -1417,6 +1417,7 @@ export const dict = {
   "navigation.view.filter.project": "Project",
   "navigation.view.resetFilters": "Reset filters",
   "navigation.view.deleteUngrouped": "Delete sessions without a group…",
+  "navigation.selectMode": "Select sessions",
   "navigation.deleteUngrouped.title": "Delete sessions without a group",
   "navigation.deleteUngrouped.confirm.one": "{{count}} session is not in any group. Delete it?",
   "navigation.deleteUngrouped.confirm.other": "{{count}} sessions are not in any group. Delete them all?",

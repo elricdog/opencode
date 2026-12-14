@@ -3,7 +3,10 @@ import { Schema } from "effect"
 import { Button } from "@opencode/ui/button"
 import { useDialog, useDialogLayer } from "@opencode/ui/context/dialog"
 import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
+import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
 import { Menu } from "@opencode/ui/menu"
+import { Tooltip } from "@opencode/ui/tooltip"
 import { uuid } from "@opencode/util/uuid"
 import { useLanguage } from "@/runtime/i18n/language"
 import { Persistence } from "@/runtime/persistence/schema"
@@ -29,6 +32,7 @@ import {
 } from "./model"
 import { createAutoArchive, createNavigationArchive } from "./archive"
 import type { NavigationGroupsStore } from "./groups"
+import { setSidebarSelectionMode, sidebarSelectionMode } from "@/shell/titlebar/sidebar-selection"
 import { NavigationList } from "./list"
 import { NavigationSearchField } from "./navigation-search"
 import { NavigationViewMenu } from "./view-menu"
@@ -310,15 +314,18 @@ export function NavigationSessions(props: {
       loading={source.inbox.loading()}
       actions={props.actions}
       options={
-        <NavigationViewMenu
-          filters={state.filters}
-          servers={source.servers()}
-          projects={source.projects()}
-          onFilter={onFilter}
-          onResetFilters={onResetFilters}
-          ungroupedCount={ungrouped().length}
-          onDeleteUngrouped={deleteUngrouped}
-        />
+        <>
+          <SelectModeButton />
+          <NavigationViewMenu
+            filters={state.filters}
+            servers={source.servers()}
+            projects={source.projects()}
+            onFilter={onFilter}
+            onResetFilters={onResetFilters}
+            ungroupedCount={ungrouped().length}
+            onDeleteUngrouped={deleteUngrouped}
+          />
+        </>
       }
       search={<NavigationSearchField query={query()} onQuery={setQuery} />}
       onOpen={open}
@@ -397,6 +404,26 @@ export function NavigationSessions(props: {
         if (index !== -1) tabs.closeTab(index)
       }}
     />
+  )
+}
+
+/** Toggles selection mode: while on, clicking a row selects it instead of opening it. */
+function SelectModeButton() {
+  const language = useLanguage()
+
+  return (
+    <Tooltip value={language.t("navigation.selectMode")} placement="bottom-end">
+      <IconButton
+        data-action="navigation-select-mode"
+        variant="ghost-muted"
+        size="small"
+        class="me-0.5"
+        icon={<Icon name="checklist" />}
+        aria-label={language.t("navigation.selectMode")}
+        aria-pressed={sidebarSelectionMode()}
+        onClick={() => setSidebarSelectionMode((value) => !value)}
+      />
+    </Tooltip>
   )
 }
 
