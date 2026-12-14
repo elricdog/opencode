@@ -2605,6 +2605,7 @@ const EndpointExperimentalConfigUpdate = (raw: RawClient["server.config"]) => (i
         shell: input?.["shell"],
         model: input?.["model"],
         agents: input?.["agents"],
+        mcp: input?.["mcp"],
         providers: input?.["providers"],
         permissions: input?.["permissions"],
         experimental: input?.["experimental"],

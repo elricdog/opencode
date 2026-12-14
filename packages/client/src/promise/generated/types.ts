@@ -5937,6 +5937,7 @@ export type ExperimentalConfigUpdateInput = {
   readonly shell?: string | null | undefined
   readonly model?: string | null | undefined
   readonly agents?: { readonly [x: string]: { readonly model?: string | null } } | undefined
+  readonly mcp?: { readonly [x: string]: { readonly disabled?: boolean | null } } | undefined
   readonly providers?:
     | {
         readonly [x: string]: {

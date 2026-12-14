@@ -290,6 +290,55 @@ it.live("patches and clears the global default model", () =>
   }),
 )
 
+it.live("patches an MCP server's disabled flag and skips servers the config does not define", () =>
+  Effect.gen(function* () {
+    const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-mcp-")))
+    const global = path.join(tmp.path, "global")
+    const config = path.join(global, "opencode.jsonc")
+    yield* Effect.promise(() => fs.mkdir(global, { recursive: true }))
+    yield* Effect.promise(() =>
+      fs.writeFile(
+        config,
+        `{
+  "mcp": {
+    "servers": {
+      "docs": { "type": "remote", "url": "https://example.com/mcp", "disabled": true }
+    }
+  }
+}
+`,
+      ),
+    )
+    const server = yield* startServer(global)
+
+    const patch = (body: string) =>
+      Effect.promise(() =>
+        fetch(new URL("/api/experimental/config", server.base), {
+          method: "PATCH",
+          headers: { ...server.headers, "content-type": "application/json" },
+          body,
+        }),
+      )
+
+    const off = yield* patch(JSON.stringify({ mcp: { docs: { disabled: false } } }))
+    expect(off.status).toBe(204)
+    const afterOff = yield* readConfigDoc(server, config)
+    expect(afterOff?.info.mcp?.servers?.docs?.disabled).toBe(false)
+
+    const on = yield* patch(JSON.stringify({ mcp: { docs: { disabled: true } } }))
+    expect(on.status).toBe(204)
+    const afterOn = yield* readConfigDoc(server, config)
+    expect(afterOn?.info.mcp?.servers?.docs?.disabled).toBe(true)
+
+    // An undefined server has no entry to write, so the patch skips it instead of creating a partial one.
+    const ghost = yield* patch(JSON.stringify({ mcp: { ghost: { disabled: true } } }))
+    expect(ghost.status).toBe(204)
+    const afterGhost = yield* readConfigDoc(server, config)
+    expect(afterGhost?.info.mcp?.servers?.ghost).toBeUndefined()
+    expect(afterGhost?.info.mcp?.servers?.docs?.disabled).toBe(true)
+  }),
+)
+
 it.live("preserves sibling title fields and other agents when clearing agents.title.model", () =>
   Effect.gen(function* () {
     const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-title-siblings-")))

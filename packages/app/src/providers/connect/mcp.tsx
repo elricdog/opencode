@@ -226,6 +226,11 @@ function createMcpController(
     if (effect.enabled && found.status.status !== "needs_auth")
       await api.experimental.mcp.connect({ server: name, location: ref }, { signal })
 
+    // Persist the toggle: connect/disconnect above only change the running state, while the config's
+    // `disabled` flag is what the server reads on the next start. A runtime-added server has no config
+    // entry, and the patch skips it, so its toggle stays runtime-only.
+    await api.experimental.config.update({ mcp: { [name]: { disabled: !effect.enabled } } })
+
     data.location.mcp.server.invalidate(ref)
     await data.location.mcp.server.sync(ref)
     const current = data.location.mcp.server.list(ref)?.find((item) => item.name === name)

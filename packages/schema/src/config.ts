@@ -129,11 +129,19 @@ const AgentPatch = Schema.Struct({
   model: Schema.NullOr(ConfigModel.Short).pipe(optional),
 })
 
+const McpServerPatch = Schema.Struct({
+  // null removes the flag, leaving the server enabled by default.
+  disabled: Schema.NullOr(Schema.Boolean).pipe(optional),
+})
+
 export const Patch = Schema.Struct({
   shell: Schema.NullOr(Schema.String).pipe(optional),
   // Global default model for new sessions; null removes it.
   model: Schema.NullOr(ConfigModel.Short).pipe(optional),
   agents: Schema.Record(Schema.NonEmptyString, AgentPatch).pipe(optional),
+  // Per-server MCP flags. Servers the config does not define are skipped, so runtime-added
+  // servers stay runtime-only.
+  mcp: Schema.Record(Schema.NonEmptyString, McpServerPatch).pipe(optional),
   // Whole-provider upserts; null removes the provider entry.
   providers: Schema.Record(Schema.String, Schema.NullOr(ConfigProvider.Info)).pipe(optional),
   // Replaces the global permissions ruleset; null removes it.

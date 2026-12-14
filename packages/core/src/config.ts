@@ -646,12 +646,19 @@ function applyPatch(text: string, patch: Patch) {
         withModel,
       )
     : withModel
-  const withProviders = patch.providers
-    ? Object.entries(patch.providers).reduce(
-        (current, [id, info]) => editConfigJson(current, ["providers", id], info ?? undefined),
+  const withMcp = patch.mcp
+    ? Object.entries(patch.mcp).reduce(
+        (current, [name, server]) =>
+          server.disabled === undefined ? current : applyMcpDisabledPatch(current, name, server.disabled),
         withAgents,
       )
     : withAgents
+  const withProviders = patch.providers
+    ? Object.entries(patch.providers).reduce(
+        (current, [id, info]) => editConfigJson(current, ["providers", id], info ?? undefined),
+        withMcp,
+      )
+    : withMcp
   const withPermissions =
     patch.permissions === undefined ? withProviders : editConfigJson(withProviders, ["permissions"], patch.permissions ?? undefined)
   const withMcpApps =
@@ -703,6 +710,17 @@ function applyAgentModelPatch(text: string, id: string, model: string | null) {
   if (hasLegacyAgentModel(parsed, id))
     return nativeAgent ? withoutModel : editConfigJson(withoutModel, ["agents", id], {})
   return nativeAgent ? pruneEmptyObjectPath(withoutModel, ["agents", id]) : withoutModel
+}
+
+// Patches one server's `disabled` flag. A server the config does not define has no entry to write, so a
+// runtime-added server's toggle stays runtime-only rather than creating a partial, undecodable entry.
+function applyMcpDisabledPatch(text: string, name: string, disabled: boolean | null) {
+  const parsed: unknown = parse(text, [], { allowTrailingComma: true })
+  const servers = isRecord(parsed) ? ownRecord(parsed.mcp, "servers") : undefined
+
+  if (!servers || !Object.hasOwn(servers, name)) return text
+
+  return editConfigJson(text, ["mcp", "servers", name, "disabled"], disabled ?? undefined)
 }
 
 function ownRecord(parent: unknown, key: string) {
