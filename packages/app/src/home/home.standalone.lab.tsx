@@ -183,6 +183,8 @@ function HomeLab(props: HomeArgs) {
       regeneratingTitle: () => false,
       export: (_, session) => setActivity(`Export ${session.title}`),
       exporting: () => false,
+      publish: (_, session) => setActivity(`Publish ${session.title}`),
+      repositoryGallery: () => setActivity("Session repository"),
       showDelete: async (_, session) => setActivity(`Delete ${session.title}`),
     },
   }

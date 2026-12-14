@@ -118,6 +118,8 @@ export type HomeSessionsViewProps = {
   isRegeneratingSessionTitle: (server: ServerConnection.Key, session: SessionInfo) => boolean
   onExportSession: (server: ServerConnection.Key, session: SessionInfo) => void
   isExportingSession: (server: ServerConnection.Key, session: SessionInfo) => boolean
+  onPublishSession: (server: ServerConnection.Key, session: SessionInfo) => void
+  onOpenRepository: () => void
   onDeleteSession: (server: ServerConnection.Key, session: SessionInfo) => void
   onSetHoverTarget: (element: HTMLElement) => void
   onSetThumbTrack: (element: HTMLDivElement) => void
@@ -252,35 +254,43 @@ export function HomeSessionsView(props: HomeSessionsViewProps) {
           hoveredSession={hover.sessionID}
           onHoverSession={(sessionID) => setHover("sessionID", sessionID)}
         />
-        <Show when={(props.groups.length > 0 && props.canCreateSession) || props.canImportSession}>
-          <div class="pointer-events-none absolute right-0 top-[68px] z-20 flex gap-1 md:top-[108px]">
-            <Show when={props.canImportSession}>
-              <Button
-                data-action="home-import-session"
-                variant="ghost-muted"
-                size="normal"
-                icon="download"
-                class="pointer-events-auto h-7 px-2 [font-weight:530]"
-                disabled={props.isImportingSession}
-                onClick={props.onImportSession}
-              >
-                {props.language.t("command.session.import")}
-              </Button>
-            </Show>
-            <Show when={props.groups.length > 0 && props.canCreateSession}>
-              <Button
-                data-action="home-new-session"
-                variant="ghost-muted"
-                size="normal"
-                icon="edit"
-                class="pointer-events-auto h-7 px-2 [font-weight:530]"
-                onClick={props.onCreateSession}
-              >
-                {props.language.t("command.session.new")}
-              </Button>
-            </Show>
-          </div>
-        </Show>
+        <div class="pointer-events-none absolute right-0 top-[68px] z-20 flex gap-1 md:top-[108px]">
+          <Button
+            data-action="home-repository"
+            variant="ghost-muted"
+            size="normal"
+            icon="share"
+            class="pointer-events-auto h-7 px-2 [font-weight:530]"
+            onClick={props.onOpenRepository}
+          >
+            {props.language.t("home.sessions.repository")}
+          </Button>
+          <Show when={props.canImportSession}>
+            <Button
+              data-action="home-import-session"
+              variant="ghost-muted"
+              size="normal"
+              icon="download"
+              class="pointer-events-auto h-7 px-2 [font-weight:530]"
+              disabled={props.isImportingSession}
+              onClick={props.onImportSession}
+            >
+              {props.language.t("command.session.import")}
+            </Button>
+          </Show>
+          <Show when={props.groups.length > 0 && props.canCreateSession}>
+            <Button
+              data-action="home-new-session"
+              variant="ghost-muted"
+              size="normal"
+              icon="edit"
+              class="pointer-events-auto h-7 px-2 [font-weight:530]"
+              onClick={props.onCreateSession}
+            >
+              {props.language.t("command.session.new")}
+            </Button>
+          </Show>
+        </div>
       </div>
       <div class="pointer-events-none sticky top-[68px] z-40 h-0 -mr-3 md:top-[108px]">
         <div
@@ -961,6 +971,9 @@ function HomeSessionRow(
               onSelect={() => props.onExportSession(props.server, props.record.session)}
             >
               {props.language.t("common.export")}…
+            </Menu.Item>
+            <Menu.Item onSelect={() => props.onPublishSession(props.server, props.record.session)}>
+              {props.language.t("menu.session.publish")}
             </Menu.Item>
             <Menu.Separator />
             <Menu.Item onSelect={() => props.onDeleteSession(props.server, props.record.session)}>

@@ -46,6 +46,8 @@ export function HomeSessions(props: {
           isRegeneratingSessionTitle={props.sessions.session.regeneratingTitle}
           onExportSession={props.sessions.session.export}
           isExportingSession={props.sessions.session.exporting}
+          onPublishSession={props.sessions.session.publish}
+          onOpenRepository={props.sessions.session.repositoryGallery}
           onDeleteSession={props.sessions.session.showDelete}
           onSetHoverTarget={props.scroll.viewport.setHoverTarget}
           onSetThumbTrack={props.scroll.viewport.setThumbTrack}

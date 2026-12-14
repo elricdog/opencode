@@ -39,6 +39,7 @@ import { usePlatform } from "@/runtime/platform/platform"
 import { sessionLabel, sessionTitle } from "@/session/title"
 import { showToast } from "@/shell/notifications/toast"
 import { useProjectImport } from "@/home/projects/import-session"
+import { useRepository } from "@/repository/use-repository"
 import { useNavigationGroups } from "@/shell/navigation/groups-provider"
 import { navigationKey } from "@/shell/navigation/model"
 import { archiveHomeSession } from "./archive"
@@ -76,6 +77,7 @@ export function createHomeSessionsController(home: HomeController) {
   const queryClient = useQueryClient()
   const global = useGlobal()
   const importFlow = useProjectImport()
+  const repository = useRepository()
   const navGroups = useNavigationGroups()
   const [groupFilter, setGroupFilter] = createSignal<string | undefined>(undefined)
 
@@ -604,6 +606,17 @@ export function createHomeSessionsController(home: HomeController) {
         exporter.export({ server, sessionID: session.id }),
       exporting: (server: ServerConnection.Key, session: SessionInfo) =>
         exporter.exporting({ server, sessionID: session.id }),
+      publish: (server: ServerConnection.Key, session: SessionInfo) =>
+        repository.publish(server, session.id, sessionLabel(session)),
+      // The gallery lands imports in the project the New session button would open, like the import action.
+      repositoryGallery: () => {
+        const conn = home.server.focused()
+        const project = home.project.newSession()
+
+        if (!conn || !project) return
+
+        repository.gallery(conn, project.worktree)
+      },
       showDelete: (server: ServerConnection.Key, session: SessionInfo) =>
         dialog.show(() => <DeleteDialog server={server} session={session} />),
     },

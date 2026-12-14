@@ -27,6 +27,7 @@ import {
 } from "@/session/delete-machine"
 import { useSessionExporter } from "@/session/commands/export-session"
 import { useSessionTitleRegenerator } from "@/session/commands/regenerate-title"
+import { useRepository } from "@/repository/use-repository"
 import {
   createSessionHeaderTitleState,
   selectSessionHeaderTitleView,
@@ -91,6 +92,7 @@ export function createTimelineController(input: {
   const dialog = useDialog()
   const language = useLanguage()
   const exporter = useSessionExporter()
+  const repository = useRepository()
   const titleRegenerator = useSessionTitleRegenerator()
 
   // Pending inputs and the handoff hold with the history while the view is detached, so a hidden view never shows
@@ -496,6 +498,7 @@ export function createTimelineController(input: {
       regeneratingTitle: (id: string) => titleRegenerator.regenerating({ server: server.key, sessionID: id }),
       export: (id: string) => exporter.export({ server: server.key, sessionID: id }),
       exporting: (id: string) => exporter.exporting({ server: server.key, sessionID: id }),
+      publish: (id: string) => repository.publish(server.key, id, input.session.data.info()?.title ?? ""),
       showDelete: (id: string) => dialog.show(() => <DeleteDialog sessionID={id} />),
       navigateParent: () => {
         const id = input.session.data.parentID()

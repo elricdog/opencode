@@ -35,6 +35,7 @@ import { sessionTabTitle } from "./tab-title"
 import { sessionLabel, sessionTitle } from "@/session/title"
 import { createSessionExporter } from "@/session/commands/export-session"
 import { useSessionTitleRegenerator } from "@/session/commands/regenerate-title"
+import { useRepository } from "@/repository/use-repository"
 import { SessionCopyMenu } from "@/session/session-copy-menu"
 import { SessionReadMenuItem } from "@/session/session-read-menu-item"
 import { RenameDialog } from "./project-session-row"
@@ -939,6 +940,8 @@ export function InboxSessionMenuItems(props: {
 
   const exporter = createSessionExporter()
 
+  const repository = useRepository()
+
   const titleRegenerator = useSessionTitleRegenerator()
 
   const target = () => ({ server: props.server, sessionID: props.session.id })
@@ -965,6 +968,9 @@ export function InboxSessionMenuItems(props: {
         onSelect={() => exporter.export({ server: props.server, sessionID: props.session.id })}
       >
         {language.t("common.export")}…
+      </Menu.Item>
+      <Menu.Item onSelect={() => repository.publish(props.server, props.session.id, props.session.title ?? "")}>
+        {language.t("menu.session.publish")}
       </Menu.Item>
     </>
   )

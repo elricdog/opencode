@@ -10,6 +10,7 @@ import { getFilename } from "@opencode/util/path"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useGlobal } from "@/runtime/server/runtime"
 import { createSessionExporter } from "@/session/commands/export-session"
+import { useRepository } from "@/repository/use-repository"
 import { SessionReadMenuItem } from "@/session/session-read-menu-item"
 import { SessionTabAvatarView } from "@/shell/layout/session-tab-avatar"
 import { draftHref, tabHref } from "@/shell/tabs/tabs"
@@ -122,6 +123,8 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
   const dialog = useDialog()
 
   const exporter = createSessionExporter()
+
+  const repository = useRepository()
 
   const session = () => props.row.session
 
@@ -276,6 +279,9 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
         onSelect={() => exporter.export({ server: session().server, sessionID: info().id })}
       >
         {language.t("common.export")}…
+      </Menu.Item>
+      <Menu.Item onSelect={() => repository.publish(session().server, info().id, session().title)}>
+        {language.t("menu.session.publish")}
       </Menu.Item>
       <Show when={props.ctx.actions.rowMenu}>{(extra) => extra()(props.row, "archive")}</Show>
       <Menu.Separator />
