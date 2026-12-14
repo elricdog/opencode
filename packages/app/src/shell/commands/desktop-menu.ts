@@ -282,7 +282,6 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       { type: "item", labelKey: "desktop.menu.documentation", href: "https://opencode.ai/docs" },
       { type: "item", labelKey: "desktop.menu.supportForum", href: "https://discord.com/invite/opencode" },
       { type: "item", labelKey: "desktop.menu.exportLogs", command: "logs.export" },
-      { type: "item", labelKey: "desktop.menu.about", command: "settings.openAbout" },
       { type: "separator" },
       {
         type: "item",
@@ -295,6 +294,7 @@ export const DESKTOP_MENU: DesktopMenu[] = [
         href: "https://github.com/anomalyco/opencode/issues/new?template=bug_report.yml",
       },
       { type: "separator" },
+      { type: "item", labelKey: "desktop.menu.about", command: "settings.openAbout" },
       { type: "info", kind: "version" },
     ],
   },

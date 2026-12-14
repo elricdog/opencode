@@ -162,7 +162,7 @@ const setup: Plugin.MainSetup = async (ctx) => {
       menu: "help",
       id: "check",
       label: ctx.t("menu.check"),
-      after: "logs.export",
+      after: "settings.openAbout",
       enabled: () => enabled,
       run(window) {
         // Beta builds check in the focused window, which reports the result in-app.
