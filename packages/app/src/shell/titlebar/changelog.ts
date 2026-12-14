@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.16",
+    date: "2026-12-14",
+    notes: [
+      "The Explorer context menu on a file imports it as a session, rejecting what is not an OpenCode session export",
+    ],
+  },
+  {
     version: "1.11.15",
     date: "2026-12-14",
     notes: [

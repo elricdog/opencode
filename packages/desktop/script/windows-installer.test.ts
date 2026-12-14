@@ -150,8 +150,8 @@ windows(
 )
 
 // The Explorer context menu: one product-named item per user on folders and folder backgrounds,
-// holding the two commands. They hand the folder to the app as deep-link flags, and the uninstaller
-// removes the parent keys with everything under them.
+// holding the two commands, and one item on files that imports a session export. They hand the path
+// to the app as deep-link flags, and the uninstaller removes the parent keys with everything under them.
 windows(
   "writes and removes the Explorer context menu",
   async () => {
@@ -162,6 +162,7 @@ windows(
     const keys = [
       `HKCU\\Software\\Classes\\Directory\\shell\\${appId}`,
       `HKCU\\Software\\Classes\\Directory\\Background\\shell\\${appId}`,
+      `HKCU\\Software\\Classes\\*\\shell\\${appId}`,
     ]
 
     try {
@@ -187,8 +188,14 @@ windows(
       const background = await registry(["query", `${keys[1]}\\new-session\\command`])
       expect(background.stdout).toContain("--opencode-new-session=%V")
 
+      const file = await registry(["query", `${keys[2]}\\command`])
+      expect(file.stdout).toContain("--opencode-import-session=%1")
+
       const label = await registry(["query", `${keys[0]}\\new-session`])
       expect(label.stdout).toContain("New OpenCode session in this folder")
+
+      const fileLabel = await registry(["query", keys[2]])
+      expect(fileLabel.stdout).toContain("Import as OpenCode session")
 
       const remove = await installer.compile("shell-menu-remove", `  !insertmacro removeShellMenu`, 1, { APP_ID: appId })
 

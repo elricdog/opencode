@@ -2,13 +2,15 @@ import { Show, createEffect, createMemo, onCleanup, untrack } from "solid-js"
 import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
-import { getFilename } from "@opencode/util/path"
+import { getDirectory, getFilename } from "@opencode/util/path"
+import { useProjectImport } from "@/home/projects/import-session"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { usePluginServers } from "@/runtime/plugin/servers"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useCommand } from "@/shell/commands/command"
+import { errorMessage } from "@/shell/layout/helpers"
 import { showToast } from "@/shell/notifications/toast"
 import { useLayout } from "@/shell/state/layout"
 import { useTabs } from "@/shell/tabs/tabs"
@@ -34,6 +36,7 @@ export function useDeepLinks() {
   const pluginServers = usePluginServers()
   const layout = useLayout()
   const command = useCommand()
+  const imports = useProjectImport()
 
   const own = createMemo(() => servers.list.find(ServerConnection.builtin))
 
@@ -80,20 +83,21 @@ export function useDeepLinks() {
     const conn = untrack(own)
 
     if (!conn) return
-    const server = ServerConnection.key(conn)
 
-    opening.last = opening.last.then(() => openLink(server, link, lifecycle.signal))
+    opening.last = opening.last.then(() => openLink(conn, link, lifecycle.signal))
     // A tab that failed to open must not stop the links after it.
     opening.last = opening.last.catch((error) => console.error("[deep-links] failed to open", error))
   }
 
-  const openLink = async (own: ServerConnection.Key, link: DeepLink, signal: AbortSignal) => {
+  const openLink = async (conn: ServerConnection.Any, link: DeepLink, signal: AbortSignal) => {
+    const own = ServerConnection.key(conn)
+
     if (link.type === "session") return openSession(own, link.sessionID, signal)
     const ctx = untrack(() => global.serverCtx(own))
 
     if (!ctx) return
 
-    // The shell menu links carry the folder the user right-clicked; neither adds a project nor asks.
+    // The shell menu links carry the folder or file the user right-clicked, and open without asking.
     if (link.type === "open-sessions") {
       // Touching the declared project keeps Home's filter on it; an undeclared folder opens unfiltered.
       const project = ctx.projects.forDirectory(link.directory)
@@ -118,6 +122,30 @@ export function useDeepLinks() {
       layout.home.setSelection({ server: own, directory: project.worktree })
       command.trigger("tab.new")
       layout.home.setSelection(previous)
+
+      return
+    }
+
+    if (link.type === "import-session") {
+      // The file's folder picks the project; the upload validates the transcript.
+      const directory = getDirectory(link.file)
+      const project = ctx.projects.forDirectory(directory) ?? (await ctx.projects.add(directory))
+      const read = platform.readFileText
+
+      if (!project || !read) return
+
+      const text = await read(link.file).catch((cause: unknown) => {
+        showToast({
+          title: language.t("common.requestFailed"),
+          description: errorMessage(cause, language.t("common.requestFailed")),
+        })
+
+        return undefined
+      })
+
+      if (text === undefined) return
+
+      imports.importFile(conn, project.worktree, new File([text], getFilename(link.file), { type: "application/json" }))
 
       return
     }

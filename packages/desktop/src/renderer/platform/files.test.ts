@@ -16,6 +16,11 @@ function fileApi(events: string[]): Parameters<typeof createDesktopFiles>[0] {
 
       return new TextEncoder().encode(path).buffer
     },
+    readTextFile: async (path: string) => {
+      events.push(`text:${path}`)
+
+      return path
+    },
     releasePickedFiles: async (token: string) => {
       events.push(`release:${token}`)
     },
@@ -34,6 +39,14 @@ function fileApi(events: string[]): Parameters<typeof createDesktopFiles>[0] {
 }
 
 describe("desktop attachment files", () => {
+  test("readFileText reads the path the shell handed the app", async () => {
+    const events: string[] = []
+    const files = createDesktopFiles(fileApi(events), "windows")
+
+    expect(await files.readFileText?.("C:\\session.json")).toBe("C:\\session.json")
+    expect(events).toEqual(["text:C:\\session.json"])
+  })
+
   test("returns the native browser launch result and forwards clipboard text", async () => {
     const events: string[] = []
     const files = createDesktopFiles({ ...fileApi(events), openBrowser: async () => false }, "macos")

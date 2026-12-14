@@ -15,6 +15,10 @@ describe("shell-links", () => {
       argv: ["app.exe", "--opencode-open-sessions=/tmp/café"],
       expected: [`opencode://open-sessions?directory=${encodeURIComponent("/tmp/café")}`],
     },
+    {
+      argv: ["app.exe", "--opencode-import-session=C:\\Downloads\\my session.json"],
+      expected: [`opencode://import-session?file=${encodeURIComponent("C:\\Downloads\\my session.json")}`],
+    },
     { argv: ["app.exe", "--opencode-open-sessions="], expected: [] },
     { argv: ["app.exe", "--opencode-task=new-session"], expected: [] },
     { argv: [], expected: [] },

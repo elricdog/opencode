@@ -29,6 +29,8 @@ export type ProjectImportState =
 
 export type ProjectImportEvent =
   | { readonly type: "import.requested"; readonly target: ProjectImportTarget }
+  /** Files already in hand (a drop, a shell menu import): upload them without opening the picker. */
+  | { readonly type: "import.files"; readonly target: ProjectImportTarget; readonly files: readonly File[] }
   /** `files`: empty when the picker was cancelled. */
   | { readonly type: "picker.closed"; readonly attempt: number; readonly files: readonly File[] }
   | { readonly type: "picker.failed"; readonly attempt: number; readonly cause: unknown }
@@ -96,6 +98,26 @@ export function transitionProjectImport(state: ProjectImportState, event: Projec
     return {
       state: { status: "picking", attempt, target: event.target },
       effects: [{ type: "picker.open", attempt }],
+    }
+  }
+
+  if (event.type === "import.files") {
+    if (state.status !== "idle" || event.files.length === 0) return { state, effects: NO_EFFECTS }
+
+    const attempt = state.attempt + 1
+    const [first, ...rest] = event.files
+
+    return {
+      state: {
+        status: "importing",
+        attempt,
+        target: event.target,
+        queue: rest,
+        total: event.files.length,
+        done: 0,
+        failed: 0,
+      },
+      effects: [{ type: "toast.pending.show" }, { type: "upload.start", attempt, target: event.target, file: first }],
     }
   }
 

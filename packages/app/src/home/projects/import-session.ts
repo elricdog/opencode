@@ -157,16 +157,13 @@ export function useProjectImport() {
         target: { conn, worktree, originPath: currentPath() },
       })
     },
-    /** A transcript already in hand (dropped on a project row): skip the picker, upload it. */
+    /** A transcript already in hand (dropped on a project row, imported from the shell menu): skip the picker, upload it. */
     importFile(conn: ServerConnection.Any, worktree: string, file: File) {
       dispatchImport({
-        type: "import.requested",
+        type: "import.files",
         target: { conn, worktree, originPath: currentPath() },
+        files: [file],
       })
-      const state = importState()
-
-      if (state.status === "disposed") return
-      dispatchImport({ type: "picker.closed", attempt: state.attempt, files: [file] })
     },
   }
 }

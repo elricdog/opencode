@@ -4,6 +4,7 @@
 const SHELL_FLAGS = {
   "--opencode-open-sessions=": "open-sessions",
   "--opencode-new-session=": "new-session-setup",
+  "--opencode-import-session=": "import-session",
 } as const
 
 export function shellLinkArguments(argv: readonly string[]): string[] {
@@ -13,6 +14,8 @@ export function shellLinkArguments(argv: readonly string[]): string[] {
 
     if (!entry || !directory) return []
 
-    return [`opencode://${entry[1]}?directory=${encodeURIComponent(directory)}`]
+    const key = entry[1] === "import-session" ? "file" : "directory"
+
+    return [`opencode://${entry[1]}?${key}=${encodeURIComponent(directory)}`]
   })
 }

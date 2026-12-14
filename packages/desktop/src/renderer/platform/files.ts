@@ -8,6 +8,7 @@ type DesktopFileAPI = Pick<
   | "openDirectoryPicker"
   | "openFilePicker"
   | "readPickedFile"
+  | "readTextFile"
   | "releasePickedFiles"
   | "getPathForFile"
   | "saveFile"
@@ -75,6 +76,7 @@ export function createDesktopFiles(api: DesktopFileAPI, os: DesktopOS) {
     openAttachmentPickerDialog,
     openFilePathPickerDialog,
     getPathForFile: (file: File) => attachmentPaths.get(file) ?? api.getPathForFile(file),
+    readFileText: (path: string) => api.readTextFile(path),
     saveFile: (options: { title?: string; defaultPath?: string }, content: string) =>
       api.saveFile({ title: options.title, defaultPath: options.defaultPath }, content),
     exportPdf: (options: { title?: string; defaultPath?: string }, html: string) =>

@@ -45,6 +45,7 @@ export type ElectronAPI = {
   openDirectoryPicker(opts?: DirectoryPickerOptions): Promise<string | string[] | null>
   openFilePicker(opts?: FilePickerOptions): Promise<PickedFiles | null>
   readPickedFile(token: string, path: string): Promise<ArrayBuffer>
+  readTextFile(path: string): Promise<string>
   releasePickedFiles(token: string): Promise<void>
   getPathForFile(file: File): string
   saveFile(opts: SaveFilePickerOptions, content: string): Promise<boolean>

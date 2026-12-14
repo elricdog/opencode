@@ -24,7 +24,13 @@ const replay = (events: readonly DeepLinkEvent[], from = INITIAL_DEEP_LINK_STATE
     { state: from, effects: new Array<DeepLinkEffect>() },
   )
 
-const target = (link: DeepLink) => (link.type === "session" ? link.sessionID : link.directory)
+const target = (link: DeepLink) => {
+  if (link.type === "session") return link.sessionID
+
+  if (link.type === "import-session") return link.file
+
+  return link.directory
+}
 
 const opened = (effects: readonly DeepLinkEffect[]) =>
   effects.flatMap((effect) => (effect.type === "open" ? [target(effect.link)] : []))
@@ -50,9 +56,16 @@ describe("deep links", () => {
       url: `opencode://new-session-setup?directory=${encodeURIComponent("C:\\Program Files\\repo")}`,
       link: { type: "new-session-setup", directory: "C:\\Program Files\\repo" },
     },
+    {
+      url: `opencode://import-session?file=${encodeURIComponent("C:\\Downloads\\my session.json")}`,
+      link: { type: "import-session", file: "C:\\Downloads\\my session.json" },
+    },
     { url: "opencode://open-sessions", link: undefined },
     { url: "opencode://open-sessions?directory=repo", link: undefined },
     { url: "opencode://new-session-setup?directory=%2Frepo%2F..%2F..%2Fnet%2Fhost", link: undefined },
+    { url: "opencode://import-session", link: undefined },
+    { url: "opencode://import-session?file=my-session.json", link: undefined },
+    { url: "opencode://import-session?file=%2Frepo%2F..%2F..%2Fnet%2Fhost", link: undefined },
     { url: "opencode://session/ses_abc123", link: { type: "session", sessionID: "ses_abc123" } },
     { url: "opencode://session", link: undefined },
     { url: "opencode://session/", link: undefined },

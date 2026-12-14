@@ -41,6 +41,13 @@ export const FilesReadPickedFile = Rpc.make("FilesReadPickedFile", {
   success: Transferable.Uint8Array,
 })
 
+// Reads a text file by path, for what the shell handed the app (an Explorer menu import) rather than
+// a picker. Bounded in the service so a stray huge file cannot exhaust the renderer's memory.
+export const FilesReadTextFile = Rpc.make("FilesReadTextFile", {
+  payload: { path: Schema.String },
+  success: Schema.String,
+})
+
 export const FilesReleasePickedFiles = Rpc.make("FilesReleasePickedFiles", {
   payload: { token: Schema.String },
 })
@@ -98,6 +105,7 @@ export const FileRpcs = RpcGroup.make(
   FilesOpenDirectoryPicker,
   FilesOpenFilePicker,
   FilesReadPickedFile,
+  FilesReadTextFile,
   FilesReleasePickedFiles,
   FilesSaveFile,
   FilesExportPdf,

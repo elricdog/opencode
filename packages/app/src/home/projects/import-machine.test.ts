@@ -120,6 +120,29 @@ test("a cancelled picker is quiet, failures toast, and the next import starts a 
   expect(selectProjectImporting(uploadFailed!.state)).toBe(false)
 })
 
+test("files already in hand upload without opening the picker, and a second request is quiet", () => {
+  const [uploading, busy] = replay([
+    { type: "import.files", target, files: [file] },
+    { type: "import.files", target, files: [file] },
+  ])
+
+  expect(uploading?.effects).toEqual([
+    { type: "toast.pending.show" },
+    { type: "upload.start", attempt: 1, target, file },
+  ])
+  expect(uploading?.state).toEqual({
+    status: "importing",
+    attempt: 1,
+    target,
+    queue: [],
+    total: 1,
+    done: 0,
+    failed: 0,
+  })
+  expect(busy?.state).toBe(uploading!.state)
+  expect(busy?.effects).toEqual([])
+})
+
 test("a batch uploads one file at a time, remembers each and sums the report", () => {
   const other = new File(["{}"], "other.json")
 

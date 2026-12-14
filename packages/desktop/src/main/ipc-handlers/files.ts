@@ -22,6 +22,7 @@ export const fileHandlers = FileRpcs.toLayer(
         files
           .readPickedFile(sender(handoff, context).id, token, path)
           .pipe(Effect.map((buffer) => new Uint8Array(buffer)), Effect.orDie),
+      FilesReadTextFile: ({ path }) => files.readTextFile(path).pipe(Effect.orDie),
       FilesReleasePickedFiles: ({ token }, context) =>
         Effect.sync(() => files.releasePickedFiles(sender(handoff, context).id, token)),
       FilesSaveFile: ({ options, content }) => files.saveFile(options, content).pipe(Effect.orDie),

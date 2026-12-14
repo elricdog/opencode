@@ -16,6 +16,7 @@ export type FolderDeepLink =
 export type ShellDeepLink =
   | { readonly type: "open-sessions"; readonly directory: string }
   | { readonly type: "new-session-setup"; readonly directory: string }
+  | { readonly type: "import-session"; readonly file: string }
 
 export type SessionDeepLink = { readonly type: "session"; readonly sessionID: string }
 
@@ -122,9 +123,16 @@ export function parseDeepLink(value: string): DeepLink | undefined {
   if (url.protocol !== "opencode:") return
 
   if (url.hostname === "session") return parseSessionLink(url)
+
+  if (url.hostname === "import-session") {
+    const file = url.searchParams.get("file")
+
+    return file && isLocalPath(file) ? { type: "import-session", file } : undefined
+  }
+
   const directory = url.searchParams.get("directory")
 
-  if (!directory || !isLocalDirectory(directory)) return
+  if (!directory || !isLocalPath(directory)) return
 
   if (url.hostname === "open-project") return { type: "open-project", directory }
 
@@ -148,21 +156,21 @@ function ask(state: DeepLinkState, attempt: number, links: readonly FolderDeepLi
   return { state: { ...state, confirm }, effects: [{ type: "ask", attempt: confirm.attempt, link }] }
 }
 
-// An absolute folder on this computer: `/…` or `C:\…`. Not relative (`repo`, `~/repo`, `C:repo`, `..` segments),
-// not a share (`\\host\share`, `//host/share`, macOS `/net/<host>`), and without control or bidirectional characters,
-// so the dialog shows the folder as it opens.
-function isLocalDirectory(directory: string) {
-  if (/[\u0000-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(directory)) return false
+// An absolute path on this computer, for a folder or a file: `/…` or `C:\…`. Not relative (`repo`,
+// `~/repo`, `C:repo`, `..` segments), not a share (`\\host\share`, `//host/share`, macOS `/net/<host>`),
+// and without control or bidirectional characters, so the dialog shows the path as it opens.
+function isLocalPath(path: string) {
+  if (/[\u0000-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(path)) return false
 
-  if (/^[\\/]{2}/.test(directory)) return false
+  if (/^[\\/]{2}/.test(path)) return false
 
-  if (!/^(?:\/|[a-z]:[\\/])/i.test(directory)) return false
+  if (!/^(?:\/|[a-z]:[\\/])/i.test(path)) return false
 
-  const segments = directory.split(/[\\/]/)
+  const segments = path.split(/[\\/]/)
 
   if (segments.some((segment) => segment === "." || segment === "..")) return false
 
-  if (directory.startsWith("/") && segments[1]?.toLowerCase() === "net") return false
+  if (path.startsWith("/") && segments[1]?.toLowerCase() === "net") return false
 
   return true
 }

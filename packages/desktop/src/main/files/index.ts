@@ -137,6 +137,14 @@ function make(
     }),
     readPickedFile: pickedFiles.read,
     releasePickedFiles: pickedFiles.release,
+    readTextFile: Effect.fn("DesktopFiles.readTextFile")(function* (target: string) {
+      const info = yield* fs.stat(target)
+
+      if (info.size > MAX_TEXT_FILE_BYTES)
+        return yield* Effect.fail(new Error(`Text file is larger than ${MAX_TEXT_FILE_BYTES} bytes: ${target}`))
+
+      return yield* fs.readFileString(target)
+    }),
     saveFile: Effect.fn("DesktopFiles.saveFile")(function* (options: SaveFilePickerOptions, content: string) {
       const defaultPath = yield* start(options?.defaultPath, true)
 
@@ -288,6 +296,9 @@ function make(
 
 // Chromium exposes copied bitmaps as image/png; JPEG only appears when an app placed one explicitly.
 const clipboardImageTypes = ["image/png", "image/jpeg"]
+
+// A session export is text JSON; the bound keeps a stray huge file from exhausting the renderer.
+const MAX_TEXT_FILE_BYTES = 64 * 1024 * 1024
 
 // A new Windows Terminal window whose first tab starts in the launch's working directory.
 const windowsTerminalArgs = ["-w", "new", "-d", "."]
