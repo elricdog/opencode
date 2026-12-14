@@ -73,9 +73,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          bun packages/desktop/script/release-notes.ts "${{ steps.version.outputs.value }}" > release-notes.md
           gh release create "smio-v${{ steps.version.outputs.value }}" \
             packages/desktop/dist/smiopencode-win-x64.exe \
             packages/desktop/dist/smiopencode-win-x64.exe.blockmap \
             packages/desktop/dist/latest.yml \
             --title "SMIOpenCode ${{ steps.version.outputs.value }}" \
-            --notes "SMIOpenCode ${{ steps.version.outputs.value }} for Windows. Unsigned build: SmartScreen may warn on first run."
+            --notes-file release-notes.md
