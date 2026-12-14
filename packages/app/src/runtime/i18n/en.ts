@@ -624,6 +624,8 @@ export const dict = {
   "dialog.repository.view": "View",
   "dialog.repository.view.list": "List",
   "dialog.repository.view.grid": "Grid",
+  "dialog.repository.maximize": "Maximize",
+  "dialog.repository.restore": "Restore",
   "dialog.repository.preview": "Preview",
   "dialog.repository.preview.prompts": "Prompts",
   "dialog.repository.preview.full": "Full context",

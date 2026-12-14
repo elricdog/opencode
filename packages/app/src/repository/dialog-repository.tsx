@@ -76,10 +76,18 @@ type GalleryState = {
   search: string
   sort: SortKey
   view: ViewKey
+  maximized: boolean
   importing?: string
 }
 
-const initial = (): GalleryState => ({ status: "loading", entries: [], search: "", sort: "date", view: "grid" })
+const initial = (): GalleryState => ({
+  status: "loading",
+  entries: [],
+  search: "",
+  sort: "date",
+  view: "grid",
+  maximized: false,
+})
 
 /** The session repository gallery: every session published by any user, with a search and one-click import. */
 export function DialogRepository(props: {
@@ -212,7 +220,12 @@ export function DialogRepository(props: {
   }
 
   return (
-    <Dialog class="repository-dialog" size="large" fit>
+    <Dialog
+      class="repository-dialog"
+      containerClass={state.maximized ? "repository-dialog--max" : undefined}
+      size="large"
+      fit
+    >
       <DialogTitle>{language.t("dialog.repository.title")}</DialogTitle>
       <DialogBody class="flex flex-col gap-3">
         <div class="flex items-center gap-2">
@@ -284,12 +297,24 @@ export function DialogRepository(props: {
               </Menu.Content>
             </Menu.Portal>
           </Menu>
+          <Button
+            type="button"
+            variant="ghost-muted"
+            class="shrink-0"
+            onClick={() => setState({ maximized: !state.maximized })}
+          >
+            {language.t(state.maximized ? "dialog.repository.restore" : "dialog.repository.maximize")}
+          </Button>
         </div>
         <div
           class={
-            state.view === "grid"
-              ? "grid grid-cols-1 gap-2 md:grid-cols-2 max-h-[40vh] min-h-0 overflow-y-auto content-start"
-              : "flex flex-col gap-1 max-h-[40vh] min-h-0 overflow-y-auto"
+            state.maximized
+              ? state.view === "grid"
+                ? "grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3 min-h-0 flex-1 overflow-y-auto content-start"
+                : "flex flex-col gap-1 min-h-0 flex-1 overflow-y-auto"
+              : state.view === "grid"
+                ? "grid grid-cols-1 gap-2 md:grid-cols-2 max-h-[40vh] min-h-0 overflow-y-auto content-start"
+                : "flex flex-col gap-1 max-h-[40vh] min-h-0 overflow-y-auto"
           }
           data-scrollable
           data-slot="repository-list"
