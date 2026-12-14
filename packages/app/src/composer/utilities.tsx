@@ -235,7 +235,7 @@ function DialogSessionTools(props: { sessionID: string }) {
   )
 }
 
-/** The enhanced-prompt settings: one master switch and one per improvement pass, all on by default. */
+/** The enhanced-prompt settings: the master switch, the run mode, and one described row per improvement pass. */
 function DialogRefineSettings(props: { sessionID: string }) {
   const dialog = useDialog()
   const language = useLanguage()
@@ -268,39 +268,51 @@ function DialogRefineSettings(props: { sessionID: string }) {
       .finally(() => setState({ pending: false }))
   }
 
-  const row = (key: RefineMode, label: string) => (
-    <div class="flex items-center justify-between gap-3">
-      <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base">{label}</span>
-      <Switch
-        checked={state.settings.modes[key]}
-        disabled={!state.settings.enabled || state.pending}
-        aria-label={label}
-        onChange={(checked) => write({ ...state.settings, modes: { ...state.settings.modes, [key]: checked } })}
-      />
+  const row = (label: string, description: string, checked: boolean, disabled: boolean, onChange: (checked: boolean) => void) => (
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base">{label}</span>
+        <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-muted">{description}</span>
+      </div>
+      <Switch checked={checked} disabled={disabled} aria-label={label} onChange={onChange} />
     </div>
   )
+
+  const modeRow = (key: RefineMode, label: string, description: string) =>
+    row(
+      language.t(label),
+      language.t(description),
+      state.settings.modes[key],
+      !state.settings.enabled || state.pending,
+      (checked) => write({ ...state.settings, modes: { ...state.settings.modes, [key]: checked } }),
+    )
 
   return (
     <Dialog class="refine-settings-dialog">
       <DialogTitle>{language.t("dialog.refine.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-3 px-4 pb-4">
+      <DialogBody class="flex flex-col gap-4 px-5 pb-5">
         <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
           {language.t("dialog.refine.description")}
         </span>
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base">
-            {language.t("dialog.refine.enable")}
-          </span>
-          <Switch
-            checked={state.settings.enabled}
-            disabled={state.pending}
-            aria-label={language.t("dialog.refine.enable")}
-            onChange={(checked) => write({ ...state.settings, enabled: checked })}
-          />
+        <div class="flex flex-col gap-3">
+          {row(
+            language.t("dialog.refine.enable"),
+            language.t("dialog.refine.enable.desc"),
+            state.settings.enabled,
+            state.pending,
+            (checked) => write({ ...state.settings, enabled: checked }),
+          )}
+          {row(
+            language.t("dialog.refine.combined"),
+            language.t("dialog.refine.combined.desc"),
+            state.settings.combined,
+            !state.settings.enabled || state.pending,
+            (checked) => write({ ...state.settings, combined: checked }),
+          )}
+          {modeRow("fix-language", "dialog.refine.fix", "dialog.refine.fix.desc")}
+          {modeRow("rephrase-context", "dialog.refine.rephrase", "dialog.refine.rephrase.desc")}
+          {modeRow("translate-en", "dialog.refine.translate", "dialog.refine.translate.desc")}
         </div>
-        {row("fix-language", language.t("dialog.refine.fix"))}
-        {row("rephrase-context", language.t("dialog.refine.rephrase"))}
-        {row("translate-en", language.t("dialog.refine.translate"))}
         <div class="flex items-center justify-end">
           <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
             {language.t("common.cancel")}

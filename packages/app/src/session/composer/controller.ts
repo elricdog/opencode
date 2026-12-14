@@ -1,10 +1,11 @@
-import { createEffect, createMemo, createSignal, on, onMount, untrack, type Accessor } from "solid-js"
+import { createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack, type Accessor } from "solid-js"
 import { useDialog } from "@opencode/ui/context/dialog"
 import type { ComposerControls } from "@/composer/adapter"
 import { setCursorPosition } from "@/composer/editor/dom"
 import { promptLength } from "@/composer/prompt-parts"
 import { createComposerModel } from "@/composer/model"
 import { createRefineSubmit, refineSettings } from "@/composer/refine"
+import { createRefineToast } from "@/composer/refine-toast"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -65,10 +66,12 @@ export function createSessionComposerController(input: {
     },
   })
 
+  const refineToast = createRefineToast(language)
+
   const composer = createComposerModel(adapter, {
     queue,
     // The passes run over the composer text on every send path; the closures read the composer once it exists.
-    refine: { submit: (run) => refine.submit(run) },
+    refine: { submit: (run) => void refine.submit(run).finally(() => refineToast.hide()) },
   })
 
   const refine = createRefineSubmit({
@@ -77,8 +80,11 @@ export function createSessionComposerController(input: {
     settings: () => refineSettings(data.session.get(input.sessionID)?.metadata),
     getText: () => composer.value(),
     setText: (text) => composer.setPromptText(text),
+    onProgress: (progress) => refineToast.show(progress),
     onFailed: (message) => showToast({ title: language.t("toast.refine.failed"), description: message }),
   })
+
+  onCleanup(() => refineToast.hide())
 
   const editable = createMemo(() => region.showComposer() && !region.child())
   // This controller is recreated when a session becomes active, which is when its composer takes focus

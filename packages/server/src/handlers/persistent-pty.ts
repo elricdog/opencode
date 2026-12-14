@@ -54,6 +54,9 @@ const REFINE_INSTRUCTIONS: Record<AiRefineMode, string> = {
   "translate-en": "Translate the user's text into English. Return only the translation, with no commentary.",
 }
 
+// The canonical pass order; a combined request concatenates the instructions in this order.
+const REFINE_MODE_ORDER: readonly AiRefineMode[] = ["fix-language", "rephrase-context", "translate-en"]
+
 export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experimental", (handlers) =>
   Effect.gen(function* () {
     const tickets = yield* PtyTicket.Service
@@ -157,15 +160,19 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
                 ...(selection.variant === undefined ? {} : { variant: Model.VariantID.make(selection.variant) }),
               })
             : undefined
+          const modes = REFINE_MODE_ORDER.filter((mode) => ctx.payload.modes.includes(mode))
+
+          if (modes.length === 0) return yield* Effect.fail(new InvalidRequestError({ message: "No refinement modes selected." }))
+
           const prompt =
-            ctx.payload.mode === "rephrase-context" && ctx.payload.context
+            modes.includes("rephrase-context") && ctx.payload.context
               ? `${ctx.payload.context}\n\n---\n\n${ctx.payload.text}`
               : ctx.payload.text
           const result = yield* sessions
             .generate({
               sessionID: ctx.payload.sessionID,
               prompt,
-              system: REFINE_INSTRUCTIONS[ctx.payload.mode],
+              system: modes.map((mode) => REFINE_INSTRUCTIONS[mode]).join("\n\n"),
               history: false,
               model,
             })

@@ -1870,7 +1870,7 @@ export function make(options: ClientOptions) {
               path: `/api/experimental/ai/refine`,
               body: {
                 sessionID: input["sessionID"],
-                mode: input["mode"],
+                modes: input["modes"],
                 text: input["text"],
                 context: input["context"],
                 model: input["model"],

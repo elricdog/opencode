@@ -7,7 +7,7 @@ import type { ServerApi } from "@/runtime/server/api"
 
 type RefineModel = { providerID: string; model: string; variant?: string }
 
-type RefinePayload = { sessionID: string; mode: RefineMode; text: string; context?: string; model?: RefineModel }
+type RefinePayload = { sessionID: string; modes: readonly RefineMode[]; text: string; context?: string; model?: RefineModel }
 
 /** The config default model arrives as a short `provider/model` string or as an explicit object. */
 function toModel(value: string | { providerID: string; model: string; variant?: string }): RefineModel {
@@ -24,6 +24,8 @@ export type RefineMode = "fix-language" | "rephrase-context" | "translate-en"
 export type RefineSettings = {
   enabled: boolean
   modes: Record<RefineMode, boolean>
+  /** True runs every active mode in one request; false chains one request per mode. */
+  combined: boolean
 }
 
 const StoredModes = Schema.Struct({
@@ -35,6 +37,7 @@ const StoredModes = Schema.Struct({
 const StoredRefine = Schema.Struct({
   enabled: Schema.optional(Schema.Boolean),
   modes: Schema.optional(StoredModes),
+  combined: Schema.optional(Schema.Boolean),
 })
 
 const StoredMetadata = Schema.Struct({
@@ -57,6 +60,7 @@ export function refineSettings(metadata: SessionInfo["metadata"]): RefineSetting
       "rephrase-context": refine?.modes?.["rephrase-context"] ?? DEFAULT_MODES["rephrase-context"],
       "translate-en": refine?.modes?.["translate-en"] ?? DEFAULT_MODES["translate-en"],
     },
+    combined: refine?.combined ?? false,
   }
 }
 
@@ -69,9 +73,13 @@ export function refineMetadata(metadata: SessionInfo["metadata"], next: RefineSe
   return { ...base, utilities: { ...utilities, refine: next } }
 }
 
+/** One request the chain is about to send: the modes it carries and where it sits in the progress. */
+export type RefineProgress = { index: number; total: number; mode: RefineMode | undefined }
+
 /**
- * Runs the active enhanced-prompt passes over the composer text before the send: one LLM pass per active mode, in
- * order. A failing pass reports and sends the text as it stands; the send never waits on a failure it cannot fix.
+ * Runs the active enhanced-prompt passes over the composer text before the send: chained one request per mode, or one
+ * combined request when the settings ask for it. A failing pass reports and sends the text as it stands; the send
+ * never waits on a failure it cannot fix.
  */
 export function createRefineSubmit(props: {
   sessionID: Accessor<string | undefined>
@@ -79,6 +87,7 @@ export function createRefineSubmit(props: {
   settings: Accessor<RefineSettings>
   getText: () => string
   setText: (text: string) => void
+  onProgress: (progress: RefineProgress) => void
   onFailed: (message: string) => void
 }) {
   // The context pass reads the recent transcript, formatted the same way an export formats it.
@@ -118,12 +127,16 @@ export function createRefineSubmit(props: {
           defaultModel(),
         ])
 
+        // Sequential chains one request per mode; combined sends every active mode in a single request.
+        const batches: readonly (readonly RefineMode[])[] = settings.combined ? [modes] : modes.map((mode) => [mode])
         let current = text
 
-        for (const mode of modes) {
+        for (const [index, batch] of batches.entries()) {
+          props.onProgress({ index: index + 1, total: batches.length, mode: batch.length === 1 ? batch[0] : undefined })
+
           const payload: RefinePayload = {
             sessionID,
-            mode,
+            modes: batch,
             text: current,
           }
 

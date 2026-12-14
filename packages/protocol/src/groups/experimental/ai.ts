@@ -10,11 +10,11 @@ export const AiRefineMode = Schema.Literals(["fix-language", "rephrase-context",
 
 export type AiRefineMode = typeof AiRefineMode.Type
 
-/** One LLM pass over a prompt with a fixed instruction; the session's history stays untouched. */
+/** One LLM pass over a prompt; each mode adds its instruction, so several modes refine in a single request. */
 export const AiRefineEndpoint = HttpApiEndpoint.post("ai.refine", "/api/experimental/ai/refine", {
   payload: Schema.Struct({
     sessionID: Session.ID,
-    mode: AiRefineMode,
+    modes: Schema.Array(AiRefineMode),
     text: Schema.String,
     /** Session context for `rephrase-context`, as plain text the model reads before the prompt. */
     context: Schema.optional(Schema.String),
@@ -27,7 +27,7 @@ export const AiRefineEndpoint = HttpApiEndpoint.post("ai.refine", "/api/experime
   OpenApi.annotations({
     identifier: "experimental.ai.refine",
     summary: "Refine a prompt",
-    description: `Run one improvement pass over a prompt through the configured default model. ${EXPERIMENTAL}`,
+    description: `Run improvement passes over a prompt through the configured default model. ${EXPERIMENTAL}`,
     transform: (operation) => ({ ...operation, tags: ["experimental"] }),
   }),
 )

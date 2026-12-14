@@ -5404,7 +5404,7 @@ export type ExperimentalMailSendOutput = {
 
 export type ExperimentalAiRefineInput = {
   readonly sessionID: string
-  readonly mode: "fix-language" | "rephrase-context" | "translate-en"
+  readonly modes: ReadonlyArray<"fix-language" | "rephrase-context" | "translate-en">
   readonly text: string
   readonly context?: string | undefined
   readonly model?:

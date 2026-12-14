@@ -1873,7 +1873,7 @@ const EndpointExperimentalAiRefine = (raw: RawClient["server.experimental"]) => 
     raw["ai.refine"]({
       payload: {
         sessionID: input["sessionID"],
-        mode: input["mode"],
+        modes: input["modes"],
         text: input["text"],
         context: input["context"],
         model: input["model"],
