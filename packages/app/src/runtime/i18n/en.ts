@@ -571,6 +571,19 @@ export const dict = {
   "dialog.email.attach.pdf": "PDF",
   "dialog.email.pdf.unavailable": "PDF attachment needs the desktop app",
   "dialog.email.send": "Send",
+  "composer.utilities": "Utilities",
+  "composer.utilities.tools": "Active tools…",
+  "composer.utilities.refine": "Enhanced prompts…",
+  "dialog.tools.title": "Active tools for this session",
+  "dialog.tools.description": "Settings stay the baseline; the switches here redefine this session only.",
+  "dialog.tools.disabled": "Disabled in Settings",
+  "dialog.refine.title": "Enhanced prompts",
+  "dialog.refine.description": "Improves the prompt with the configured model before sending.",
+  "dialog.refine.enable": "Apply improvements before sending",
+  "dialog.refine.fix": "Fix language",
+  "dialog.refine.rephrase": "Rewrite with session context",
+  "dialog.refine.translate": "Translate to English",
+  "toast.refine.failed": "Enhanced prompts failed; the prompt was sent as written",
   "menu.project.repository": "Session repository…",
   "command.session.publish": "Publish to repository",
   "command.session.publish.description": "Share this session with other users through the session repository",
@@ -1228,6 +1241,11 @@ export const dict = {
     "Show the interactive views MCP servers attach to their tools. Changing it reloads this computer's server.",
   "settings.experimental.row.mcpApps.overridden":
     "OPENCODE_FLAGS or a project's config sets MCP Apps, so this setting has no effect.",
+  "settings.experimental.row.sidebarMultiSelect.title": "Sidebar multi-select",
+  "settings.experimental.row.sidebarMultiSelect.description":
+    "Select several sessions in the sidebar at once to archive, export or delete them together. Changing it reloads this computer's server.",
+  "settings.experimental.row.sidebarMultiSelect.overridden":
+    "OPENCODE_FLAGS or a project's config sets sidebar multi-select, so this setting has no effect.",
   "settings.experimental.row.modelRoles.title": "Model roles",
   "settings.experimental.row.modelRoles.description":
     "Assign specific models to subagents and background tasks on a dedicated Roles page",

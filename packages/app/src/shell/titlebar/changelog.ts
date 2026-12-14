@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.4",
+    date: "2026-12-14",
+    notes: [
+      "Settings > Experimental gains a Sidebar multi-select row that writes the flag to this computer's config",
+    ],
+  },
+  {
     version: "1.11.3",
     date: "2026-12-14",
     notes: [

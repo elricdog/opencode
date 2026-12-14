@@ -151,7 +151,7 @@ it.live("updates and removes a global custom provider without replacing unrelate
   }),
 )
 
-it.live("sets and clears the global mcp_apps flag without replacing unrelated JSONC", () =>
+it.live("sets and clears the global experimental flags without replacing unrelated JSONC", () =>
   Effect.gen(function* () {
     const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-mcp-apps-")))
     const global = path.join(tmp.path, "global")
@@ -168,23 +168,32 @@ it.live("sets and clears the global mcp_apps flag without replacing unrelated JS
       ),
     )
     const server = yield* startServer(global)
-    const patch = (mcp_apps: boolean | null) =>
+    const patch = (field: "mcp_apps" | "sidebar_multi_select", value: boolean | null) =>
       Effect.promise(() =>
         fetch(new URL("/api/experimental/config", server.base), {
           method: "PATCH",
           headers: { ...server.headers, "content-type": "application/json" },
-          body: JSON.stringify({ experimental: { mcp_apps } }),
+          body: JSON.stringify({ experimental: { [field]: value } }),
         }),
       )
 
-    expect((yield* patch(true)).status).toBe(204)
+    expect((yield* patch("mcp_apps", true)).status).toBe(204)
     expect(yield* Effect.promise(() => fs.readFile(config, "utf8"))).toContain("// keep this comment")
     expect((yield* readConfigDoc(server, config))?.info.experimental).toMatchObject({ subagent_depth: 2, mcp_apps: true })
 
-    expect((yield* patch(false)).status).toBe(204)
+    expect((yield* patch("sidebar_multi_select", true)).status).toBe(204)
+    expect((yield* readConfigDoc(server, config))?.info.experimental).toMatchObject({
+      subagent_depth: 2,
+      mcp_apps: true,
+      sidebar_multi_select: true,
+    })
+
+    expect((yield* patch("mcp_apps", false)).status).toBe(204)
     expect((yield* readConfigDoc(server, config))?.info.experimental?.mcp_apps).toBe(false)
 
-    expect((yield* patch(null)).status).toBe(204)
+    expect((yield* patch("sidebar_multi_select", null)).status).toBe(204)
+    expect(yield* Effect.promise(() => fs.readFile(config, "utf8"))).not.toContain("sidebar_multi_select")
+    expect((yield* patch("mcp_apps", null)).status).toBe(204)
     expect(yield* Effect.promise(() => fs.readFile(config, "utf8"))).not.toContain("mcp_apps")
     expect((yield* readConfigDoc(server, config))?.info.experimental?.subagent_depth).toBe(2)
   }),

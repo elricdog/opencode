@@ -264,6 +264,13 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
     keywords: "vertical side tabs projects recents organize sidebar",
   },
   {
+    tab: "experimental",
+    label: "settings.experimental.row.sidebarMultiSelect.title",
+    target: "settings-sidebar-multi-select",
+    description: "settings.experimental.row.sidebarMultiSelect.description",
+    keywords: "sidebar multi select sessions bulk export delete archive flag",
+  },
+  {
     tab: "appearance",
     label: "settings.general.row.colorScheme.title",
     target: "settings-color-scheme",

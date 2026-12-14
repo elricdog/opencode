@@ -274,6 +274,8 @@ import type {
   ExperimentalBrowserTunnelOutput,
   ExperimentalMailSendInput,
   ExperimentalMailSendOutput,
+  ExperimentalAiRefineInput,
+  ExperimentalAiRefineOutput,
   ExperimentalRepositoryListOutput,
   ExperimentalRepositoryGetInput,
   ExperimentalRepositoryGetOutput,
@@ -1866,6 +1868,16 @@ const EndpointExperimentalMailSend = (raw: RawClient["server.experimental"]) => 
     ),
   )
 
+const EndpointExperimentalAiRefine = (raw: RawClient["server.experimental"]) => (input: ExperimentalAiRefineInput) =>
+  preserveEffect<ExperimentalAiRefineOutput>()(
+    raw["ai.refine"]({
+      payload: { sessionID: input["sessionID"], mode: input["mode"], text: input["text"], context: input["context"] },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
 const EndpointExperimentalRepositoryList = (raw: RawClient["server.experimental"]) => () =>
   preserveEffect<ExperimentalRepositoryListOutput>()(
     raw["repository.list"]({}).pipe(
@@ -2308,6 +2320,7 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
   },
   browser: { tunnel: EndpointExperimentalBrowserTunnel(raw) },
   mail: { send: EndpointExperimentalMailSend(raw) },
+  ai: { refine: EndpointExperimentalAiRefine(raw) },
   repository: {
     list: EndpointExperimentalRepositoryList(raw),
     get: EndpointExperimentalRepositoryGet(raw),

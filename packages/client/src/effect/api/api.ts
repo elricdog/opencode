@@ -2623,6 +2623,17 @@ export type ExperimentalMailSendOperation<E = never> = (
   input: ExperimentalMailSendInput,
 ) => Effect.Effect<ExperimentalMailSendOutput, E>
 
+export type ExperimentalAiRefineInput = {
+  readonly sessionID: Session.ID
+  readonly mode: "fix-language" | "rephrase-context" | "translate-en"
+  readonly text: string
+  readonly context?: string | undefined
+}
+export type ExperimentalAiRefineOutput = { readonly text: string }
+export type ExperimentalAiRefineOperation<E = never> = (
+  input: ExperimentalAiRefineInput,
+) => Effect.Effect<ExperimentalAiRefineOutput, E>
+
 export type ExperimentalRepositoryListOutput = {
   readonly entries: ReadonlyArray<{
     readonly id: string
@@ -3129,6 +3140,7 @@ export interface ExperimentalApi<E = never> {
   }
   readonly browser: { readonly tunnel: ExperimentalBrowserTunnelOperation<E> }
   readonly mail: { readonly send: ExperimentalMailSendOperation<E> }
+  readonly ai: { readonly refine: ExperimentalAiRefineOperation<E> }
   readonly repository: {
     readonly list: ExperimentalRepositoryListOperation<E>
     readonly get: ExperimentalRepositoryGetOperation<E>
@@ -3616,7 +3628,11 @@ export type ExperimentalConfigUpdateInput = {
     | undefined
   readonly permissions?: ReadonlyArray<Permission.Rule> | null | undefined
   readonly experimental?:
-    | { readonly mcp_apps?: boolean | null | undefined; readonly env_secrets?: boolean | null | undefined }
+    | {
+        readonly mcp_apps?: boolean | null | undefined
+        readonly env_secrets?: boolean | null | undefined
+        readonly sidebar_multi_select?: boolean | null | undefined
+      }
     | undefined
 }
 export type ExperimentalConfigUpdateOutput = void

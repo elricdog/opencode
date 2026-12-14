@@ -276,6 +276,8 @@ import type {
   ExperimentalBrowserTunnelOutput,
   ExperimentalMailSendInput,
   ExperimentalMailSendOutput,
+  ExperimentalAiRefineInput,
+  ExperimentalAiRefineOutput,
   ExperimentalRepositoryListOutput,
   ExperimentalRepositoryGetInput,
   ExperimentalRepositoryGetOutput,
@@ -1852,6 +1854,25 @@ export function make(options: ClientOptions) {
                 attachments: input["attachments"],
                 reply_to: input["reply_to"],
                 tag: input["tag"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+      },
+      ai: {
+        refine: (input: ExperimentalAiRefineInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalAiRefineOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/ai/refine`,
+              body: {
+                sessionID: input["sessionID"],
+                mode: input["mode"],
+                text: input["text"],
+                context: input["context"],
               },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],

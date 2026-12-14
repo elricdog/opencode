@@ -15,6 +15,7 @@ import { migratePins, migrateTabGroups } from "@/shell/navigation/migrate"
 import { seedNavigation } from "@/shell/navigation/seed"
 import { firstEnable } from "./first-enable"
 import { createMcpAppsController } from "./mcp-apps"
+import { createSidebarMultiSelectController } from "./sidebar-multi-select"
 import { EMPTY_PINS, PinsStateSchema } from "@/shell/tabs/pins"
 import { useTabs } from "@/shell/tabs/tabs"
 import { DEFAULT_TAB_GROUPS_STATE, TabGroupsStateSchema } from "@/shell/titlebar/tab-groups"
@@ -74,6 +75,7 @@ export const SettingsExperimental: Component = () => {
   const settings = useSettings()
   const platform = usePlatform()
   const mcpApps = createMcpAppsController()
+  const sidebarMultiSelect = createSidebarMultiSelectController()
 
   const customizedSubagents = createCustomizedSubagents()
 
@@ -160,6 +162,20 @@ export const SettingsExperimental: Component = () => {
                 />
               </SettingsRow>
             </Show>
+            <SettingsRow
+              title={language.t("settings.experimental.row.sidebarMultiSelect.title")}
+              description={language.t("settings.experimental.row.sidebarMultiSelect.description")}
+            >
+              <div data-action="settings-sidebar-multi-select">
+                <Switch
+                  checked={sidebarMultiSelect.enabled()}
+                  onChange={sidebarMultiSelect.set}
+                  hideLabel
+                >
+                  {language.t("settings.experimental.row.sidebarMultiSelect.title")}
+                </Switch>
+              </div>
+            </SettingsRow>
             <SettingsRow
               title={language.t("settings.experimental.row.modelPresets.title")}
               description={language.t("settings.experimental.row.modelPresets.description")}

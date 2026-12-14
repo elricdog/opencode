@@ -5402,6 +5402,15 @@ export type ExperimentalMailSendOutput = {
   data: { ok: boolean; id?: string; message_id?: string; accepted?: Array<string> }
 }["data"]
 
+export type ExperimentalAiRefineInput = {
+  readonly sessionID: string
+  readonly mode: "fix-language" | "rephrase-context" | "translate-en"
+  readonly text: string
+  readonly context?: string | undefined
+}
+
+export type ExperimentalAiRefineOutput = { data: { text: string } }["data"]
+
 export type ExperimentalRepositoryListOutput = {
   data: { entries: Array<{ id: string; title: string; author?: string; publishedAt: number; tags?: Array<string> }> }
 }["data"]
@@ -6065,7 +6074,13 @@ export type ExperimentalConfigUpdateInput = {
     | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
     | null
     | undefined
-  readonly experimental?: { readonly mcp_apps?: boolean | null; readonly env_secrets?: boolean | null } | undefined
+  readonly experimental?:
+    | {
+        readonly mcp_apps?: boolean | null
+        readonly env_secrets?: boolean | null
+        readonly sidebar_multi_select?: boolean | null
+      }
+    | undefined
 }
 
 export type ExperimentalConfigUpdateOutput = void
