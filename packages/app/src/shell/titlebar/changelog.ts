@@ -7,6 +7,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.0",
+    date: "2026-12-14",
+    notes: [
+      "Creating a session opens a setup dialog with an optional name, project and tab group, defaulting to the group of the selected session",
+      "A session repository publishes sessions for other users to find, search and import",
+      "The update widget at the bottom of the session list always names the running version; pressing it checks for updates",
+      "About and Check for updates sit at the end of the Help menu",
+    ],
+  },
+  {
     version: "1.10.5",
     date: "2026-12-13",
     notes: [
