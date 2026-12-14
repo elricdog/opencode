@@ -1,9 +1,11 @@
-import { Component, Show, createMemo, createSignal } from "solid-js"
+import { Component, For, Show, createMemo, createSignal } from "solid-js"
 import { createMediaQuery } from "@solid-primitives/media"
+import { Button } from "@opencode/ui/button"
 import { Select } from "@opencode/ui/select"
 import { Switch } from "@opencode/ui/switch"
 import { Icon } from "@opencode/ui/icon"
 import { TextInput } from "@opencode/ui/text-input"
+import { FULL_ROLE, ROLE_FEATURES, ROLE_GROUPS, SIMPLE_ROLE } from "@/settings/roles-model"
 import { TimelineDetailControl } from "@/settings/timeline-detail"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
@@ -178,6 +180,110 @@ const SettingsLockSection: Component = () => {
           </div>
         </SettingsRow>
       </SettingsList>
+    </div>
+  )
+}
+
+/** The "Rols" catalog: pick a built-in or saved role, or toggle features by hand into a custom one. */
+const RolesSection: Component = () => {
+  const language = useLanguage()
+  const settings = useSettings()
+  const roles = settings.roles
+  const [name, setName] = createSignal("")
+
+  const active = roles.active
+  const presets = roles.presetNames
+
+  const save = () => {
+    const value = name().trim()
+
+    if (!value) return
+    roles.savePreset(value)
+    setName("")
+  }
+
+  const pickerButton = (id: string, label: string) => (
+    <button
+      type="button"
+      data-action={`roles-preset-${id}`}
+      aria-pressed={active() === id}
+      class={`rounded-[4px] px-2 py-1 text-13-regular leading-[var(--line-height-compact)] ${
+        active() === id ? "bg-v2-overlay-simple-overlay-hover text-v2-text-text-base" : "text-v2-text-text-muted"
+      }`}
+      onClick={() => roles.applyPreset(id)}
+    >
+      {label}
+    </button>
+  )
+
+  return (
+    <div class="settings-section">
+      <h3 class="settings-section-title">{language.t("settings.roles.section.title")}</h3>
+      <span class="text-13-regular leading-[var(--line-height-base)] text-v2-text-text-muted">
+        {language.t("settings.roles.section.description")}
+      </span>
+      <div class="flex flex-wrap items-center gap-1">
+        {pickerButton(SIMPLE_ROLE, language.t("settings.roles.preset.simple"))}
+        {pickerButton(FULL_ROLE, language.t("settings.roles.preset.full"))}
+        <For each={presets()}>
+          {(preset) => (
+            <span class="flex items-center">
+              {pickerButton(preset, preset)}
+              <button
+                type="button"
+                data-action={`roles-preset-delete-${preset}`}
+                aria-label={language.t("settings.roles.delete")}
+                class="flex size-5 items-center justify-center rounded-[4px] text-v2-icon-icon-muted hover:bg-v2-overlay-simple-overlay-hover"
+                onClick={() => roles.deletePreset(preset)}
+              >
+                <Icon name="trash" size="small" />
+              </button>
+            </span>
+          )}
+        </For>
+        <Show when={active() === undefined}>
+          <span class="px-2 text-13-regular leading-[var(--line-height-compact)] text-v2-text-text-faint">
+            {language.t("settings.roles.preset.custom")}
+          </span>
+        </Show>
+      </div>
+      <div class="flex items-center gap-2">
+        <TextInput
+          type="text"
+          value={name()}
+          onInput={(event) => setName(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") save()
+          }}
+          aria-label={language.t("settings.roles.save")}
+          placeholder={language.t("settings.roles.save.placeholder")}
+          class="max-w-[240px]"
+        />
+        <Button type="button" variant="ghost-muted" onClick={save}>
+          {language.t("settings.roles.save")}
+        </Button>
+      </div>
+      <For each={ROLE_GROUPS}>
+        {(group) => (
+          <div class="flex flex-col gap-1">
+            <h4 class="text-11-regular leading-[var(--line-height-tight)] text-v2-text-text-faint">
+              {language.t(`settings.roles.group.${group}`)}
+            </h4>
+            <div class="flex flex-col gap-1 py-1">
+              <For each={ROLE_FEATURES.filter((feature) => feature.group === group)}>
+                {(feature) => (
+                  <div class="flex items-center justify-between gap-2" data-action={`roles-feature-${feature.key}`}>
+                    <span class="text-13-regular leading-[var(--line-height-compact)] text-v2-text-text-base">
+                      {language.t(`settings.roles.feature.${feature.key}`)}
+                    </span>
+                    <Switch checked={roles.enabled(feature.key)} onChange={(on) => roles.setEnabled(feature.key, on)} />
+                  </div>
+                )}
+              </For>
+            </div>
+          </div>
+        )}
+      </For>
     </div>
   )
 }
@@ -565,6 +671,8 @@ export const SettingsGeneral: Component = () => {
         <GeneralSection />
 
         <SettingsLockSection />
+
+        <RolesSection />
 
         <RefineDefaultsSection />
 

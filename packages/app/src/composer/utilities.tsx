@@ -42,6 +42,7 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
   const dialog = useDialog()
   const language = useLanguage()
   const command = useCommand()
+  const roles = useSettings().roles
 
   const open = (render: (sessionID: string) => JSX.Element) => {
     const sessionID = props.sessionID()
@@ -51,31 +52,37 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
   }
 
   return (
-    <Menu placement="top-end" gutter={6} modal={false}>
-      <Menu.Trigger
-        as={IconButton}
-        type="button"
-        data-action="composer-utilities"
-        icon={<Icon name="sliders" />}
-        variant="ghost-muted"
-        size="large"
-        disabled={props.disabled()}
-        aria-label={language.t("composer.utilities")}
-      />
-      <Menu.Portal>
-        <Menu.Content style={{ "min-width": "200px" }}>
-          <Menu.Item onSelect={() => open((sessionID) => <DialogSessionTools sessionID={sessionID} />)}>
-            {language.t("composer.utilities.tools")}
-          </Menu.Item>
-          <Menu.Item onSelect={() => open((sessionID) => <DialogRefineSettings sessionID={sessionID} />)}>
-            {language.t("composer.utilities.refine")}
-          </Menu.Item>
-          <Menu.Item onSelect={() => command.trigger("notepad.toggle")}>
-            {language.t("composer.utilities.notepad")}
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu>
+    <Show when={roles.enabled("composer.utilities")}>
+      <Menu placement="top-end" gutter={6} modal={false}>
+        <Menu.Trigger
+          as={IconButton}
+          type="button"
+          data-action="composer-utilities"
+          icon={<Icon name="sliders" />}
+          variant="ghost-muted"
+          size="large"
+          disabled={props.disabled()}
+          aria-label={language.t("composer.utilities")}
+        />
+        <Menu.Portal>
+          <Menu.Content style={{ "min-width": "200px" }}>
+            <Menu.Item onSelect={() => open((sessionID) => <DialogSessionTools sessionID={sessionID} />)}>
+              {language.t("composer.utilities.tools")}
+            </Menu.Item>
+            <Show when={roles.enabled("composer.refine")}>
+              <Menu.Item onSelect={() => open((sessionID) => <DialogRefineSettings sessionID={sessionID} />)}>
+                {language.t("composer.utilities.refine")}
+              </Menu.Item>
+            </Show>
+            <Show when={roles.enabled("composer.notepad")}>
+              <Menu.Item onSelect={() => command.trigger("notepad.toggle")}>
+                {language.t("composer.utilities.notepad")}
+              </Menu.Item>
+            </Show>
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu>
+    </Show>
   )
 }
 

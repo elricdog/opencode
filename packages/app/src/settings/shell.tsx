@@ -230,7 +230,9 @@ function RootSettings() {
   const visibleServerTabs = createMemo(() =>
     serverTabs.filter(
       (item) =>
-        (item.value !== "roles" || settings.general.modelRoles()) && (item.value !== "secrets" || envSecrets()),
+        (item.value !== "roles" || settings.general.modelRoles()) &&
+        (item.value !== "secrets" || envSecrets()) &&
+        settings.roles.enabled(`settings.${item.value}`),
     ),
   )
 
@@ -257,7 +259,7 @@ function RootSettings() {
       {
         items: [
           ...pluginTabs((page) => page.group === "about"),
-          ...(experimentalSettingsAvailable
+          ...(experimentalSettingsAvailable && settings.roles.enabled("settings.experimental")
             ? experimentalTab.map((item) => ({ ...item, label: language.t(item.label) }))
             : []),
           ...aboutTab.map((item) => ({ ...item, label: language.t(item.label) })),

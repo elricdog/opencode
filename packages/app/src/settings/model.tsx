@@ -25,6 +25,7 @@ import {
 } from "@/shell/navigation/model"
 import { RefineDefaults, type RefineSettings } from "@/composer/refine"
 import { normalizeLayout } from "@/shell/navigation/row-layout"
+import { FULL_ROLE, SIMPLE_ROLE, builtinRoleFeatures, roleVisible } from "./roles-model"
 
 export type Settings = typeof settingsSchema.Type
 
@@ -184,6 +185,13 @@ const generalSchema = Persistence.struct({
   lockSnoozedUntil: Persistence.optional(Schema.Number),
 })
 
+// The "Rols" section: an effective visibility map, saved presets, and which preset is active (undefined = custom).
+const rolesSchema = Persistence.struct({
+  features: Persistence.record(Schema.Boolean),
+  presets: Persistence.record(Persistence.record(Schema.Boolean)),
+  active: Schema.optional(Schema.String),
+})
+
 const appearanceSchema = Persistence.struct({
   fontSize: Schema.Number,
   mono: Schema.String,
@@ -287,6 +295,7 @@ export const settingsSchema = Persistence.struct({
   navigation: Persistence.optional(navigationSchema),
   // The app-level defaults the enhanced-prompt options fall back to; sessions override them in their metadata.
   refine: Persistence.optional(RefineDefaults),
+  roles: Persistence.optional(rolesSchema),
 })
 
 function storedTimelineCategory(category: TimelineCategory) {
@@ -682,6 +691,43 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         lockSnoozedUntil: withFallback(() => store.general?.lockSnoozedUntil, 0),
         setLockSnoozedUntil(value: number) {
           setStore("general", "lockSnoozedUntil", value)
+        },
+      },
+      roles: {
+        enabled: (key: string) => roleVisible(store.roles?.features, key),
+        setEnabled(key: string, on: boolean) {
+          batch(() => {
+            setStore("roles", "features", key, on)
+
+            // Editing any checkbox leaves the active preset: the map is now custom.
+            setStore("roles", "active", undefined)
+          })
+        },
+        active: createMemo(() => store.roles?.active),
+        presetNames: createMemo(() => Object.keys(store.roles?.presets ?? {})),
+        applyPreset(id: string) {
+          const features =
+            id === SIMPLE_ROLE || id === FULL_ROLE ? builtinRoleFeatures(id) : { ...(store.roles?.presets?.[id] ?? {}) }
+
+          setStore(
+            produce((draft) => {
+              draft.roles ??= { features: {}, presets: {}, active: undefined }
+              draft.roles.features = features
+              draft.roles.active = id
+            }),
+          )
+        },
+        savePreset(name: string) {
+          setStore("roles", "presets", name, { ...(store.roles?.features ?? {}) })
+        },
+        deletePreset(name: string) {
+          setStore(
+            produce((draft) => {
+              delete draft.roles?.presets?.[name]
+
+              if (draft.roles?.active === name) draft.roles.active = undefined
+            }),
+          )
         },
       },
       visibility: {
