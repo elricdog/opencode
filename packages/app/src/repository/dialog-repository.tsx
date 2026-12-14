@@ -17,9 +17,19 @@ import { errorMessage } from "@/shell/layout/helpers"
 
 type Entry = ExperimentalRepositoryListOutput["entries"][number]
 
-type SortKey = "date" | "title" | "author"
+type SortKey = "date" | "title" | "author" | "project" | "size"
 
-const SORTS: SortKey[] = ["date", "title", "author"]
+const SORTS: SortKey[] = ["date", "title", "author", "project", "size"]
+
+const sizeLabel = (size: number | undefined) => {
+  if (size === undefined) return undefined
+
+  if (size < 1024) return `${size} B`
+
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+
+  return `${(size / 1024 / 1024).toFixed(1)} MB`
+}
 
 type GalleryState = {
   status: "loading" | "ready" | "failed"
@@ -61,6 +71,10 @@ export function DialogRepository(props: {
       if (sort === "title") return a.title.localeCompare(b.title)
 
       if (sort === "author") return (a.author ?? "").localeCompare(b.author ?? "") || a.title.localeCompare(b.title)
+
+      if (sort === "project") return (a.project ?? "").localeCompare(b.project ?? "") || a.title.localeCompare(b.title)
+
+      if (sort === "size") return (b.size ?? 0) - (a.size ?? 0)
 
       return b.publishedAt - a.publishedAt
     })
@@ -194,7 +208,7 @@ export function DialogRepository(props: {
                       {entry.title}
                     </span>
                     <span class="truncate text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-                      {[entry.author, published(entry)].filter(Boolean).join(" · ")}
+                      {[entry.author, published(entry), entry.project, sizeLabel(entry.size)].filter(Boolean).join(" · ")}
                     </span>
                     <Show when={entry.tags && entry.tags.length > 0}>
                       <span class="truncate text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">

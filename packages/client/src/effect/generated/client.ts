@@ -1905,7 +1905,15 @@ const EndpointExperimentalRepositoryPublish =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalRepositoryPublishInput) =>
     preserveEffect<ExperimentalRepositoryPublishOutput>()(
       raw["repository.publish"]({
-        payload: { title: input["title"], author: input["author"], tags: input["tags"], export: input["export"] },
+        payload: {
+          title: input["title"],
+          author: input["author"],
+          tags: input["tags"],
+          project: input["project"],
+          size: input["size"],
+          group: input["group"],
+          export: input["export"],
+        },
       }).pipe(
         Effect.mapError(mapClientError),
         Effect.map((value) => value.data),

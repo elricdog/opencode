@@ -5,6 +5,7 @@ import { TextInput } from "@opencode/ui/text-input"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { ServerApi } from "@/runtime/server/api"
+import { getFilename } from "@opencode/util/path"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
 import { fetchSessionExport } from "@/session/commands/export"
@@ -34,6 +35,8 @@ export function DialogPublish(props: { api: ServerApi; sessionID: string; title:
             .split(",")
             .map((tag) => tag.trim())
             .filter(Boolean),
+          project: getFilename(data.info.location.directory),
+          size: new TextEncoder().encode(JSON.stringify(data)).length,
           export: data,
         }),
       )

@@ -610,6 +610,8 @@ export const dict = {
   "dialog.repository.sort.date": "Date",
   "dialog.repository.sort.title": "Title",
   "dialog.repository.sort.author": "Author",
+  "dialog.repository.sort.project": "Project",
+  "dialog.repository.sort.size": "Size",
   "menu.session.publish": "Publish to repository…",
   "home.sessions.repository": "Session repository",
   "dialog.publish.title": "Publish session",

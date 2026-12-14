@@ -1911,7 +1911,15 @@ export function make(options: ClientOptions) {
             {
               method: "POST",
               path: `/api/experimental/repository/publish`,
-              body: { title: input["title"], author: input["author"], tags: input["tags"], export: input["export"] },
+              body: {
+                title: input["title"],
+                author: input["author"],
+                tags: input["tags"],
+                project: input["project"],
+                size: input["size"],
+                group: input["group"],
+                export: input["export"],
+              },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,

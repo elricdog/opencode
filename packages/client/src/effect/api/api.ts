@@ -2644,6 +2644,9 @@ export type ExperimentalRepositoryListOutput = {
     readonly author?: string | undefined
     readonly publishedAt: number
     readonly tags?: ReadonlyArray<string> | undefined
+    readonly project?: string | undefined
+    readonly size?: number | undefined
+    readonly group?: string | undefined
   }>
 }
 export type ExperimentalRepositoryListOperation<E = never> = () => Effect.Effect<ExperimentalRepositoryListOutput, E>
@@ -2655,6 +2658,9 @@ export type ExperimentalRepositoryGetOutput = {
   readonly author?: string | undefined
   readonly publishedAt: number
   readonly tags?: ReadonlyArray<string> | undefined
+  readonly project?: string | undefined
+  readonly size?: number | undefined
+  readonly group?: string | undefined
   readonly export: unknown
 }
 export type ExperimentalRepositoryGetOperation<E = never> = (
@@ -2665,6 +2671,9 @@ export type ExperimentalRepositoryPublishInput = {
   readonly title: string
   readonly author?: string | undefined
   readonly tags?: ReadonlyArray<string> | undefined
+  readonly project?: string | undefined
+  readonly size?: number | undefined
+  readonly group?: string | undefined
   readonly export: unknown
 }
 export type ExperimentalRepositoryPublishOutput = {
@@ -2673,6 +2682,9 @@ export type ExperimentalRepositoryPublishOutput = {
   readonly author?: string | undefined
   readonly publishedAt: number
   readonly tags?: ReadonlyArray<string> | undefined
+  readonly project?: string | undefined
+  readonly size?: number | undefined
+  readonly group?: string | undefined
 }
 export type ExperimentalRepositoryPublishOperation<E = never> = (
   input: ExperimentalRepositoryPublishInput,

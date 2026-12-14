@@ -10,6 +10,10 @@ export const Entry = Schema.Struct({
   author: optional(Schema.String),
   publishedAt: Schema.Finite,
   tags: optional(Schema.Array(Schema.String)),
+  // The publishing session's project name and export byte size, for gallery sorting and filtering.
+  project: optional(Schema.String),
+  size: optional(Schema.Int),
+  group: optional(Schema.String),
   export: Schema.Unknown,
 })
 
@@ -20,6 +24,9 @@ export const Publish = Schema.Struct({
   title: Schema.String,
   author: optional(Schema.String),
   tags: optional(Schema.Array(Schema.String)),
+  project: optional(Schema.String),
+  size: optional(Schema.Int),
+  group: optional(Schema.String),
   export: Schema.Unknown,
 })
 
@@ -32,6 +39,9 @@ export const Meta = Schema.Struct({
   author: optional(Schema.String),
   publishedAt: Schema.Finite,
   tags: optional(Schema.Array(Schema.String)),
+  project: optional(Schema.String),
+  size: optional(Schema.Int),
+  group: optional(Schema.String),
 })
 
 export type Meta = typeof Meta.Type
