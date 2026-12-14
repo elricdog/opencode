@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.9",
+    date: "2026-12-14",
+    notes: [
+      "The Home session list gains an All groups filter beside All projects, narrowing the list to one sidebar group",
+      "An Import session button beside New session imports a session transcript JSON file into the current project",
+      "The sidebar working ring keeps the base icon color so the activity radar stays legible against the rows",
+    ],
+  },
+  {
     version: "1.11.8",
     date: "2026-12-14",
     notes: [
