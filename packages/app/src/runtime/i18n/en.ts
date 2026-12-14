@@ -595,6 +595,7 @@ export const dict = {
   "dialog.tools.collapseAll": "Collapse all",
   "dialog.tools.search": "Search tools",
   "dialog.tools.noMatches": "No tools match this search.",
+  "dialog.tools.maximize": "Maximize",
   "dialog.refine.title": "Enhanced prompts",
   "dialog.refine.description": "Improves the prompt with the configured model before sending.",
   "dialog.refine.enable": "Apply improvements before sending",

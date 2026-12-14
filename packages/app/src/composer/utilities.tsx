@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createMemo, type JSX } from "solid-js"
+import { For, Show, createEffect, createMemo, createSignal, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
 import type { Accessor } from "solid-js"
 import { Menu } from "@opencode/ui/menu"
@@ -9,6 +9,7 @@ import { IconButton } from "@opencode/ui/icon-button"
 import { Icon } from "@opencode/ui/icon"
 import { Switch } from "@opencode/ui/switch"
 import { MenuScroll } from "@opencode/ui/menu-scroll"
+import { Tooltip } from "@opencode/ui/tooltip"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { ToolStateRow } from "@opencode/ui/tool-state-row"
 import { useDialog } from "@opencode/ui/context/dialog"
@@ -122,6 +123,7 @@ function DialogSessionTools(props: { sessionID: string }) {
   const dialog = useDialog()
   const language = useLanguage()
   const sdk = useServerSDK()
+  const [maximized, setMaximized] = createSignal(false)
 
   const [state, setState] = createStore<ToolsState>({
     status: "loading",
@@ -221,10 +223,27 @@ function DialogSessionTools(props: { sessionID: string }) {
   }
 
   return (
-    <Dialog class="session-tools-dialog" size="tall" fit>
+    <Dialog
+      class="session-tools-dialog"
+      size={maximized() ? "x-large" : "tall"}
+      fit
+      containerClass={maximized() ? "!w-[calc(100vw-32px)]" : undefined}
+    >
       <div class="flex flex-col self-stretch">
         <DialogHeader>
           <DialogTitleGroup title={language.t("dialog.tools.title")} />
+          <Tooltip value={language.t("dialog.tools.maximize")} placement="bottom-end">
+            <IconButton
+              variant="ghost-muted"
+              size="small"
+              class="ms-auto"
+              icon={<Icon name="outline-maximize" />}
+              aria-label={language.t("dialog.tools.maximize")}
+              aria-pressed={maximized()}
+              state={maximized() ? "pressed" : undefined}
+              onClick={() => setMaximized((value) => !value)}
+            />
+          </Tooltip>
         </DialogHeader>
         <DialogBody class="flex flex-col gap-4 px-5">
           <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
@@ -261,7 +280,11 @@ function DialogSessionTools(props: { sessionID: string }) {
                 </span>
               }
             >
-              <MenuScroll class="max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base">
+              <MenuScroll
+                class={maximized()
+                  ? "max-h-[calc(100vh-240px)] min-h-0 rounded-[6px] border border-v2-border-border-base"
+                  : "max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base"}
+              >
                 <div class="flex flex-col gap-1 p-2" data-slot="menu-scroll-content">
                   <For each={visibleTree()}>
                     {([group, rows]) => {
