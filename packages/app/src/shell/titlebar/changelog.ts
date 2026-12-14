@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.11.36",
+    date: "2026-12-14",
+    notes: [
+      "Settings can be locked behind a password set in Preferences: opening Settings asks for it, with an option to not ask again for 30 minutes",
+    ],
+  },
+  {
     version: "1.11.35",
     date: "2026-12-14",
     notes: [
