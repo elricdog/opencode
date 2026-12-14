@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.8",
+    date: "2026-12-14",
+    notes: ["Settings scroll resets and sticky header track the content column scroller instead of the old page scroller"],
+  },
+  {
     version: "1.12.7",
     date: "2026-12-14",
     notes: [
