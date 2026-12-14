@@ -389,6 +389,11 @@ function createServerController(
         if (id) projects.touch(id)
       },
       closed: () => projects.closed(),
+      order: () => projects.order(),
+      // Sets the display order from `displayed` (the IDs in their current display order), moving `id` before `before`.
+      move(displayed: string[], id: string, before: string | undefined) {
+        projects.move(displayed, id, before)
+      },
       // Removes a project from this client's used projects until it is used again; the server keeps it.
       hide(project: Pick<Project, "worktree">) {
         const key = pathKey(project.worktree)

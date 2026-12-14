@@ -44,6 +44,8 @@ export const ServerState = Persistence.struct({
     Schema.mutableKey(Schema.String.pipe(Schema.catchDecoding(() => Effect.succeed(Option.none())))),
   ),
   usedProjectIDs: Persistence.record(Persistence.array(Schema.String)),
+  // The display order this client gives the server's projects, set from Settings > Projects.
+  projectOrderIDs: Persistence.record(Persistence.array(Schema.String)),
   // Projects closed from this client, until they are used again.
   closedProjectIDs: Persistence.record(Persistence.array(Schema.String)),
   // The last hostname each server reported, so its name shows before the first health check answers.

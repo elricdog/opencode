@@ -39,6 +39,27 @@ export function serverLabel(conn: ServerConnection.Any, current?: { hostname?: s
   return serverName(conn)
 }
 
+/** Moves `id` before `before` in the effective order: stored IDs first, then unlisted `rest` IDs in their own order. A missing `before` puts it last. */
+export function moveProjectIDs(order: string[], id: string, before: string | undefined, rest: string[]): string[] {
+  const effective = [...order, ...rest.filter((item) => !order.includes(item))]
+
+  if (before === id || !effective.includes(id)) return effective
+
+  const without = effective.filter((item) => item !== id)
+  const index = before === undefined ? without.length : Math.max(0, without.indexOf(before))
+
+  return [...without.slice(0, index), id, ...without.slice(index)]
+}
+
+/** Sorts `items` by the stored order: listed IDs first in that order, unlisted ones keep their own order after them. */
+export function orderProjects<T extends { id: string }>(items: T[], order: string[]): T[] {
+  if (order.length === 0) return items
+
+  const index = new Map(order.map((id, position) => [id, position]))
+
+  return [...items].toSorted((a, b) => (index.get(a.id) ?? order.length) - (index.get(b.id) ?? order.length))
+}
+
 // Project data comes from the server; this keeps which projects this client has used and the last one.
 export function createServerProjects(input: {
   scope: () => ServerScope
@@ -48,6 +69,8 @@ export function createServerProjects(input: {
   const used = () => input.store.usedProjectIDs[input.scope()] ?? []
 
   const closed = () => input.store.closedProjectIDs[input.scope()] ?? []
+
+  const order = () => input.store.projectOrderIDs[input.scope()] ?? []
 
   const use = (projectIDs: string[]) => {
     const current = used()
@@ -77,6 +100,11 @@ export function createServerProjects(input: {
     },
     used,
     use,
+    order,
+    /** Sets the display order from `displayed` (the IDs in their current display order) with `id` moved before `before`. */
+    move(displayed: string[], id: string, before: string | undefined) {
+      input.setStore("projectOrderIDs", input.scope(), moveProjectIDs(order(), id, before, displayed))
+    },
     closed,
     hide(projectIDs: string[]) {
       batch(() => {
@@ -242,7 +270,16 @@ export const { use: useServers, provider: ServersProvider } = createSimpleContex
         previousKey: "server.v3",
       },
       ServerState,
-      { list: [], hidden: {}, lastProjectID: {}, usedProjectIDs: {}, closedProjectIDs: {}, hostnames: {}, projects: {} },
+      {
+        list: [],
+        hidden: {},
+        lastProjectID: {},
+        usedProjectIDs: {},
+        projectOrderIDs: {},
+        closedProjectIDs: {},
+        hostnames: {},
+        projects: {},
+      },
     )
 
     const language = useLanguage()

@@ -5,7 +5,7 @@ import { Button } from "@opencode/ui/button"
 import { Icon } from "@opencode/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServer } from "@/runtime/server/current"
-import { ServerConnection } from "@/runtime/server/registry"
+import { ServerConnection, orderProjects } from "@/runtime/server/registry"
 import { displayName } from "@opencode/ui/project-avatar"
 import { homeProjectDirectories } from "@/shell/layout/helpers"
 import type { LocalProject } from "@/shell/state/layout"
@@ -32,7 +32,7 @@ export const SettingsProjects: Component<{
 
   let focus: string | undefined
 
-  const projects = createMemo(() => context.projects.unique())
+  const projects = createMemo(() => orderProjects(context.projects.unique(), context.projects.order()))
   const used = createMemo(() => new Set(context.projects.used().map((project) => project.id)))
 
   const others = createMemo(() => projects().filter((project) => !used().has(project.id)))
@@ -52,6 +52,19 @@ export const SettingsProjects: Component<{
   createEffect(() => {
     if (!searchable()) setStore("filter", "")
   })
+
+  // Moves the row at `index` within `list`, the way the Groups page arrows do: up swaps with the row
+  // above, down lands after the row below.
+  const move = (list: () => Array<{ id: string }>, index: number, direction: 1 | -1) => {
+    const current = list()
+    const id = current[index].id
+
+    context.projects.move(
+      current.map((project) => project.id),
+      id,
+      direction === -1 ? current[index - 1]?.id : current[index + 2]?.id,
+    )
+  }
 
   const addProject = () =>
     pickDirectory({
@@ -135,11 +148,14 @@ export const SettingsProjects: Component<{
             <Show when={added().length > 0}>
               <div role="list" class="settings-project-list">
                 <Key each={added()} by="worktree">
-                  {(project) => (
+                  {(project, index) => (
                     <SettingsProjectRow
                       project={project()}
                       server={props.server}
                       onOpen={props.onOpenProject}
+                      onMove={(direction) => move(added, index(), direction)}
+                      moveFirst={index() === 0}
+                      moveLast={index() === added().length - 1}
                       onMount={(button) => {
                         if (focus !== project().worktree) return
                         focus = undefined

@@ -1722,6 +1722,8 @@ export const dict = {
   "settings.groups.count.other": "{{count}} sessions",
   "settings.projects.title": "Projects",
   "settings.projects.description": "Manage projects and their settings",
+  "settings.projects.up": "Move up",
+  "settings.projects.down": "Move down",
   "settings.projects.other": "Other projects",
   "settings.projects.empty": "No projects found",
   "settings.projects.empty.title": "No projects yet",

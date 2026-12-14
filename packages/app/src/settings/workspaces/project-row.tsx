@@ -1,4 +1,6 @@
 import { Show, onMount } from "solid-js"
+import { Button } from "@opencode/ui/button"
+import { Icon } from "@opencode/ui/icon"
 import { InlineInput } from "@opencode/ui/inline-input"
 import { getFilename } from "@opencode/util/path"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -17,6 +19,10 @@ export function SettingsProjectRow(props: {
   server: ServerConnection.Any
   onOpen: (project: LocalProject) => void
   onAdd?: () => void
+  /** Moves the row within the display order; absent keeps the row without arrows. */
+  onMove?: (direction: 1 | -1) => void
+  moveFirst?: boolean
+  moveLast?: boolean
   onMount?: (button: HTMLButtonElement) => void
 }) {
   const language = useLanguage()
@@ -105,6 +111,28 @@ export function SettingsProjectRow(props: {
               {displayName(props.project)}
             </bdi>
           </button>
+          <Show when={props.onMove}>
+            <div class="flex shrink-0 items-center">
+              <Button
+                size="small"
+                variant="ghost-muted"
+                disabled={props.moveFirst}
+                aria-label={language.t("settings.projects.up")}
+                onClick={() => props.onMove?.(-1)}
+              >
+                <Icon name="chevron-down" class="rotate-180" />
+              </Button>
+              <Button
+                size="small"
+                variant="ghost-muted"
+                disabled={props.moveLast}
+                aria-label={language.t("settings.projects.down")}
+                onClick={() => props.onMove?.(1)}
+              >
+                <Icon name="chevron-down" />
+              </Button>
+            </div>
+          </Show>
           <ProjectOptions
             server={props.server}
             project={props.project}

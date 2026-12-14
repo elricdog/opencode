@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import {
   canRemoveServer,
   createServerProjects,
+  orderProjects,
   resolveServerList,
   resolveVisibleServers,
   ServerConnection,
@@ -19,6 +20,7 @@ function serverSchema() {
     hidden: {},
     lastProjectID: {},
     usedProjectIDs: {},
+    projectOrderIDs: {},
     closedProjectIDs: {},
     hostnames: {},
     projects: {},
@@ -170,4 +172,27 @@ test("closing a project keeps it closed until it is used again", () => {
   expect(projects.closed()).toEqual(["b"])
   projects.use(["b"])
   expect(projects.closed()).toEqual([])
+})
+
+test("the display order moves an ID within the effective order, and display sorts listed IDs first", () => {
+  const [store, setStore] = createStore(Schema.decodeUnknownSync(serverSchema())({}))
+  const projects = createServerProjects({ store, setStore, scope: () => ServerScope.local })
+
+  expect(projects.order()).toEqual([])
+
+  projects.move(["a", "b", "c"], "c", "a")
+  expect(projects.order()).toEqual(["c", "a", "b"])
+
+  projects.move(["a", "b", "c"], "a", undefined)
+  expect(projects.order()).toEqual(["c", "b", "a"])
+
+  projects.move(["a", "b", "c"], "b", "b")
+  expect(projects.order()).toEqual(["c", "b", "a"])
+
+  expect(orderProjects([{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }], projects.order()).map((p) => p.id)).toEqual([
+    "c",
+    "b",
+    "a",
+    "d",
+  ])
 })

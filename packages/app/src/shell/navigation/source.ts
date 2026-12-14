@@ -5,7 +5,7 @@ import { displayName } from "@opencode/ui/project-avatar"
 import { createDraftComposerState } from "@/composer/state"
 import { isAttachment } from "@/composer/prompt-parts"
 import { useGlobal, type ServerCtx } from "@/runtime/server/runtime"
-import { ServerConnection, serverName, useServers } from "@/runtime/server/registry"
+import { ServerConnection, orderProjects, serverName, useServers } from "@/runtime/server/registry"
 import { sessionLabel } from "@/session/title"
 import { needsUser } from "@/session/requests/auto-approve-machine"
 import { sessionFormRequest, sessionPermissionRequest } from "@/session/requests/session-request-tree"
@@ -196,9 +196,12 @@ export function createNavigationSource() {
     servers: createMemo(() => contexts().map((item): NavServer => ({ key: item.server, name: serverName(item.conn) }))),
     projects: createMemo(() =>
       contexts().flatMap((item) =>
-        item.ctx.projects
-          .list()
-          .map((project): NavProject => ({ server: item.server, id: project.id, name: displayName(project) })),
+        orderProjects(
+          item.ctx.projects
+            .list()
+            .map((project): NavProject => ({ server: item.server, id: project.id, name: displayName(project) })),
+          item.ctx.projects.order(),
+        ),
       ),
     ),
     selected,

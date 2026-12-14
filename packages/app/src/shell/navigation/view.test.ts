@@ -174,6 +174,23 @@ describe("navigationView", () => {
     expect(app?.more).toBe(0)
   })
 
+  test("project sections follow the client's display order, not the alphabet", () => {
+    const sessions = [session("app-0"), session("web-0", { server: REMOTE, projectID: "web" })]
+
+    const ids = view(
+      {
+        sessions,
+        projects: [
+          { server: REMOTE, id: "web", name: "Website" },
+          { server: LOCAL, id: "app", name: "App" },
+        ],
+      },
+      { groupBy: "project", show: "week" },
+    ).sections.map((item) => item.id)
+
+    expect(ids).toEqual([`project:${key("web", REMOTE)}`, `project:${key("app")}`])
+  })
+
   test("a project or server with nothing inside Show drops out, unless every one would", () => {
     const old = (id: string, patch: Partial<NavSession> = {}) => session(id, { activity: NOW - 30 * day, ...patch })
 

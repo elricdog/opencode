@@ -529,18 +529,22 @@ function bucketer(input: ViewInput, groupBy: "project" | "server"): (session: Na
       return {
         id: "project:none",
         heading: { type: "project", server: session.server, projectID: undefined, name: "" },
-        rank: 1,
+        rank: input.projects.length,
         name: "",
       }
 
-    const name =
-      input.projects.find((project) => project.server === session.server && project.id === session.projectID)?.name ??
-      session.projectID
+    // The list order is the display order the client gives projects (Settings > Projects), so the rank
+    // is the project's position in it; a project missing from the list keeps the last place.
+    const index = input.projects.findIndex(
+      (project) => project.server === session.server && project.id === session.projectID,
+    )
+
+    const name = index === -1 ? session.projectID : input.projects[index].name
 
     return {
       id: `project:${navigationKey(session.server, session.projectID)}`,
       heading: { type: "project", server: session.server, projectID: session.projectID, name },
-      rank: 0,
+      rank: index === -1 ? input.projects.length : index,
       name,
     }
   }
