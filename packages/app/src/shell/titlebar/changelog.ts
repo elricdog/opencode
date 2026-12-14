@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.9",
+    date: "2026-12-14",
+    notes: [
+      "The session tools dialog gains a maximize toggle",
+      "Repository, mail and docs resolve the ServerIA key from one chain — env or the settings-written file — so a running service picks key changes up without a restart",
+      "The settings wheel scrolls inside its columns instead of lifting the screen",
+    ],
+  },
+  {
     version: "1.12.8",
     date: "2026-12-14",
     notes: ["Settings scroll resets and sticky header track the content column scroller instead of the old page scroller"],
