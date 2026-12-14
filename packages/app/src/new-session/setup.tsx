@@ -2,7 +2,7 @@ import { useDialog } from "@opencode/ui/context/dialog"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
-import { useTabs } from "@/shell/tabs/tabs"
+import { useTabs, type Tab } from "@/shell/tabs/tabs"
 import { useTabGroups } from "@/shell/titlebar/tab-groups-ui"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { DialogNewSession, type NewSessionSelection } from "./dialog"
@@ -21,11 +21,14 @@ export function useNewSessionSetup() {
   const pickDirectory = useDirectoryPicker()
 
   return {
-    open(conn: ServerConnection.Any, directory: string) {
+    open(conn: ServerConnection.Any, directory: string, activeTab?: Tab) {
       const server = ServerConnection.key(conn)
       const ctx = global.serverCtx(server)
 
       if (!ctx) return
+
+      // The selected session's group becomes the default, so a new session continues where the reader is.
+      const defaultGroup = activeTab ? tabGroups.manualGroupOf(activeTab) : undefined
 
       const projects = (): PromptProject[] => {
         const used = ctx.projects.used()
@@ -64,6 +67,7 @@ export function useNewSessionSetup() {
           projects={projects()}
           groups={tabGroups.manualGroups()}
           defaultDirectory={directory}
+          defaultGroup={defaultGroup}
           onAddProject={addProject}
           onConfirm={confirm}
         />

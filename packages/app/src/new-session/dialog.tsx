@@ -31,18 +31,21 @@ export function DialogNewSession(props: {
   projects: PromptProject[]
   groups: readonly ManualTabGroup[]
   defaultDirectory: string
+  /** The group the selected session is in, pre-selected so a new session continues it. */
+  defaultGroup?: string
   /** Opens the directory picker, adds the chosen folder as a project, and resolves with its directory. */
   onAddProject: () => Promise<string | undefined>
   onConfirm: (selection: NewSessionSelection & { directory: string }) => void
 }) {
   const dialog = useDialog()
   const language = useLanguage()
+  const initialGroup = props.groups.some((group) => group.id === props.defaultGroup)
 
   const [state, setState] = createStore<DialogState>({
     title: "",
     directory: props.defaultDirectory,
-    groupMode: "none",
-    groupId: "",
+    groupMode: initialGroup ? "existing" : "none",
+    groupId: props.defaultGroup ?? "",
     newGroupName: "",
   })
 

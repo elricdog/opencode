@@ -393,7 +393,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
               const context = newSessionContext()
 
               if (!context) return openDraft(uuid())
-              setup.open(context.conn, context.directory)
+              setup.open(context.conn, context.directory, currentTab() ?? undefined)
             }
 
             const toggleHome = () => tabs.toggleHome({ home: layout.route().type === "home", current: currentTab() })
