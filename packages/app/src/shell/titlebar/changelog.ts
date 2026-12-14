@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.0",
+    date: "2026-12-14",
+    notes: ["The 1.12 milestone: the same build as 1.11.37, closing the 1.11 series"],
+  },
+  {
     version: "1.11.37",
     date: "2026-12-14",
     notes: ["The Settings > Projects list shows each project's path under its name"],
