@@ -11,6 +11,13 @@ const TIMEOUT_MS = 60_000
 
 export class MissingKeyError extends Error {
   override readonly name = "ServeriaMail.MissingKeyError"
+
+  constructor() {
+    // Name both sources so a failed send says where the key belongs.
+    super(
+      `ServerIA mail needs the API key: set SERVERIA_API_KEY or save it in Settings > General (key file: ${ServeriaKey.keyFile()})`,
+    )
+  }
 }
 
 export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input) {

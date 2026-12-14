@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.10",
+    date: "2026-12-15",
+    notes: [
+      "send_email names the key file it looked for when no ServerIA key is set, and the desktop keeps that key file current from the settings so a running service always finds the key",
+    ],
+  },
+  {
     version: "1.12.9",
     date: "2026-12-14",
     notes: [

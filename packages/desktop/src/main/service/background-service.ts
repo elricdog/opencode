@@ -152,6 +152,17 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
   const stored = yield* Effect.sync(() => storage.state.items("Settings").items["settings.v3"])
   const settingsKey = serveriaKey(stored)
 
+  // The key file is the service's fallback for spawns that predate the settings key, so it must
+  // exist whenever the settings hold one, not only after a settings edit rewrites it.
+  if (settingsKey !== undefined) {
+    const fs = yield* FileSystem.FileSystem
+    const p = yield* Path.Path
+    const keyFile = p.join(ServiceOptions.configDirectory(), "serveria-api-key")
+    const current = yield* fs.readFileString(keyFile).pipe(Effect.option)
+
+    if (Option.getOrUndefined(current) !== settingsKey) yield* fs.writeFileString(keyFile, settingsKey)
+  }
+
   return {
     cli,
     client,
