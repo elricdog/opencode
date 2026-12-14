@@ -1532,6 +1532,7 @@ export const dict = {
   "navigation.session.info.none": "None",
   "navigation.session.info.tab.info": "Information",
   "navigation.session.info.tab.tools": "Active tools",
+  "navigation.session.info.maximize": "Maximize",
   "navigation.session.info.col.tool": "Tool",
   "navigation.session.info.col.config": "Config",
   "navigation.session.info.col.session": "Session",

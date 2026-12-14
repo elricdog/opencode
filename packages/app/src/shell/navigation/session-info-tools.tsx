@@ -13,6 +13,7 @@ type ToolsState = {
 
 type Row = {
   name: string
+  description: string
   config: string
   session: string
   mcp: string
@@ -71,7 +72,15 @@ export function SessionInfoTools(props: { server: ServerConnection.Key; session:
       const serverUp = serverStatus === undefined || serverStatus === "connected"
       const rowBlocked = entry.disabled || denied().has(entry.permissionAction) || !serverUp
 
-      return { name: entry.name, config, session, mcp, effective: rowBlocked ? blocked : active, blocked: rowBlocked }
+      return {
+        name: entry.name,
+        description: entry.description,
+        config,
+        session,
+        mcp,
+        effective: rowBlocked ? blocked : active,
+        blocked: rowBlocked,
+      }
     })
 
     const serverRows = state.servers.map((server) => {
@@ -80,6 +89,7 @@ export function SessionInfoTools(props: { server: ServerConnection.Key; session:
 
       return {
         name: server.title ?? server.name,
+        description: server.description ?? "",
         config: dash,
         session: dash,
         mcp: label,
@@ -111,8 +121,13 @@ export function SessionInfoTools(props: { server: ServerConnection.Key; session:
         <For each={rows()}>
           {(row) => (
             <div class="grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-x-3 rounded-[4px] px-2 py-1 hover:bg-v2-overlay-simple-overlay-hover">
-              <span dir="auto" class="min-w-0 truncate [font-family:var(--v2-font-family-mono)]">
-                {row.name}
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span dir="auto" class="truncate [font-family:var(--v2-font-family-mono)]">
+                  {row.name}
+                </span>
+                <Show when={row.description}>
+                  <span class="text-v2-text-text-faint">{row.description}</span>
+                </Show>
               </span>
               <span class="text-v2-text-text-muted">{row.config}</span>
               <span class="text-v2-text-text-muted">{row.session}</span>

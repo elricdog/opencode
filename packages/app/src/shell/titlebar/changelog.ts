@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.4",
+    date: "2026-12-14",
+    notes: [
+      "The session Information window's Active tools table shows each tool's description and a maximize toggle that fills the window",
+    ],
+  },
+  {
     version: "1.12.3",
     date: "2026-12-14",
     notes: [

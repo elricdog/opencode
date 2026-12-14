@@ -2,6 +2,9 @@ import { createSignal, Show } from "solid-js"
 import { Button } from "@opencode/ui/button"
 import { useDialog, useDialogLayer } from "@opencode/ui/context/dialog"
 import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
+import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
+import { Tooltip } from "@opencode/ui/tooltip"
 import type { SessionInfo } from "@opencode/client/promise"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
@@ -28,6 +31,7 @@ export function SessionInfoDialog(props: {
   const close = () => dialog.close(layer?.id)
 
   const [tab, setTab] = createSignal<"info" | "tools">("info")
+  const [maximized, setMaximized] = createSignal(false)
 
   const serverKey = () => props.server
 
@@ -106,7 +110,11 @@ export function SessionInfoDialog(props: {
   ]
 
   return (
-    <Dialog size="large" fit>
+    <Dialog
+      size={maximized() ? "x-large" : "large"}
+      fit
+      containerClass={maximized() ? "!w-[calc(100vw-32px)]" : undefined}
+    >
       <DialogHeader>
         <DialogTitleGroup title={language.t("navigation.session.info.title")} description={session().title} />
       </DialogHeader>
@@ -131,6 +139,18 @@ export function SessionInfoDialog(props: {
         >
           {language.t("navigation.session.info.tab.tools")}
         </Button>
+        <Tooltip value={language.t("navigation.session.info.maximize")} placement="bottom-end">
+          <IconButton
+            variant="ghost-muted"
+            size="small"
+            class="ms-auto"
+            icon={<Icon name="outline-maximize" />}
+            aria-label={language.t("navigation.session.info.maximize")}
+            aria-pressed={maximized()}
+            state={maximized() ? "pressed" : undefined}
+            onClick={() => setMaximized((value) => !value)}
+          />
+        </Tooltip>
       </div>
       <Show when={tab() === "info"}>
         <div class="flex min-h-0 flex-col gap-1.5 overflow-y-auto px-4 py-2 text-[13px] leading-[var(--line-height-compact)]">
