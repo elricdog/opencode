@@ -1252,6 +1252,7 @@ export const dict = {
   "session.location.copyBranch": "Copia el nom de la branca",
   "session.location.noBranch": "Sense branca",
   "common.closeOtherTabs": "Tanca les altres pestanyes",
+  "common.closeAllTabs": "Tanca totes les pestanyes",
   "common.closeTabsToRight": "Tanca les pestanyes de la dreta",
   "common.closeTabsToLeft": "Tanca les pestanyes de l'esquerra",
   "common.closeTabsBelow": "Tanca les pestanyes de sota",

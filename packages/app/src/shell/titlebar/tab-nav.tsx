@@ -45,6 +45,7 @@ const MIDDLE_MOUSE_BUTTON = 1
 export type TabCloseActions = {
   onClose: () => void
   onCloseOthers?: () => void
+  onCloseAll?: () => void
   onCloseAfter?: () => void
 }
 
@@ -56,6 +57,9 @@ function TabCloseMenuItems(props: TabCloseActions & { orientation?: "horizontal"
       <Menu.Item onSelect={props.onClose}>{language.t("common.closeTab")}</Menu.Item>
       <Menu.Item disabled={!props.onCloseOthers} onSelect={props.onCloseOthers}>
         {language.t("common.closeOtherTabs")}
+      </Menu.Item>
+      <Menu.Item disabled={!props.onCloseAll} onSelect={props.onCloseAll}>
+        {language.t("common.closeAllTabs")}
       </Menu.Item>
       <Menu.Item disabled={!props.onCloseAfter} onSelect={props.onCloseAfter}>
         {language.t(

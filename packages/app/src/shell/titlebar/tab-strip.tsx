@@ -680,7 +680,7 @@ export function TitlebarTabStrip(props: {
   currentTab: Tab | undefined
   onNavigate: (tab: Tab, el?: HTMLDivElement) => void
   onClose: (tab: Tab) => void
-  onCloseTabs: (tabs: Tab[], keep: Tab) => void
+  onCloseTabs: (tabs: Tab[], keep?: Tab) => void
   onReorder: (keys: string[]) => void
 }) {
   const global = useGlobal()
@@ -820,6 +820,9 @@ export function TitlebarTabStrip(props: {
       props.onCloseTabs(model.visibleTabs().slice(index + 1), tab)
     }
 
+    // Every visible tab goes, the current one included; the store lands on Home when none remain.
+    const closeAll = () => props.onCloseTabs(model.visibleTabs(), undefined)
+
     const element = () => ref
     tabRefs.set(id, element)
     onCleanup(() => {
@@ -868,6 +871,7 @@ export function TitlebarTabStrip(props: {
           }}
           onClose={() => props.onClose(tab)}
           onCloseOthers={hasOthers() ? closeOthers : undefined}
+          onCloseAll={closeAll}
           onCloseAfter={hasAfter() ? closeAfter : undefined}
         />
       )
@@ -898,6 +902,7 @@ export function TitlebarTabStrip(props: {
         }}
         onClose={() => props.onClose(tab)}
         onCloseOthers={hasOthers() ? closeOthers : undefined}
+        onCloseAll={closeAll}
         onCloseAfter={hasAfter() ? closeAfter : undefined}
       />
     )

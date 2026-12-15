@@ -36,6 +36,7 @@ import {
   SidebarBulkMenuItems,
   useSidebarSelection,
 } from "./sidebar-selection"
+import { findSessionTab, tabKey, useTabs } from "@/shell/tabs/tabs"
 import { MutedIcon } from "./tab-nav"
 import "./tab-nav.css"
 
@@ -78,6 +79,16 @@ export function ProjectSessionRow(props: {
   const titleRegenerator = useSessionTitleRegenerator()
 
   const exportTarget = () => ({ server: props.server, sessionID: props.session.id })
+
+  const tabs = useTabs()
+
+  const myTab = createMemo(() => findSessionTab(tabs.visible, props.server, props.session.id))
+
+  const otherTabs = createMemo(() => {
+    const mine = myTab()
+
+    return tabs.visible.filter((tab) => mine === undefined || tabKey(tab) !== tabKey(mine))
+  })
 
   const status = useSessionTabAvatarState(
     () => props.server,
@@ -269,6 +280,25 @@ export function ProjectSessionRow(props: {
                   {language.t("common.regenerateTitle")}
                 </Menu.Item>
                 <SessionReadMenuItem server={props.server} session={props.session} />
+                <Show when={props.openTab && myTab()}>
+                  {(tab) => (
+                    <>
+                      <Menu.Item onSelect={() => tabs.closeTabs([tabKey(tab())])}>
+                        {language.t("common.closeTab")}
+                      </Menu.Item>
+                      <Menu.Item
+                        disabled={otherTabs().length === 0}
+                        onSelect={() => tabs.closeTabs(otherTabs().map(tabKey), tab())}
+                      >
+                        {language.t("common.closeOtherTabs")}
+                      </Menu.Item>
+                      <Menu.Item onSelect={() => tabs.closeTabs(tabs.visible.map(tabKey))}>
+                        {language.t("common.closeAllTabs")}
+                      </Menu.Item>
+                      <Menu.Separator />
+                    </>
+                  )}
+                </Show>
                 <Menu.Separator />
                 <SessionCopyMenu server={props.server} session={props.session} />
                 <Menu.Item

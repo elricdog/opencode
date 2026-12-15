@@ -1122,6 +1122,7 @@ export const dict = {
 
   "common.closeTab": "Close tab",
   "common.closeOtherTabs": "Close other tabs",
+  "common.closeAllTabs": "Close all tabs",
   "common.closeTabsToRight": "Close tabs to the right",
   "common.closeTabsToLeft": "Close tabs to the left",
   "common.closeTabsBelow": "Close tabs below",
