@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.13",
+    date: "2026-12-15",
+    notes: [
+      "Timeline boxes offer their own copy button on hover: thinking text, tool results, markdown tables and quotes",
+    ],
+  },
+  {
     version: "1.12.12",
     date: "2026-12-15",
     notes: [

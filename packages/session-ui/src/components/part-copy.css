@@ -1,0 +1,23 @@
+/* The copy control fades in with the box it belongs to, so a settled timeline stays quiet. */
+[data-slot="part-copy-button"] {
+  display: inline-flex;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.tool-collapsible:hover [data-slot="part-copy-button"],
+.tool-collapsible:focus-within [data-slot="part-copy-button"] {
+  opacity: 1;
+}
+
+[data-slot="part-copy-button"] [data-check-icon] {
+  display: none;
+}
+
+[data-slot="part-copy-button"][data-copied="true"] [data-copy-icon] {
+  display: none;
+}
+
+[data-slot="part-copy-button"][data-copied="true"] [data-check-icon] {
+  display: inline-flex;
+}

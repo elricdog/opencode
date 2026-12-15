@@ -3,6 +3,7 @@ import { useI18n } from "@opencode/ui/context/i18n"
 import { createMemo, Match, Show, splitProps, Switch, type Component } from "solid-js"
 import { Dynamic } from "solid-js/web"
 import { GenericTool } from "../../components/basic-tool"
+import { PartCopyButton } from "../../components/part-copy-button"
 import { useData } from "../../context"
 import { stoppedShell } from "../../tools/run-machine"
 import {
@@ -114,13 +115,36 @@ export function ToolDisplay(
     return <ExecuteCodeAction tool={source} />
   }
 
+  // The result is what a reader copies from a call; a failed call copies its error instead.
+  const copyAction = () => {
+    if (!(props.output?.trim() || error())) return undefined
+
+    return <PartCopyButton text={() => error() ?? props.output} />
+  }
+
+  const action = () => {
+    const code = codeAction()
+    const copy = copyAction()
+
+    if (!code) return copy
+
+    if (!copy) return code
+
+    return (
+      <>
+        {code}
+        {copy}
+      </>
+    )
+  }
+
   return (
     <Show when={!hideQuestion()}>
       <div data-component="tool-part-wrapper" data-timeline-part-id={toolProps.id}>
         <Switch>
           <Match when={stopped()}>
             {(stopped) => (
-              <Dynamic component={render()} {...toolProps} output={stopped().output} action={codeAction()} />
+              <Dynamic component={render()} {...toolProps} output={stopped().output} action={action()} />
             )}
           </Match>
           <Match when={toolProps.stopped}>
@@ -131,7 +155,7 @@ export function ToolDisplay(
               status={toolProps.tool === "execute" && flatExecuteBlock() ? "completed" : toolProps.status}
               error={undefined}
               metadata={toolProps.tool === "shell" ? { ...toolProps.metadata, interrupted: true } : toolProps.metadata}
-              action={codeAction()}
+              action={action()}
             />
           </Match>
           <Match when={error()}>
@@ -161,7 +185,7 @@ export function ToolDisplay(
                   onOpenChange={toolProps.onOpenChange}
                   subtitle={taskSubtitle() ?? errorSubtitle()}
                   href={taskHref()}
-                  action={codeAction()}
+                  action={action()}
                   onSubtitleClick={(event) => {
                     if (!data.navigateToSession) return
 
@@ -178,12 +202,12 @@ export function ToolDisplay(
           </Match>
           <Match when={repeat() && !ownsRepeat()}>
             <div data-slot="codemode-repeated-row">
-              <Dynamic component={render()} {...toolProps} action={codeAction()} />
+              <Dynamic component={render()} {...toolProps} action={action()} />
               <RepeatBadge count={repeat()} />
             </div>
           </Match>
           <Match when={true}>
-            <Dynamic component={render()} {...toolProps} action={codeAction()} />
+            <Dynamic component={render()} {...toolProps} action={action()} />
           </Match>
         </Switch>
         <Show when={!local.grouped}>

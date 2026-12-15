@@ -89,6 +89,7 @@ import {
   type PacedTextEvent,
 } from "./paced-text-machine"
 import { createCopyFeedback, writeClipboard } from "../components/copy"
+import { PartCopyButton } from "../components/part-copy-button"
 import { Option, Schema } from "effect"
 
 const AttachedSecretSchema = Schema.Struct({
@@ -1345,6 +1346,7 @@ export function AssistantReasoningContent(props: {
         compact
         hasContent
         allowOpenWhilePending
+        action={<PartCopyButton text={() => parts().map((part) => part.content.text).join("\n\n")} />}
         hideDetails={parts().every((part) => !part.content.text.trim())}
         open={props.open}
         defaultOpen={props.defaultOpen}

@@ -622,14 +622,40 @@ function markCodeLinks(root: HTMLDivElement) {
   }
 }
 
-// Tables scroll inside a rounded frame.
-function wrapTables(root: HTMLDivElement) {
+// Tables scroll inside a rounded frame; the frame holds the copy button outside the scroll, so a wide table keeps
+// its button in view. Quotes get the same frame for their button.
+function wrapTables(root: HTMLDivElement, labels: CodeLabels) {
   root.querySelectorAll("table").forEach((table) => {
+    const frame = document.createElement("div")
+    frame.dataset.component = "markdown-table-frame"
     const wrapper = document.createElement("div")
     wrapper.dataset.component = "markdown-table"
-    table.replaceWith(wrapper)
+    table.replaceWith(frame)
+    frame.appendChild(wrapper)
     wrapper.appendChild(table)
+    frame.appendChild(createCopyButton(labels))
   })
+
+  root.querySelectorAll("blockquote").forEach((quote) => {
+    const frame = document.createElement("div")
+    frame.dataset.component = "markdown-quote-frame"
+    quote.replaceWith(frame)
+    frame.appendChild(quote)
+    frame.appendChild(createCopyButton(labels))
+  })
+}
+
+// The copy source of a table: its cells as markdown rows, pipes escaped.
+function tableMarkdown(table: HTMLTableElement) {
+  const rows = Array.from(table.querySelectorAll("tr")).map((row) =>
+    Array.from(row.querySelectorAll("th, td")).map((cell) => (cell.textContent ?? "").trim().replace(/\|/g, "\\|")),
+  )
+
+  const [header = [], ...body] = rows
+  const width = Math.max(header.length, ...body.map((row) => row.length), 1)
+  const line = (cells: readonly string[]) => `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`
+
+  return [line(header), `| ${Array.from({ length: width }, () => "---").join(" | ")} |`, ...body.map(line)].join("\n")
 }
 
 const publicFaviconHost = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
@@ -817,7 +843,24 @@ function setupCodeCopy(root: HTMLDivElement) {
 
     if (!(button instanceof HTMLElement)) return
     const code = button.closest('[data-component="markdown-code"]')?.querySelector("code")
-    codeButtonState.get(button)?.copy?.(code?.textContent ?? "")
+
+    if (code) {
+      codeButtonState.get(button)?.copy?.(code.textContent ?? "")
+
+      return
+    }
+
+    const table = button.closest('[data-component="markdown-table-frame"] table')
+
+    if (table instanceof HTMLTableElement) {
+      codeButtonState.get(button)?.copy?.(tableMarkdown(table))
+
+      return
+    }
+
+    const quote = button.closest('[data-component="markdown-quote-frame"]')
+
+    if (quote instanceof HTMLElement) codeButtonState.get(button)?.copy?.(quote.innerText)
   }
 
   root.addEventListener("click", handleClick)
@@ -1488,7 +1531,7 @@ function updateBlock(
   if (appLinks) enableMarkdownAppLinks(source)
   const pending = markInlineCode(source, next, block.mode === "live", signal, localFileExists)
   markCodeLinks(source)
-  wrapTables(source)
+  wrapTables(source, labels)
 
   if (sessionLinks) markSessionLinks(source, sessionLinks)
   markExternalLinkFavicons(source)

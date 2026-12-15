@@ -3,6 +3,7 @@ import { useI18n } from "@opencode/ui/context/i18n"
 import { TextShimmer } from "@opencode/ui/text-shimmer"
 import { createMemo, Index, Show } from "solid-js"
 import { BasicTool } from "../../components/basic-tool"
+import { PartCopyButton } from "../../components/part-copy-button"
 import { PacedMarkdown } from "../../message/message-content"
 
 export type ThoughtPart = SessionMessageAssistantReasoning & { id: string; streaming?: boolean }
@@ -47,6 +48,7 @@ export function ThoughtRow(props: {
         compact
         hasContent
         allowOpenWhilePending
+        action={<PartCopyButton text={() => props.parts.map((part) => part.text).join("\n\n")} />}
         hideDetails={props.parts.every((part) => !part.text.trim())}
         open={props.open}
         defaultOpen={props.defaultOpen}
