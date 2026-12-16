@@ -53,7 +53,8 @@ export const root = Effect.fn("Project.root")(
   function* (
     fs: { readonly exists: (path: string) => Effect.Effect<boolean, unknown> },
     input: AbsolutePath,
-    markers: readonly string[] = [".git", ".hg", ".svn"],
+    // Subversion first: the fork's projects live in SVN, so a mixed-level workspace resolves to it.
+    markers: readonly string[] = [".svn", ".git", ".hg"],
     rules: Pick<PlatformPath, "dirname" | "join"> = path,
   ) {
     for (let current: string = input; ; current = rules.dirname(current)) {
@@ -235,7 +236,7 @@ const layer = Layer.effect(
               if (candidate.id === item.projectID) return false
               if (!FSUtil.contains(directory, candidate.directory)) return false
               const found = yield* fs
-                .up({ targets: [".git", ".hg", ".svn"], start: candidate.directory, stop: directory, mode: "first" })
+                .up({ targets: [".svn", ".git", ".hg"], start: candidate.directory, stop: directory, mode: "first" })
                 .pipe(Effect.orElseSucceed(() => []))
               if (!found[0]) return false
               return (yield* fs.resolve(path.dirname(found[0]))) === directory
@@ -464,7 +465,7 @@ const layer = Layer.effect(
       }
       const directory = AbsolutePath.make(yield* fs.resolve(input))
       const native = yield* fs
-        .up({ targets: [".git", ".hg", ".svn"], start: directory, mode: "first" })
+        .up({ targets: [".svn", ".git", ".hg"], start: directory, mode: "first" })
         .pipe(Effect.map((matches) => matches[0]), Effect.orElseSucceed(() => undefined))
       if (native && path.basename(native) === ".git") {
         const dotGit = AbsolutePath.make(native)
