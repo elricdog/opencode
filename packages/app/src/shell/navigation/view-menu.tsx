@@ -327,10 +327,14 @@ export function NavigationViewMenu(props: {
             </Menu.Item>
             <Menu.Separator />
             <Menu.Item disabled={props.ungroupedCount === 0} onSelect={props.onDeleteUngrouped}>
-              {language.t("navigation.view.deleteUngrouped")}
+              {props.ungroupedCount > 0
+                ? language.t("navigation.view.deleteUngrouped.count", { count: props.ungroupedCount })
+                : language.t("navigation.view.deleteUngrouped")}
             </Menu.Item>
             <Menu.Item disabled={props.projectlessCount === 0} onSelect={props.onDeleteProjectless}>
-              {language.t("navigation.view.deleteProjectless")}
+              {props.projectlessCount > 0
+                ? language.t("navigation.view.deleteProjectless.count", { count: props.projectlessCount })
+                : language.t("navigation.view.deleteProjectless")}
             </Menu.Item>
           </MenuScroll>
         </Menu.Content>

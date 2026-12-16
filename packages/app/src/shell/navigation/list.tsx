@@ -23,6 +23,7 @@ import { TextInput } from "@opencode/ui/text-input"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
+import { displayName } from "@opencode/ui/project-avatar"
 import { useCommand } from "@/shell/commands/command"
 import { SessionTabAvatarView } from "@/shell/layout/session-tab-avatar"
 import { GroupSquare } from "@/shell/titlebar/pinned-area"
@@ -113,6 +114,15 @@ export function NavigationList(props: NavigationListProps) {
   const command = useCommand()
 
   const [width, setWidth] = createSignal(280)
+  const global = useGlobal()
+
+  // The blank menu's New session hint: the project the empty-space target lands in.
+  const blankTargetName = (target: { server: ServerConnection.Key; directory: string }) => {
+    const ctx = global.serverCtx(target.server)
+    const project = ctx?.projects.list().find((item) => item.worktree === target.directory)
+
+    return project ? displayName(project) : target.directory
+  }
 
   let root: HTMLDivElement | undefined
 
@@ -391,7 +401,12 @@ export function NavigationList(props: NavigationListProps) {
               {(target) => (
                 <>
                   <Menu.Item onSelect={() => props.onNewSessionHere?.(target().server, target().directory)}>
-                    {language.t("command.session.new")}
+                    <span class="flex min-w-0 flex-col">
+                      <span>{language.t("command.session.new")}</span>
+                      <span class="text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                        {blankTargetName(target())}
+                      </span>
+                    </span>
                   </Menu.Item>
                   <Menu.Item onSelect={() => props.onImportSession?.(target().server, target().directory)}>
                     {language.t("command.session.import")}
@@ -495,11 +510,31 @@ function SectionView(props: {
       .catch((cause: unknown) => console.error(cause))
   }
 
-  const groupMenu = () => (
-    <>
-      <Show when={group()}>
-        {(item) => <GroupMenuItems group={item()} actions={actions()} onRename={() => setRenaming(true)} />}
-      </Show>
+  // The dropdown and the context menu share these: the three aimed actions first, then the header's own items.
+  const groupMenu = () => {
+    const target = headerTarget()
+
+    return (
+      <>
+        <Show when={target}>
+          {(spot) => (
+            <>
+              <Menu.Item onSelect={() => actions().onNewSessionHere?.(spot().server, spot().directory, group()?.id)}>
+                {language.t("command.session.new")}
+              </Menu.Item>
+              <Menu.Item onSelect={() => actions().onImportSession?.(spot().server, spot().directory)}>
+                {language.t("command.session.import")}
+              </Menu.Item>
+              <Menu.Item onSelect={() => actions().onImportRepository?.(spot().server, spot().directory)}>
+                {language.t("navigation.context.importRepository")}
+              </Menu.Item>
+              <Menu.Separator />
+            </>
+          )}
+        </Show>
+        <Show when={group()}>
+          {(item) => <GroupMenuItems group={item()} actions={actions()} onRename={() => setRenaming(true)} />}
+        </Show>
       <Show when={project()}>{(item) => <ProjectMenuItems {...item()} actions={actions()} />}</Show>
       <Show when={marks() && actions().onMarkSectionRead}>
         {(mark) => (
@@ -523,8 +558,9 @@ function SectionView(props: {
           </>
         )}
       </Show>
-    </>
-  )
+      </>
+    )
+  }
 
   // Where the header's context menu aims: the project's worktree, or the group's first session's directory.
   const headerTarget = () => {
@@ -540,27 +576,6 @@ function SectionView(props: {
     if (group() && first) return { server: first.session.server, directory: first.session.directory }
 
     return actions().defaultTarget?.()
-  }
-
-  const headerMenu = () => {
-    const target = headerTarget()
-
-    if (!target) return null
-
-    return (
-      <>
-        <Menu.Item onSelect={() => actions().onNewSessionHere?.(target.server, target.directory, group()?.id)}>
-          {language.t("command.session.new")}
-        </Menu.Item>
-        <Menu.Item onSelect={() => actions().onImportSession?.(target.server, target.directory)}>
-          {language.t("command.session.import")}
-        </Menu.Item>
-        <Menu.Item onSelect={() => actions().onImportRepository?.(target.server, target.directory)}>
-          {language.t("navigation.context.importRepository")}
-        </Menu.Item>
-        <Menu.Separator />
-      </>
-    )
   }
 
   const label = () => headingLabel(props.section.heading, (key) => language.t(key))
@@ -647,7 +662,6 @@ function SectionView(props: {
                   : undefined
               }
               menu={hasMenu() ? groupMenu : undefined}
-              contextItems={group() || project() ? headerMenu : undefined}
               renaming={renaming()}
               onRenameRequest={group() ? () => setRenaming(true) : project() ? () => setRenamingProject(true) : undefined}
               onDragStart={
@@ -809,8 +823,6 @@ function SectionHeader(props: {
   onRenameRequest?: () => void
   /** Group headers drag from here to reorder; undefined for every other section. */
   onDragStart?: (event: PointerEvent) => void
-  /** Items the header's context menu shows before its own: New session, Import session and Import from repository. */
-  contextItems?: () => JSX.Element
   onToggle: () => void
 }) {
   const language = useLanguage()
@@ -953,7 +965,6 @@ function SectionHeader(props: {
           </Menu.Context.Trigger>
           <Menu.Context.Portal>
             <Menu.Context.Content class="w-48" onCloseAutoFocus={holdFocus}>
-              {props.contextItems?.()}
               {items()()}
             </Menu.Context.Content>
           </Menu.Context.Portal>
@@ -1009,7 +1020,12 @@ function GroupMenuItems(props: { group: NavigationGroup; actions: NavigationGrou
               <Menu.Separator />
             </Show>
             <Menu.Item onSelect={() => ungroup()(props.group.id)}>
-              {language.t("navigation.tabGroup.ungroup")}
+              <span class="flex min-w-0 flex-col">
+                <span>{language.t("navigation.tabGroup.ungroup")}</span>
+                <span class="text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                  {language.t("navigation.tabGroup.ungroupHint")}
+                </span>
+              </span>
             </Menu.Item>
           </>
         )}

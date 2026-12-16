@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.21",
+    date: "2026-12-16",
+    notes: [
+      "A hovered session row keeps its unread and working marks visible while the action buttons step aside for them",
+      "The group and project header menus gain New session, Import session and Import from repository, and the blank-space menu names its target project",
+      "The view menu counts the sessions the delete entries would remove, and Ungroup says the sessions stay",
+    ],
+  },
+  {
     version: "1.12.20",
     date: "2026-12-16",
     notes: [

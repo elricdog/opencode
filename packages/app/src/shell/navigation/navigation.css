@@ -156,14 +156,14 @@
 
 @media (hover: hover) {
   [data-slot="navigation-row"]:has(> [data-slot="navigation-row-actions"]):is(:hover, :focus-within)
-    :is(
-      [data-slot="tab-status"],
-      [data-slot="tab-label"],
-      [data-slot="navigation-row-age"],
-      [data-slot="navigation-row-status"]
-    ) {
+    :is([data-slot="tab-label"], [data-slot="navigation-row-age"]) {
     opacity: 0;
   }
+}
+
+/* The status mark stays readable under the hover buttons: the buttons step aside for it. */
+[data-slot="navigation-row"]:is(:hover, :focus-within) > [data-slot="navigation-row-actions"] {
+  inset-inline-end: 20px;
 }
 
 /* Group squares in menus line up with menu icons. */
