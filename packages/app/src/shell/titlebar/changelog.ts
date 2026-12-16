@@ -11,6 +11,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-12-16",
     notes: [
       "Web search defaults to the ServerIA provider when nothing was chosen yet, and the preferences selector shows it as the current pick",
+      "A workspace holding both a Subversion and a Git marker now resolves to Subversion",
     ],
   },
   {
