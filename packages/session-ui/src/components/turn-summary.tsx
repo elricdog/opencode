@@ -1,6 +1,7 @@
-import { createEffect, createMemo, createSignal, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, Show, useContext } from "solid-js"
 import { Portal } from "solid-js/web"
 import { createTwoFilesPatch, diffLines } from "diff"
+import { createSimpleContext } from "@opencode/ui/context"
 import { useI18n } from "@opencode/ui/context/i18n"
 import { FileDiff } from "@opencode/schema/file-diff"
 import type { SessionMessageAssistant, SessionMessageAssistantTool } from "@opencode/client/promise"
@@ -82,6 +83,34 @@ export function toolFileDiffs(tools: readonly SessionMessageAssistantTool[]): Fi
 const toolPartsOf = (messages: readonly SessionMessageAssistant[]): SessionMessageAssistantTool[] =>
   messages.flatMap((message) => message.content.filter((part): part is SessionMessageAssistantTool => part.type === "tool"))
 
+/** Where the diff panel sits and how big it is; the host persists it across opens. */
+export type TurnPanelGeometry = { x: number; y: number; w: number; h: number; maximized: boolean }
+
+type TurnPanelGeometryStore = {
+  get: () => TurnPanelGeometry | undefined
+  set: (geometry: TurnPanelGeometry) => void
+}
+
+export const { context: TurnPanelGeometryContext, provider: TurnPanelGeometryProvider } = createSimpleContext<
+  TurnPanelGeometryStore,
+  TurnPanelGeometryStore
+>({
+  name: "TurnPanelGeometry",
+  gate: false,
+  init: (input) => input,
+})
+
+const useTurnPanelGeometry = () => {
+  const provided = useContext(TurnPanelGeometryContext)
+  const [fallback, setFallback] = createSignal<TurnPanelGeometry | undefined>(undefined)
+
+  return provided ?? { get: fallback, set: setFallback }
+}
+
+const MIN_W = 360
+
+const MIN_H = 240
+
 /** The end-of-turn summary: what the turn thought and did, with the changed files opening a floating diff panel. */
 export function TurnSummaryRow(props: {
   row: TimelineRow.TurnDiff
@@ -91,7 +120,7 @@ export function TurnSummaryRow(props: {
   onSizeChange?: () => void
 }) {
   const i18n = useI18n()
-  const [panel, setPanel] = createSignal<{ left: number; top: number } | undefined>()
+  const [open, setOpen] = createSignal(false)
 
   const stats = createMemo(() => turnStats(props.messages()))
 
@@ -112,16 +141,6 @@ export function TurnSummaryRow(props: {
           minutes: numfmt.format(Math.floor(total / 60)),
           seconds: numfmt.format(total % 60),
         })
-  }
-
-  const openPanel = (anchor: HTMLElement) => {
-    const rect = anchor.getBoundingClientRect()
-    const width = Math.min(640, window.innerWidth - 32)
-
-    setPanel({
-      left: Math.max(16, Math.min(rect.left, window.innerWidth - width - 16)),
-      top: Math.max(16, Math.min(rect.bottom + 8, window.innerHeight - 120)),
-    })
   }
 
   return (
@@ -146,24 +165,21 @@ export function TurnSummaryRow(props: {
             type="button"
             data-slot="session-turn-summary-files"
             class="shrink-0 text-14-medium leading-text-compact text-v2-text-text-accent underline-offset-2 hover:underline"
-            onClick={(event) => openPanel(event.currentTarget)}
+            onClick={() => setOpen(true)}
           >
             {i18n.plural("ui.sessionTurn.diffs.changed", paths().length)}
           </button>
         </Show>
       </div>
-      <Show when={panel()}>
-        {(position) => (
-          <TurnDiffPanel
-            position={position()}
-            row={props.row}
-            messages={props.messages}
-            turnDiff={props.turnDiff}
-            sessionID={props.sessionID}
-            onSizeChange={props.onSizeChange}
-            onClose={() => setPanel(undefined)}
-          />
-        )}
+      <Show when={open()}>
+        <TurnDiffPanel
+          row={props.row}
+          messages={props.messages}
+          turnDiff={props.turnDiff}
+          sessionID={props.sessionID}
+          onSizeChange={props.onSizeChange}
+          onClose={() => setOpen(false)}
+        />
       </Show>
     </Show>
   )
@@ -171,7 +187,6 @@ export function TurnSummaryRow(props: {
 
 /** The floating panel the files badge opens: the turn's diffs, per file, like an opened edit tool. */
 function TurnDiffPanel(props: {
-  position: { left: number; top: number }
   row: TimelineRow.TurnDiff
   messages: () => readonly SessionMessageAssistant[]
   turnDiff: TurnDiffSource | undefined
@@ -180,31 +195,80 @@ function TurnDiffPanel(props: {
   onClose: () => void
 }) {
   const i18n = useI18n()
+  const geometryStore = useTurnPanelGeometry()
   const [openFiles, setOpenFiles] = createSignal<Record<string, boolean>>({})
-
-  const turn = () => ({ sessionID: props.sessionID(), from: props.row.from })
-
-  const state = createMemo(() => props.turnDiff?.state(turn()))
-
-  const failed = () => state()?.status === "failed"
-
-  const recorded = createMemo(() => {
-    const current = state()
-
-    return current?.status === "ready" ? current.diffs : undefined
-  })
-
-  const fallback = createMemo(() => toolFileDiffs(toolPartsOf(props.messages())))
-  const files = createMemo(() => recorded() ?? fallback())
-
-  // Loads once per open. A failure settles until the reader retries.
-  createEffect(() => props.turnDiff?.load(turn()))
-
   let panelRef: HTMLDivElement | undefined
 
-  createEffect(() => {
-    if (!props.position) return
+  const viewport = () => ({ w: window.innerWidth, h: window.innerHeight })
 
+  const centered = (): TurnPanelGeometry => {
+    const { w, h } = viewport()
+    const width = Math.min(640, w - 32)
+    const height = Math.min(560, h - 32)
+
+    return { x: Math.round((w - width) / 2), y: Math.round((h - height) / 2), w: width, h: height, maximized: false }
+  }
+
+  const clamp = (geometry: TurnPanelGeometry): TurnPanelGeometry => {
+    const { w: vw, h: vh } = viewport()
+    const w = Math.max(MIN_W, Math.min(geometry.w, vw - 32))
+    const h = Math.max(MIN_H, Math.min(geometry.h, vh - 32))
+
+    return { ...geometry, w, h, x: Math.min(Math.max(0, geometry.x), vw - w), y: Math.min(Math.max(0, geometry.y), vh - h) }
+  }
+
+  const [geometry, setGeometry] = createSignal(clamp(geometryStore.get() ?? centered()))
+  const [restore, setRestore] = createSignal<TurnPanelGeometry | undefined>(undefined)
+
+  const shown = createMemo(() => {
+    const current = geometry()
+
+    if (!current.maximized) return current
+
+    const { w, h } = viewport()
+
+    return { x: 16, y: 16, w: w - 32, h: h - 32, maximized: true }
+  })
+
+  const commit = () => geometryStore.set(geometry())
+
+  const toggleMaximize = () => {
+    const current = geometry()
+
+    if (current.maximized) {
+      const previous = restore() ?? centered()
+
+      setRestore(undefined)
+      setGeometry(clamp({ ...previous, maximized: false }))
+    } else {
+      setRestore({ ...current, maximized: false })
+      setGeometry({ ...current, maximized: true })
+    }
+
+    commit()
+  }
+
+  // Dragging moves the panel, the corner resizes it; both persist once the pointer releases.
+  const drag = (event: PointerEvent, apply: (dx: number, dy: number, base: TurnPanelGeometry) => TurnPanelGeometry) => {
+    event.preventDefault()
+
+    const start = { x: event.clientX, y: event.clientY }
+    const base = geometry()
+
+    const move = (moveEvent: PointerEvent) =>
+      setGeometry(clamp(apply(moveEvent.clientX - start.x, moveEvent.clientY - start.y, base)))
+
+    const up = () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+      commit()
+    }
+
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+  }
+
+  createEffect(() => {
     const element = panelRef
 
     if (!element) return
@@ -226,7 +290,24 @@ function TurnDiffPanel(props: {
     }
   })
 
-  const width = Math.min(640, window.innerWidth - 32)
+  const turn = () => ({ sessionID: props.sessionID(), from: props.row.from })
+
+  const state = createMemo(() => props.turnDiff?.state(turn()))
+
+  const failed = () => state()?.status === "failed"
+
+  const recorded = createMemo(() => {
+    const current = state()
+
+    return current?.status === "ready" ? current.diffs : undefined
+  })
+
+  const fallback = createMemo(() => toolFileDiffs(toolPartsOf(props.messages())))
+
+  const files = createMemo(() => recorded() ?? fallback())
+
+  // Loads once per open. A failure settles until the reader retries.
+  createEffect(() => props.turnDiff?.load(turn()))
 
   return (
     <Portal>
@@ -234,54 +315,72 @@ function TurnDiffPanel(props: {
         ref={panelRef}
         data-floating-overlay
         data-slot="session-turn-diff-panel"
-        class="fixed z-50 flex max-h-[70vh] w-[640px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-[8px] border border-v2-border-border-base bg-v2-background-bg-layer-01 p-4 shadow-lg"
-        style={{ left: `${props.position.left}px`, top: `${props.position.top}px`, width: `${width}px` }}
+        class="fixed z-50 flex flex-col gap-2 rounded-[8px] border border-v2-border-border-base bg-v2-background-bg-layer-01 p-4 shadow-lg"
+        style={{ left: `${shown().x}px`, top: `${shown().y}px`, width: `${shown().w}px`, height: `${shown().h}px` }}
       >
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-14-medium text-v2-text-text-base">{i18n.t("ui.turnSummary.title")}</span>
-        <div class="flex items-center gap-3">
-          <Show when={failed()}>
+        <div
+          class="flex cursor-grab items-center justify-between gap-2"
+          onPointerDown={(event) => drag(event, (dx, dy, base) => ({ ...base, x: base.x + dx, y: base.y + dy }))}
+        >
+          <span class="text-14-medium text-v2-text-text-base">{i18n.t("ui.turnSummary.title")}</span>
+          <div class="flex items-center gap-3" onPointerDown={(event) => event.stopPropagation()}>
+            <Show when={failed()}>
+              <button
+                type="button"
+                data-slot="session-turn-diffs-retry"
+                class="text-14-regular text-v2-text-text-accent"
+                onClick={() => props.turnDiff?.load(turn())}
+              >
+                {i18n.t("ui.sessionTurn.diffs.retry")}
+              </button>
+            </Show>
+            <button type="button" class="text-14-regular text-v2-text-text-muted" onClick={toggleMaximize}>
+              {i18n.t(geometry().maximized ? "ui.turnSummary.restore" : "ui.turnSummary.maximize")}
+            </button>
             <button
               type="button"
-              data-slot="session-turn-diffs-retry"
-              class="text-14-regular text-v2-text-text-accent"
-              onClick={() => props.turnDiff?.load(turn())}
+              class="text-14-regular text-v2-text-text-muted"
+              aria-label={i18n.t("ui.common.close")}
+              onClick={props.onClose}
             >
-              {i18n.t("ui.sessionTurn.diffs.retry")}
+              {i18n.t("ui.common.close")}
             </button>
-          </Show>
-          <button
-            type="button"
-            class="text-14-regular text-v2-text-text-muted"
-            aria-label={i18n.t("ui.common.close")}
-            onClick={props.onClose}
-          >
-            {i18n.t("ui.common.close")}
-          </button>
+          </div>
         </div>
-      </div>
-      <Show
-        when={files().length > 0}
-        fallback={
-          <span class="text-13-regular leading-text-compact text-v2-text-text-faint py-2">
-            {i18n.t("ui.turnSummary.empty")}
-          </span>
-        }
-      >
-        <div class="min-h-0 overflow-y-auto">
-          <PatchTool
-            tool="patch"
-            input={{}}
-            metadata={{ files: files() }}
-            status="completed"
-            fileOpen={(path: string) => openFiles()[path] === true}
-            onFileOpenChange={(path: string, open: boolean) => setOpenFiles({ ...openFiles(), [path]: open })}
-            deferContent
-            virtualizeDiff={false}
-            onContentRendered={props.onSizeChange}
-          />
-        </div>
-      </Show>
+        <Show
+          when={files().length > 0}
+          fallback={
+            <span class="text-13-regular leading-text-compact text-v2-text-text-faint py-2">
+              {i18n.t("ui.turnSummary.empty")}
+            </span>
+          }
+        >
+          <div class="min-h-0 flex-1 overflow-y-auto" data-scrollable>
+            <PatchTool
+              tool="patch"
+              input={{}}
+              metadata={{ files: files() }}
+              status="completed"
+              fileOpen={(path: string) => openFiles()[path] === true}
+              onFileOpenChange={(path: string, open: boolean) => setOpenFiles({ ...openFiles(), [path]: open })}
+              deferContent
+              virtualizeDiff={false}
+              onContentRendered={props.onSizeChange}
+            />
+          </div>
+        </Show>
+        <button
+          type="button"
+          aria-label={i18n.t("ui.turnSummary.resize")}
+          class="absolute right-1 bottom-1 size-3 cursor-nwse-resize"
+          onPointerDown={(event) =>
+            drag(event, (dx, dy, base) => ({
+              ...base,
+              w: Math.max(MIN_W, base.w + dx),
+              h: Math.max(MIN_H, base.h + dy),
+            }))
+          }
+        />
       </div>
     </Portal>
   )

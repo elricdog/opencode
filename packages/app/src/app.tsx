@@ -23,6 +23,7 @@ import { CommandProvider } from "@/shell/commands/command"
 import { DesktopCommands } from "@/shell/commands/desktop"
 import { KeySequenceHint } from "@/shell/commands/key-sequence"
 import { ProjectIconsProvider } from "@/shell/layout/project-icons"
+import { TurnPanelGeometryHost } from "@/shell/turn-panel-geometry"
 import { GlobalProvider } from "@/runtime/server/runtime"
 import { SessionTitleRegeneratorProvider } from "@/session/commands/regenerate-title"
 import { LanguageProvider, UiI18nBridge, type Locale } from "@/runtime/i18n/language"
@@ -136,9 +137,11 @@ export function AppInterface(props: {
   return (
     <ServersProvider canonicalLocalServer={props.canonicalLocalServer} servers={props.servers}>
       <SettingsProvider>
-        <Dynamic component={props.router ?? baseRouter ?? Router} root={Root}>
-          <AppRoutes />
-        </Dynamic>
+        <TurnPanelGeometryHost>
+          <Dynamic component={props.router ?? baseRouter ?? Router} root={Root}>
+            <AppRoutes />
+          </Dynamic>
+        </TurnPanelGeometryHost>
       </SettingsProvider>
     </ServersProvider>
   )
