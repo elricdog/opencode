@@ -111,6 +111,25 @@ const MIN_W = 360
 
 const MIN_H = 240
 
+// The maximized panel clears the 36px title bar and keeps a margin on the other edges.
+const MAX_MARGIN = 24
+
+const MAX_TOP = 48
+
+/** One entry per file: the same path edited twice must not list (or count) twice. */
+const dedupeFileDiffs = (diffs: readonly FileDiff.Info[]): FileDiff.Info[] => {
+  const byPath = new Map<string, FileDiff.Info>()
+
+  for (const diff of diffs) {
+    const key = diff.file.replaceAll("\\", "/")
+    const existing = byPath.get(key)
+
+    if (!existing || (!existing.patch && diff.patch)) byPath.set(key, diff)
+  }
+
+  return [...byPath.values()]
+}
+
 /** The end-of-turn summary: what the turn thought and did, with the changed files opening a floating diff panel. */
 export function TurnSummaryRow(props: {
   row: TimelineRow.TurnDiff
@@ -126,9 +145,7 @@ export function TurnSummaryRow(props: {
 
   // Turns whose snapshots never recorded the files still name them through their edit and write calls.
   const paths = createMemo(() =>
-    props.row.files.length > 0
-      ? props.row.files
-      : [...new Set(toolFileDiffs(toolPartsOf(props.messages())).map((file) => file.file))],
+    props.row.files.length > 0 ? props.row.files : dedupeFileDiffs(toolFileDiffs(toolPartsOf(props.messages()))).map((file) => file.file),
   )
 
   const duration = (ms: number) => {
@@ -227,7 +244,7 @@ function TurnDiffPanel(props: {
 
     const { w, h } = viewport()
 
-    return { x: 16, y: 16, w: w - 32, h: h - 32, maximized: true }
+    return { x: MAX_MARGIN, y: MAX_TOP, w: w - MAX_MARGIN * 2, h: h - MAX_TOP - MAX_MARGIN, maximized: true }
   })
 
   const commit = () => geometryStore.set(geometry())
@@ -304,7 +321,7 @@ function TurnDiffPanel(props: {
 
   const fallback = createMemo(() => toolFileDiffs(toolPartsOf(props.messages())))
 
-  const files = createMemo(() => recorded() ?? fallback())
+  const files = createMemo(() => dedupeFileDiffs(recorded() ?? fallback()))
 
   // Loads once per open. A failure settles until the reader retries.
   createEffect(() => props.turnDiff?.load(turn()))
