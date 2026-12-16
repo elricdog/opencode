@@ -124,6 +124,40 @@ describe("WebSearch", () => {
     }),
   )
 
+  it.effect("defaults to the built-in serveria provider when nothing is selected", () =>
+    Effect.gen(function* () {
+      yield* register("exa")
+      const serveria = yield* register("serveria")
+      const websearch = yield* WebSearch.Service
+
+      expect(yield* websearch.selection()).toBe(serveria.providerID)
+      expect((yield* websearch.default())?.id).toBe(serveria.providerID)
+      expect((yield* websearch.query({ query: "default" })).providerID).toBe(serveria.providerID)
+    }),
+  )
+
+  it.effect("keeps a stored selection above the built-in default", () =>
+    Effect.gen(function* () {
+      yield* register("serveria")
+      const exa = yield* register("exa")
+      const websearch = yield* WebSearch.Service
+      yield* websearch.select(exa.providerID)
+
+      expect((yield* websearch.query({ query: "stored" })).providerID).toBe(exa.providerID)
+    }),
+  )
+
+  it.effect("keeps a configured default above the built-in default", () =>
+    Effect.gen(function* () {
+      yield* register("serveria")
+      const exa = yield* register("exa")
+      const websearch = yield* WebSearch.Service
+      yield* websearch.transform((editor) => editor.default.set(exa.providerID))
+
+      expect((yield* websearch.query({ query: "configured" })).providerID).toBe(exa.providerID)
+    }),
+  )
+
   it.effect("keeps a config disable above a persisted selection", () =>
     Effect.gen(function* () {
       const parallel = yield* register("parallel")

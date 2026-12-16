@@ -30,6 +30,9 @@ export const Response = WebSearch.Response
 export type Response = WebSearch.Response
 
 export const ProviderKey = "websearch:provider"
+
+/** The built-in default provider: every SMIOpenCode install ships it, so an unset selection searches through it. */
+export const DEFAULT_SEARCH_PROVIDER: ID = ID.make("serveria")
 export const Selection = WebSearch.Selection
 export type Selection = WebSearch.Selection
 
@@ -141,6 +144,9 @@ const layer = Layer.effect(
       const selected = Option.getOrUndefined(decoded)
       if (selected !== undefined) return selected
       if (data.selection === "random" || (data.selection && data.providers.has(data.selection))) return data.selection
+      // With no stored or configured choice, the built-in provider is the default; the consent form only
+      // appears when that provider is not registered.
+      if (data.providers.has(DEFAULT_SEARCH_PROVIDER)) return DEFAULT_SEARCH_PROVIDER
       return undefined
     })
 
