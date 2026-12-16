@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.19",
+    date: "2026-12-16",
+    notes: [
+      "The turn diff panel opens centered, can be dragged, resized and maximized, and keeps its geometry across opens",
+    ],
+  },
+  {
     version: "1.12.18",
     date: "2026-12-16",
     notes: [
