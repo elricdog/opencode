@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.14",
+    date: "2026-12-16",
+    notes: [
+      "Right-clicking a sidebar project header, group header or empty space offers New session, Import session and Import from repository aimed at that spot",
+    ],
+  },
+  {
     version: "1.12.13",
     date: "2026-12-15",
     notes: [

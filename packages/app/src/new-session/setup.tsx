@@ -28,7 +28,7 @@ export function useNewSessionSetup() {
   const pickDirectory = useDirectoryPicker()
 
   return {
-    open(conn: ServerConnection.Any, directory: string, activeTab?: Tab) {
+    open(conn: ServerConnection.Any, directory: string, activeTab?: Tab, groupId?: string) {
       const server = ServerConnection.key(conn)
       const ctx = global.serverCtx(server)
 
@@ -38,11 +38,13 @@ export function useNewSessionSetup() {
       const modern = () => settings.general.newNavigation()
       const groups = () => (modern() ? navigationGroups.groups() : tabGroups.manualGroups())
 
-      // The selected session's group becomes the default, so a new session continues where the reader is.
+      // An explicit group (a sidebar context menu) wins; otherwise the selected session's group becomes the
+      // default, so a new session continues where the reader is.
       const defaultGroup =
-        activeTab && activeTab.type === "session"
+        groupId ??
+        (activeTab && activeTab.type === "session"
           ? navigationGroups.groupOf(navigationKey(server, activeTab.sessionId))?.id
-          : undefined
+          : undefined)
 
       const projects = (): PromptProject[] => {
         const used = ctx.projects.used()

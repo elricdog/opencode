@@ -565,7 +565,10 @@ function DetailedRow(props: {
             "select-none": !!sidebarSelection,
             "opacity-50 hover:opacity-100 focus-visible:opacity-100": props.row.archived && !props.row.selected,
           }}
-          onContextMenu={() => sidebarSelection?.prepareContextMenu(selectionKey())}
+          onContextMenu={(event) => {
+            event.stopPropagation()
+            sidebarSelection?.prepareContextMenu(selectionKey())
+          }}
           onMouseDown={(event: MouseEvent) => {
             if (event.button === 0 && sidebarSelection && isSidebarSelectionModifier(event)) event.preventDefault()
           }}

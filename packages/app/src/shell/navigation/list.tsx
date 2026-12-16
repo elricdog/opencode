@@ -88,6 +88,12 @@ export type NavigationGroupActions = {
   onUngroup?: (id: string) => void
   /** Moves a group before another in the group list; the sidebar's drag reorders through it. */
   onReorderGroup?: (id: string, before: string) => void
+  /** The context menus' New session, Import session and Import from repository, aimed at a clicked spot. */
+  onNewSessionHere?: (server: ServerConnection.Key, directory: string, groupId?: string) => void
+  onImportSession?: (server: ServerConnection.Key, worktree: string) => void
+  onImportRepository?: (server: ServerConnection.Key, worktree: string) => void
+  /** Where a right-click on empty space aims: the first used project of the first visible server. */
+  defaultTarget?: () => { server: ServerConnection.Key; directory: string } | undefined
   onEditProject?: (server: ServerConnection.Key, projectID: string) => void
   onCloseProject?: (server: ServerConnection.Key, projectID: string) => void
   /** Marks every session a section holds read or unread, from its header's menu. */
@@ -334,16 +340,18 @@ export function NavigationList(props: NavigationListProps) {
       <Show when={props.search} fallback={<div class="h-2 w-full shrink-0" aria-hidden="true" />}>
         <div class="flex w-full shrink-0 flex-col py-2">{props.search}</div>
       </Show>
-      <div
-        ref={scroller}
-        data-slot="navigation-scroll"
-        data-scrollable
-        data-focus-scope
-        tabIndex={-1}
-        aria-label={language.t("sidebar.sessions")}
-        role="region"
-        class="no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-1 outline-none"
-      >
+      <Menu.Context modal={false}>
+        <Menu.Context.Trigger
+          as="div"
+          ref={scroller}
+          data-slot="navigation-scroll"
+          data-scrollable
+          data-focus-scope
+          tabIndex={-1}
+          aria-label={language.t("sidebar.sessions")}
+          role="region"
+          class="no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-1 outline-none"
+        >
         <div class="flex shrink-0 flex-col gap-3 pb-2.5">
           <Switch>
             <Match when={props.view.empty && props.loading}>
@@ -376,7 +384,27 @@ export function NavigationList(props: NavigationListProps) {
             )}
           </For>
         </div>
-      </div>
+        </Menu.Context.Trigger>
+        <Menu.Context.Portal>
+          <Menu.Context.Content>
+            <Show when={props.defaultTarget?.()}>
+              {(target) => (
+                <>
+                  <Menu.Item onSelect={() => props.onNewSessionHere?.(target().server, target().directory)}>
+                    {language.t("command.session.new")}
+                  </Menu.Item>
+                  <Menu.Item onSelect={() => props.onImportSession?.(target().server, target().directory)}>
+                    {language.t("command.session.import")}
+                  </Menu.Item>
+                  <Menu.Item onSelect={() => props.onImportRepository?.(target().server, target().directory)}>
+                    {language.t("navigation.context.importRepository")}
+                  </Menu.Item>
+                </>
+              )}
+            </Show>
+          </Menu.Context.Content>
+        </Menu.Context.Portal>
+      </Menu.Context>
       <Show when={shelf()}>
         {(section) => (
           <div data-slot="navigation-running-shelf" class="relative flex max-h-[40%] shrink-0 flex-col pt-[7px]">
@@ -498,6 +526,43 @@ function SectionView(props: {
     </>
   )
 
+  // Where the header's context menu aims: the project's worktree, or the group's first session's directory.
+  const headerTarget = () => {
+    const first = props.section.rows.find((row) => row.kind === "session")
+
+    if (project()) {
+      const ctx = global.serverCtx(project()!.server)
+      const worktree = ctx?.projects.list().find((item) => item.id === project()!.projectID)?.worktree
+
+      return { server: project()!.server, directory: worktree ?? first?.session.directory ?? "" }
+    }
+
+    if (group() && first) return { server: first.session.server, directory: first.session.directory }
+
+    return actions().defaultTarget?.()
+  }
+
+  const headerMenu = () => {
+    const target = headerTarget()
+
+    if (!target) return null
+
+    return (
+      <>
+        <Menu.Item onSelect={() => actions().onNewSessionHere?.(target.server, target.directory, group()?.id)}>
+          {language.t("command.session.new")}
+        </Menu.Item>
+        <Menu.Item onSelect={() => actions().onImportSession?.(target.server, target.directory)}>
+          {language.t("command.session.import")}
+        </Menu.Item>
+        <Menu.Item onSelect={() => actions().onImportRepository?.(target.server, target.directory)}>
+          {language.t("navigation.context.importRepository")}
+        </Menu.Item>
+        <Menu.Separator />
+      </>
+    )
+  }
+
   const label = () => headingLabel(props.section.heading, (key) => language.t(key))
 
   const projectLeading = (heading: Extract<SectionHeading, { type: "project" }>) => {
@@ -529,30 +594,37 @@ function SectionView(props: {
     if (heading?.type === "server") return <Icon name="server" class="shrink-0 text-v2-icon-icon-muted" />
   }
 
-  return (
-    <div
-      role="group"
-      data-section={props.section.id}
-      data-kind={props.section.kind}
-      data-group-id={group()?.id}
-      data-collapsed={props.section.collapsed && props.section.rows.length === 0 ? "" : undefined}
-      data-droppable={group() && dragState.key ? "" : undefined}
-      data-drop-target={dragState.over === props.section.id ? "" : undefined}
-      aria-label={label() === undefined ? language.t("sidebar.sessions") : undefined}
-      aria-labelledby={label() === undefined ? undefined : headerId}
-      class="flex shrink-0 flex-col rounded-[6px] data-[drop-target]:bg-v2-overlay-simple-overlay-hover"
-    >
-      <Show when={label()}>
-        {(text) => (
+  const headerNode = () => (
+    <Show when={label()}>
+      {(text) => (
+        <Show
+          when={!renaming() || !group()}
+          fallback={
+            <Show when={group()}>
+              {(item) => (
+                <GroupNameField
+                  group={item()}
+                  onCommit={(name) => {
+                    if (name !== item().name) actions().onRenameGroup?.(item().id, name)
+                    stopRenaming()
+                  }}
+                  onCancel={stopRenaming}
+                />
+              )}
+            </Show>
+          }
+        >
           <Show
-            when={!renaming() || !group()}
+            when={!renamingProject() || !project()}
             fallback={
-              <Show when={group()}>
+              <Show when={project()}>
                 {(item) => (
-                  <GroupNameField
-                    group={item()}
+                  <ProjectNameField
+                    server={item().server}
+                    projectID={item().projectID}
+                    name={text()}
                     onCommit={(name) => {
-                      if (name !== item().name) actions().onRenameGroup?.(item().id, name)
+                      renameProject(item(), name)
                       stopRenaming()
                     }}
                     onCancel={stopRenaming}
@@ -561,28 +633,9 @@ function SectionView(props: {
               </Show>
             }
           >
-            <Show
-              when={!renamingProject() || !project()}
-              fallback={
-                <Show when={project()}>
-                  {(item) => (
-                    <ProjectNameField
-                      server={item().server}
-                      projectID={item().projectID}
-                      name={text()}
-                      onCommit={(name) => {
-                        renameProject(item(), name)
-                        stopRenaming()
-                      }}
-                      onCancel={stopRenaming}
-                    />
-                  )}
-                </Show>
-              }
-            >
-              <SectionHeader
-                id={headerId}
-                label={text()}
+            <SectionHeader
+              id={headerId}
+              label={text()}
               leading={leading()}
               collapsible={props.section.collapsible}
               collapsed={props.section.collapsed}
@@ -594,6 +647,7 @@ function SectionView(props: {
                   : undefined
               }
               menu={hasMenu() ? groupMenu : undefined}
+              contextItems={group() || project() ? headerMenu : undefined}
               renaming={renaming()}
               onRenameRequest={group() ? () => setRenaming(true) : project() ? () => setRenamingProject(true) : undefined}
               onDragStart={
@@ -614,10 +668,26 @@ function SectionView(props: {
               }
               onToggle={() => props.onToggleSection(props.section.id)}
             />
-            </Show>
           </Show>
-        )}
-      </Show>
+        </Show>
+      )}
+    </Show>
+  )
+
+  return (
+    <div
+      role="group"
+      data-section={props.section.id}
+      data-kind={props.section.kind}
+      data-group-id={group()?.id}
+      data-collapsed={props.section.collapsed && props.section.rows.length === 0 ? "" : undefined}
+      data-droppable={group() && dragState.key ? "" : undefined}
+      data-drop-target={dragState.over === props.section.id ? "" : undefined}
+      aria-label={label() === undefined ? language.t("sidebar.sessions") : undefined}
+      aria-labelledby={label() === undefined ? undefined : headerId}
+      class="flex shrink-0 flex-col rounded-[6px] data-[drop-target]:bg-v2-overlay-simple-overlay-hover"
+    >
+      {headerNode()}
       <Show when={props.section.rows.length > 0}>
         <div
           data-titlebar-tab-list
@@ -739,6 +809,8 @@ function SectionHeader(props: {
   onRenameRequest?: () => void
   /** Group headers drag from here to reorder; undefined for every other section. */
   onDragStart?: (event: PointerEvent) => void
+  /** Items the header's context menu shows before its own: New session, Import session and Import from repository. */
+  contextItems?: () => JSX.Element
   onToggle: () => void
 }) {
   const language = useLanguage()
@@ -881,6 +953,7 @@ function SectionHeader(props: {
           </Menu.Context.Trigger>
           <Menu.Context.Portal>
             <Menu.Context.Content class="w-48" onCloseAutoFocus={holdFocus}>
+              {props.contextItems?.()}
               {items()()}
             </Menu.Context.Content>
           </Menu.Context.Portal>

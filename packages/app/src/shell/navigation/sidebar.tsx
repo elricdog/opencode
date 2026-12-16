@@ -17,6 +17,9 @@ import { useSettings } from "@/settings/model"
 import { useSettingsSurface } from "@/settings/surface"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
 import { useTabs } from "@/shell/tabs/tabs"
+import { useNewSessionSetup } from "@/new-session/setup"
+import { useProjectImport } from "@/home/projects/import-session"
+import { useRepository } from "@/repository/use-repository"
 import type { InboxEntry } from "@/shell/titlebar/inbox-model"
 import { usePins } from "@/shell/titlebar/pinned-area"
 import { nextManualGroupColor, nextManualGroupNumber } from "@/shell/titlebar/tab-groups"
@@ -322,6 +325,24 @@ export function NavigationSessions(props: {
       />
     ))
 
+  const setup = useNewSessionSetup()
+  const importFlow = useProjectImport()
+  const repository = useRepository()
+
+  const connOf = (server: ServerConnection.Key) =>
+    global.servers.list().find((conn) => ServerConnection.key(conn) === server)
+
+  // A right-click on empty space aims at the first used project of the first visible server.
+  const defaultTarget = () => {
+    const server = source.servers()[0]
+
+    if (!server) return
+
+    const project = global.serverCtx(server.key)?.projects.used()[0]
+
+    return { server: server.key, directory: project?.worktree ?? "" }
+  }
+
   return (
     <NavigationList
       view={view()}
@@ -411,6 +432,22 @@ export function NavigationSessions(props: {
       onAssignGroup={(key, group) => props.groups.assign(key, group)}
       onReorderSession={(key, before) => props.groups.move(key, before)}
       onReorderGroup={(id, before) => props.groups.reorderGroup(id, before)}
+      onNewSessionHere={(server, directory, groupId) => {
+        const conn = connOf(server)
+
+        if (conn) setup.open(conn, directory, undefined, groupId)
+      }}
+      onImportSession={(server, worktree) => {
+        const conn = connOf(server)
+
+        if (conn) importFlow.importSession(conn, worktree)
+      }}
+      onImportRepository={(server, worktree) => {
+        const conn = connOf(server)
+
+        if (conn) repository.gallery(conn, worktree)
+      }}
+      defaultTarget={defaultTarget}
       onNewGroup={newGroup}
       onRename={(key, title) => {
         const entry = entryOf(key)
