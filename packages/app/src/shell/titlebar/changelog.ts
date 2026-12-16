@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.18",
+    date: "2026-12-16",
+    notes: [
+      "Web search defaults to the ServerIA provider when nothing was chosen yet, and the preferences selector shows it as the current pick",
+    ],
+  },
+  {
     version: "1.12.17",
     date: "2026-12-16",
     notes: [
