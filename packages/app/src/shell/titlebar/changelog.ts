@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.17",
+    date: "2026-12-16",
+    notes: [
+      "Finished turns end with a summary of their thinking, tools and changed files, and the files badge opens a floating panel to review the diffs",
+      "Snapshots no longer require a Git repository, and Subversion working copies get their own VCS provider",
+    ],
+  },
+  {
     version: "1.12.16",
     date: "2026-12-16",
     notes: ["The sidebar action rows reserve room for the header's option icons, so the keybind chip no longer collides with them"],
