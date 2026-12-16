@@ -5,6 +5,8 @@ const source = {
   "ui.preview.fit": "Fit",
   "ui.sessionReview.title": "Session changes",
   "ui.sessionReview.title.git": "Git changes",
+  "ui.sessionReview.title.svn": "Subversion changes",
+  "ui.sessionReview.title.hg": "Mercurial changes",
   "ui.sessionReview.title.branch": "Branch changes",
   "ui.sessionReview.title.lastTurn": "Last turn changes",
   "ui.sessionReview.diffStyle.unified": "Unified",

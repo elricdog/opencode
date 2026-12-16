@@ -12,7 +12,13 @@ export function ReviewTitle(props: { review: ReviewModel }) {
   const ctx = usePlugin()
 
   const label = (option: ChangeMode) => {
-    if (option === "git") return ctx.t("ui.sessionReview.title.git")
+    if (option === "git") {
+      if (props.review.vcsType() === "svn") return ctx.t("ui.sessionReview.title.svn")
+
+      if (props.review.vcsType() === "hg") return ctx.t("ui.sessionReview.title.hg")
+
+      return ctx.t("ui.sessionReview.title.git")
+    }
 
     if (option === "branch") return ctx.t("ui.sessionReview.title.branch")
 

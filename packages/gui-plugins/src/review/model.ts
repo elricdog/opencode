@@ -182,6 +182,8 @@ export function createReviewModel(input: {
 
   const vcs = createMemo(() => view().server.data.location.vcs.info({ directory: directory() }))
 
+  const vcsType = createMemo(() => view().project?.vcs)
+
   const options = createMemo<ChangeMode[]>(() => {
     const list: ChangeMode[] = []
     const project = view().project
@@ -197,8 +199,8 @@ export function createReviewModel(input: {
       list.push("branch")
     }
 
-    // Turn snapshots are captured only for Git sessions.
-    if (project?.vcs === "git" && view().id) list.push("turn")
+    // Turn snapshots capture any workspace, with or without a VCS.
+    if (view().id) list.push("turn")
 
     return list
   })
@@ -228,7 +230,8 @@ export function createReviewModel(input: {
     (): ReviewDiffContext => {
       const project = view().project
 
-      if (project && !project.vcs) return { kind: "no-vcs" }
+      // A session without a VCS still reviews its turn snapshots; only the working-tree modes need one.
+      if (project && !project.vcs && mode() !== "turn") return { kind: "no-vcs" }
 
       // Desktop storage loads asynchronously; until this session's mode is known, a request would use the default.
       if (!stored()) return { kind: "waiting" }
@@ -1062,6 +1065,7 @@ export function createReviewModel(input: {
     /** The narrow review mounts its list: one paint after each session switch. */
     mobileReady: () => reviewMobileReady(renderState()),
     options,
+    vcsType,
     /** The wide panel mounts: one paint after the first visit, then across session switches. */
     panelReady: () => reviewPanelReady(renderState()),
     ready,
