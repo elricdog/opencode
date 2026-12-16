@@ -321,7 +321,7 @@ export function NavigationList(props: NavigationListProps) {
     >
       <div
         class="relative flex w-full shrink-0 flex-col gap-[3px]"
-        classList={{ "[&>button:last-of-type]:pe-8": !!props.options }}
+        classList={{ "[&>button:last-of-type]:pe-16": !!props.options }}
       >
         <div data-slot="navigation-new-session-row" class="relative flex w-full">
           <ListAction

@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.16",
+    date: "2026-12-16",
+    notes: ["The sidebar action rows reserve room for the header's option icons, so the keybind chip no longer collides with them"],
+  },
+  {
     version: "1.12.15",
     date: "2026-12-16",
     notes: ["A small sidebar header button collapses or expands every section of the sessions tree at once"],
