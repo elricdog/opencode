@@ -99,18 +99,20 @@ const layer = Layer.effect(
       }),
     })
     // Cache a scope-owned fiber so caller cancellation stops waiting without poisoning shared initialization.
+    // A project without a Git repository still snapshots: the store seeds empty and the worktree is the project.
     const repositoryFiber = yield* Effect.cached(
       Effect.gen(function* () {
         const source = yield* git.repo.discover(location.project.directory)
-        if (!source) return yield* new Error({ operation: "capture", message: "Project is not a Git repository" })
-        const worktree = AbsolutePath.make(yield* fs.realPath(source.worktree).pipe(Effect.orDie))
+        const worktree = AbsolutePath.make(
+          yield* fs.realPath(source?.worktree ?? location.project.directory).pipe(Effect.orDie),
+        )
         const gitDirectory = AbsolutePath.make(
           path.join(global.data, "snapshot", location.project.id, Hash.fast(worktree)),
         )
         const snapshotRepository = (yield* fs.existsSafe(path.join(gitDirectory, "HEAD")))
           ? new Git.Repository({ worktree, gitDirectory, commonDirectory: gitDirectory })
           : yield* git.repo
-              .create({ worktree, gitDirectory, seed: source })
+              .create({ worktree, gitDirectory, ...(source ? { seed: source } : {}) })
               .pipe(Effect.mapError((cause) => failure("capture", cause)))
         return { source, worktree, snapshotRepository }
       }).pipe(Effect.forkIn(lifetime)),
@@ -128,7 +130,9 @@ const layer = Layer.effect(
       return RelativePath.make(path.relative(worktree, directory).replaceAll("\\", "/") || ".")
     })
 
-    const enabled = () => location.vcs?.type === "git" && state.get().enabled
+    // Snapshots no longer need the project's own VCS: the store is a Git repository of its own, so Subversion
+    // (or no) workspaces snapshot too.
+    const enabled = () => state.get().enabled
 
     // A home folder or the filesystem root, opened as a Git worktree (a dotfiles repository), would be copied into the
     // store on every turn, the store's own files included. Such a folder isn't snapshotted.
@@ -188,12 +192,14 @@ const layer = Layer.effect(
       }
     })
 
-    // Snapshots track every scoped file; the source repository's ignore rules decide what callers see.
+    // Snapshots track every scoped file; the source repository's ignore rules decide what callers see. A project
+    // without a Git repository has none, so every changed file reaches the caller.
     const ignored = Effect.fnUntraced(function* (
       operation: "files" | "diff",
-      source: Git.Repository,
+      source: Git.Repository | undefined,
       paths: readonly RelativePath[],
     ) {
+      if (!source) return new Set<RelativePath>()
       return yield* git.index
         .ignored({ repository: source, paths })
         .pipe(Effect.mapError((cause) => failure(operation, cause)))

@@ -341,7 +341,8 @@ export namespace Timeline {
 
         // The summary follows the turn's last prompt, after any failure the marker reports.
         // Sorted like the diff route's git order, so the list keeps its order when the diffs arrive.
-        if (turnDiffs && execution?.files.size)
+        // The row carries the turn's summary even with no changed files: its stats stand on their own.
+        if (turnDiffs && execution)
           execution.turn.entries.push({
             type: "diff",
             message,

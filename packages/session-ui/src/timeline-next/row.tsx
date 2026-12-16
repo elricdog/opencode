@@ -14,7 +14,7 @@ import {
   Show,
   Switch,
   createComputed,
-  createEffect,
+
   createMemo,
   createSignal,
   onCleanup,
@@ -22,7 +22,7 @@ import {
   type Accessor,
   type JSX,
 } from "solid-js"
-import { DiffChanges } from "@opencode/ui/diff-changes"
+
 import { Icon } from "@opencode/ui/icon"
 import { Spring, frameLoop, prefersReducedMotion } from "@opencode/ui/motion"
 import { springStyle } from "@opencode/ui/motion/solid"
@@ -61,6 +61,7 @@ import {
 } from "../timeline/steer-arrival-machine"
 import { Badge } from "@opencode/ui/badge"
 import { attached } from "../components/message-file"
+import { TurnSummaryRow } from "../components/turn-summary"
 import { findSourceExecute } from "./codemode"
 import { CompactionMessage, CompactionQueued } from "./compaction"
 import { unwrapErrorMessage } from "./errors"
@@ -81,9 +82,6 @@ import { ShellMessage } from "./tools/shell"
 import { ThoughtRow } from "./tools/thought"
 
 const emptyAssistantMessages: SessionMessageAssistant[] = []
-
-// Past this many files, the rest of a turn's changes wait behind "Show all".
-const turnDiffFileLimit = 5
 
 type Projection = ReturnType<typeof createNextTimelineProjection>
 
@@ -1192,81 +1190,14 @@ export function createNextTimelineRowRenderer(input: {
   }
 
   function TurnDiff(props: { row: TimelineRow.TurnDiff; onSizeChange?: () => void }) {
-    // Until the diff loads, and if it fails, list the paths the turn's steps recorded, without change counts.
-    const turn = () => ({ sessionID: input.sessionID(), from: props.row.from })
-    const state = createMemo(() => data.turnDiff?.state(turn()))
-
-    const diffs = () => {
-      const current = state()
-
-      return current?.status === "ready" ? current.diffs : undefined
-    }
-
-    const failed = () => state()?.status === "failed"
-    const paths = () => diffs()?.map((diff) => diff.file) ?? props.row.files
-    const showAllKey = () => `turn-diff:${props.row.messageID}`
-    const showAll = () => input.disclosure.value(showAllKey()) === true
-    const limit = <T,>(items: readonly T[]) => (showAll() ? items : items.slice(0, turnDiffFileLimit))
-    const overflow = () => paths().length > turnDiffFileLimit
-    const fileKey = (path: string) => `turn-diff:${props.row.messageID}:file:${path}`
-
-    // Loads once per turn. A failure settles until the row remounts or the reader retries.
-    createEffect(() => data.turnDiff?.load(turn()))
-
     return (
-      <Show when={data.turnDiff && paths().length > 0}>
-        <div data-slot="session-turn-diffs" class="flex flex-col gap-2">
-          <div class="flex h-6 min-w-0 items-center gap-2">
-            <span class="shrink-0 text-14-medium text-v2-text-text-base tabular-nums">
-              {i18n.plural("ui.sessionTurn.diffs.changed", paths().length)}
-            </span>
-            <DiffChanges changes={[...(diffs() ?? [])]} />
-            <Show when={failed()}>
-              <span
-                data-slot="session-turn-diffs-error"
-                class="min-w-0 truncate text-13-regular leading-text-compact text-v2-text-text-faint"
-              >
-                {i18n.t("ui.sessionTurn.diffs.failed")}
-              </span>
-            </Show>
-            <Show when={failed() || overflow()}>
-              <div class="ms-auto flex shrink-0 items-center gap-3">
-                <Show when={failed()}>
-                  <button
-                    type="button"
-                    data-slot="session-turn-diffs-retry"
-                    class="text-14-regular text-v2-text-text-accent"
-                    onClick={() => data.turnDiff?.load(turn())}
-                  >
-                    {i18n.t("ui.sessionTurn.diffs.retry")}
-                  </button>
-                </Show>
-                <Show when={overflow()}>
-                  <button
-                    type="button"
-                    class="text-14-regular text-v2-text-text-accent"
-                    onClick={() => input.disclosure.set(showAllKey(), !showAll())}
-                  >
-                    {showAll() ? i18n.t("ui.sessionTurn.diffs.showLess") : i18n.t("ui.sessionTurn.diffs.showAll")}
-                  </button>
-                </Show>
-              </div>
-            </Show>
-          </div>
-          <PatchTool
-            tool="patch"
-            input={{}}
-            metadata={{ files: limit(diffs() ?? []) }}
-            pendingFiles={diffs() ? undefined : limit(props.row.files)}
-            status="completed"
-            fileOpen={(path: string) => input.disclosure.value(fileKey(path))}
-            onFileOpenChange={(path: string, open: boolean) => input.disclosure.set(fileKey(path), open)}
-            deferContent
-            virtualizeDiff={false}
-            onContentRendered={props.onSizeChange}
-          />
-        </div>
-      </Show>
+      <TurnSummaryRow
+        row={props.row}
+        messages={() => input.projection.assistantMessagesByParent().get(props.row.userMessageID) ?? []}
+        turnDiff={data.turnDiff}
+        sessionID={() => input.sessionID()}
+        onSizeChange={props.onSizeChange}
+      />
     )
   }
 

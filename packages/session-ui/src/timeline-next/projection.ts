@@ -533,8 +533,9 @@ function constructTurns(input: Input) {
 
       // The summary follows the turn's last prompt, after any failure the marker reports.
       // Sorted like the diff route's git order, so the list keeps its order when the diffs arrive.
-      // Prompts only hides the edits the summary reports.
-      if (input.turnDiffs && !promptsOnly(input.detail) && execution?.files.size)
+      // Prompts only hides the edits the summary reports. The row carries the turn's summary even with no
+      // changed files: its stats stand on their own.
+      if (input.turnDiffs && !promptsOnly(input.detail) && execution)
         execution.turn.entries.push({
           type: "diff",
           message,

@@ -79,6 +79,12 @@ const source = {
   "ui.sessionTurn.diffs.more": "+{{count}} more files",
   "ui.sessionTurn.diffs.failed": "Diff unavailable",
   "ui.sessionTurn.diffs.retry": "Retry",
+  "ui.turnSummary.title": "Turn changes",
+  "ui.turnSummary.empty": "No diffs recorded for this turn.",
+  "ui.turnSummary.thoughts.one": "{{count}} thought",
+  "ui.turnSummary.thoughts.other": "{{count}} thoughts",
+  "ui.turnSummary.tools.one": "{{count}} tool",
+  "ui.turnSummary.tools.other": "{{count}} tools",
 
   "ui.sessionTurn.retry.retrying": "retrying",
   "ui.sessionTurn.retry.inSeconds": "in {{seconds}}s",

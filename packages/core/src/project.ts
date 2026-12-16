@@ -53,7 +53,7 @@ export const root = Effect.fn("Project.root")(
   function* (
     fs: { readonly exists: (path: string) => Effect.Effect<boolean, unknown> },
     input: AbsolutePath,
-    markers: readonly string[] = [".git", ".hg"],
+    markers: readonly string[] = [".git", ".hg", ".svn"],
     rules: Pick<PlatformPath, "dirname" | "join"> = path,
   ) {
     for (let current: string = input; ; current = rules.dirname(current)) {
@@ -235,7 +235,7 @@ const layer = Layer.effect(
               if (candidate.id === item.projectID) return false
               if (!FSUtil.contains(directory, candidate.directory)) return false
               const found = yield* fs
-                .up({ targets: [".git", ".hg"], start: candidate.directory, stop: directory, mode: "first" })
+                .up({ targets: [".git", ".hg", ".svn"], start: candidate.directory, stop: directory, mode: "first" })
                 .pipe(Effect.orElseSucceed(() => []))
               if (!found[0]) return false
               return (yield* fs.resolve(path.dirname(found[0]))) === directory
@@ -440,6 +440,16 @@ const layer = Layer.effect(
       }
     })
 
+    // A Subversion working copy has no root command to lean on; the directory holding `.svn` is the worktree.
+    const svnDiscover = Effect.fnUntraced(function* (dotSvn: AbsolutePath) {
+      const worktree = AbsolutePath.make(path.dirname(dotSvn))
+      return {
+        id: directoryID(worktree),
+        directory: worktree,
+        vcs: { type: "svn" as const, store: dotSvn },
+      }
+    })
+
     const resolve = Effect.fn("Project.resolve")(function* (input: AbsolutePath, options?: ResolveOptions) {
       const local = hostLocal && options?.local !== false
       const save = (project: Resolved) =>
@@ -453,10 +463,9 @@ const layer = Layer.effect(
         })
       }
       const directory = AbsolutePath.make(yield* fs.resolve(input))
-      const native = yield* fs.up({ targets: [".git", ".hg"], start: directory, mode: "first" }).pipe(
-        Effect.map((matches) => matches[0]),
-        Effect.orElseSucceed(() => undefined),
-      )
+      const native = yield* fs
+        .up({ targets: [".git", ".hg", ".svn"], start: directory, mode: "first" })
+        .pipe(Effect.map((matches) => matches[0]), Effect.orElseSucceed(() => undefined))
       if (native && path.basename(native) === ".git") {
         const dotGit = AbsolutePath.make(native)
         const fingerprint = yield* git.repo.fingerprint(dotGit)
@@ -474,6 +483,14 @@ const layer = Layer.effect(
         return yield* save({
           ...hg,
           canonical: hg.directory,
+        })
+      }
+
+      const svn = native && path.basename(native) === ".svn" ? yield* svnDiscover(AbsolutePath.make(native)) : undefined
+      if (svn) {
+        return yield* save({
+          ...svn,
+          canonical: svn.directory,
         })
       }
 

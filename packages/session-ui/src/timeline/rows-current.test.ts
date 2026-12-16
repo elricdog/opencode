@@ -2022,11 +2022,11 @@ describe("current session timeline rows", () => {
       user("msg_steer"),
       step("msg_answer", ["src/c.ts", "src/a.ts"]),
       idle("msg_idle_1"),
-      // A turn that changed nothing gets no summary.
+      // A turn that changed nothing still gets its summary row: the stats stand on their own.
       user("msg_ask"),
       step("msg_reply", []),
       idle("msg_idle_2"),
-      // Neither does a turn still running.
+      // A turn still running gets none.
       user("msg_next"),
       step("msg_running", ["src/b.ts"]),
     ] satisfies SessionMessageInfo[]
@@ -2044,6 +2044,12 @@ describe("current session timeline rows", () => {
         messageID: "msg_idle_1",
         from: "msg_open",
         files: ["src/a.ts", "src/c.ts"],
+      }),
+      new TimelineRow.TurnDiff({
+        userMessageID: "msg_ask",
+        messageID: "msg_idle_2",
+        from: "msg_ask",
+        files: [],
       }),
     ])
     expect(rows.map(TimelineRow.key).slice(0, 6)).toEqual([
