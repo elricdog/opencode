@@ -13,6 +13,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "A hovered session row keeps its unread and working marks visible while the action buttons step aside for them",
       "The group and project header menus gain New session, Import session and Import from repository, and the blank-space menu names its target project",
       "The view menu counts the sessions the delete entries would remove, and Ungroup says the sessions stay",
+      "The maximized turn diff panel keeps clear of the title bar, and each changed file counts once",
     ],
   },
   {
