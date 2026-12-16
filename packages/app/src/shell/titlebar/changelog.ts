@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.20",
+    date: "2026-12-16",
+    notes: [
+      "The review panel offers turn diffs in sessions without a VCS and labels the working-tree mode after its provider",
+    ],
+  },
+  {
     version: "1.12.19",
     date: "2026-12-16",
     notes: [
