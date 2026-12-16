@@ -1506,6 +1506,8 @@ export const dict = {
   "navigation.view.deleteUngrouped": "Delete sessions without a group…",
   "navigation.view.deleteProjectless": "Delete sessions without a project…",
   "navigation.context.importRepository": "Import from repository…",
+  "navigation.collapseAll": "Collapse all sessions",
+  "navigation.expandAll": "Expand all sessions",
   "navigation.session.info": "Information",
   "navigation.session.info.title": "Session information",
   "navigation.session.info.id": "ID",

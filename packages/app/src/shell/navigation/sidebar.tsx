@@ -31,6 +31,7 @@ import {
   type NavigationKey,
   type NavSession,
   type RowKey,
+  type Section,
   type SessionRow,
 } from "./model"
 import { createAutoArchive, createNavigationArchive } from "./archive"
@@ -286,6 +287,22 @@ export function NavigationSessions(props: {
     )
   }
 
+  // Every collapsible section of the tree, nested ones included, for the collapse-all toggle.
+  const collapsibleIds = createMemo(() => {
+    const ids: string[] = []
+
+    const add = (section: Section) => {
+      if (section.collapsible) ids.push(section.id)
+      section.children?.forEach(add)
+    }
+
+    view().sections.forEach(add)
+
+    return ids
+  })
+
+  const allCollapsed = createMemo(() => collapsibleIds().every((id) => state.collapsed[id] === true))
+
   const onFilter = (kind: keyof NavigationFilters, value: string, on: boolean) => {
     const current = state.filters[kind]
 
@@ -357,6 +374,12 @@ export function NavigationSessions(props: {
           <Show when={sidebarMultiSelect()}>
             <SelectModeButton />
           </Show>
+          <CollapseAllButton
+            collapsedAll={allCollapsed()}
+            onToggle={() =>
+              setState("collapsed", Object.fromEntries(collapsibleIds().map((id) => [id, !allCollapsed()])))
+            }
+          />
           <NavigationViewMenu
             filters={state.filters}
             servers={source.servers()}
@@ -465,6 +488,26 @@ export function NavigationSessions(props: {
         if (index !== -1) tabs.closeTab(index)
       }}
     />
+  )
+}
+
+/** Collapses every section of the sessions tree, or expands them all again when they are all collapsed. */
+function CollapseAllButton(props: { collapsedAll: boolean; onToggle: () => void }) {
+  const language = useLanguage()
+
+  return (
+    <Tooltip value={language.t(props.collapsedAll ? "navigation.expandAll" : "navigation.collapseAll")} placement="bottom-end">
+      <IconButton
+        data-action="navigation-collapse-all"
+        variant="ghost-muted"
+        size="small"
+        class="me-0.5"
+        icon={<Icon name={props.collapsedAll ? "expand" : "collapse"} />}
+        aria-label={language.t(props.collapsedAll ? "navigation.expandAll" : "navigation.collapseAll")}
+        aria-pressed={props.collapsedAll}
+        onClick={props.onToggle}
+      />
+    </Tooltip>
   )
 }
 
