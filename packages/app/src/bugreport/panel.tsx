@@ -404,7 +404,7 @@ function DialogLogin(props: { api: ServerApi; onLogged: (key: string) => void })
   return (
     <Dialog fit>
       <DialogTitle>{language.t("bugreport.login.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-3">
+      <DialogBody class="flex flex-col gap-3 px-4 pb-4">
         <TextInput
           type="password"
           value={key()}
@@ -463,7 +463,7 @@ function DialogDeleteReport(props: {
   return (
     <Dialog fit>
       <DialogTitle>{language.t("bugreport.delete")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-3">
+      <DialogBody class="flex flex-col gap-3 px-4 pb-4">
         <p class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
           {language.t("bugreport.delete.confirm")}
         </p>
@@ -508,7 +508,7 @@ function DialogEditReport(props: { api: ServerApi; report: Report; adminKey: str
   return (
     <Dialog fit>
       <DialogTitle>{language.t("bugreport.edit.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-3">
+      <DialogBody class="flex flex-col gap-3 px-4 pb-4">
         <Textarea
           value={text()}
           onInput={(event) => setText(event.currentTarget.value)}

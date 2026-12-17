@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.37",
+    date: "2026-12-17",
+    notes: [
+      "The bugs report login, delete and edit dialogs keep the same 16px margins as every other dialog in the app",
+    ],
+  },
+  {
     version: "1.12.36",
     date: "2026-12-17",
     notes: [
