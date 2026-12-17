@@ -2025,18 +2025,6 @@ test("⌘W in the side panel closes its last New tab with the panel, and only th
   await expect(alphaTab).toHaveCount(0)
 })
 
-// Windows has no native menu bar: the titlebar menu owns Paste, which only the desktop edit action can perform.
-test("the Windows titlebar menu pastes through the desktop edit action", async ({ page }) => {
-  await mockWorkspace(page, { name: "WindowsMenu", sessions: [] })
-  await page.goto(`/e2e/utils/windows-menu.html?${new URLSearchParams({ server: SERVER })}`)
-  await page.getByRole("button", { name: "OpenCode menu", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
-  const paste = page.getByRole("menuitem", { name: /^Paste/ })
-  await expect(paste).toHaveText("PasteCtrl+V")
-  await paste.click()
-  await expect(page.getByRole("status", { name: "Desktop menu actions" })).toHaveText("edit.paste")
-})
-
 // #63095: hovering down the parent items left every submenu open, stacked on top of each other. Closing each one as
 // soon as the pointer left it then showed no submenu until the next opened, so the menu blinked on every item.
 test("the Windows titlebar menu swaps one submenu for the next as the pointer moves down its parent items", async ({
@@ -2046,7 +2034,7 @@ test("the Windows titlebar menu swaps one submenu for the next as the pointer mo
   await mockWorkspace(page, { name: "WindowsMenu", sessions: [] })
   await page.goto(`/e2e/utils/windows-menu.html?${new URLSearchParams({ server: SERVER })}`)
   await page.getByRole("button", { name: "OpenCode menu", exact: true }).click()
-  const parents = ["File", "Edit", "View"].map((name) => page.getByRole("menuitem", { name, exact: true }))
+  const parents = ["View", "Help"].map((name) => page.getByRole("menuitem", { name, exact: true }))
   const submenus = page.locator('[role="menu"].desktop-app-menu-sub')
 
   // Keep the hover delay from elapsing while Playwright moves the pointer and checks the old submenu.
@@ -2075,13 +2063,13 @@ test("the Windows titlebar menu keeps a submenu open while the pointer crosses o
   await mockWorkspace(page, { name: "WindowsMenu", sessions: [] })
   await page.goto(`/e2e/utils/windows-menu.html?${new URLSearchParams({ server: SERVER })}`)
   await page.getByRole("button", { name: "OpenCode menu", exact: true }).click()
-  const file = page.getByRole("menuitem", { name: "File", exact: true })
-  const fileBox = (await file.boundingBox())!
-  const from = { x: fileBox.x + fileBox.width / 2, y: fileBox.y + fileBox.height / 2 }
+  const view = page.getByRole("menuitem", { name: "View", exact: true })
+  const viewBox = (await view.boundingBox())!
+  const from = { x: viewBox.x + viewBox.width / 2, y: viewBox.y + viewBox.height / 2 }
   await page.mouse.move(from.x, from.y, { steps: 4 })
   await page.clock.runFor(100)
-  const closeWindow = page.getByRole("menuitem", { name: /^Close Window/ })
-  const target = (await closeWindow.boundingBox())!
+  const fullscreen = page.getByRole("menuitem", { name: /^Toggle Full Screen/ })
+  const target = (await fullscreen.boundingBox())!
   const to = { x: target.x + 20, y: target.y + target.height / 2 }
   const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 4)
 
@@ -2092,8 +2080,8 @@ test("the Windows titlebar menu keeps a submenu open while the pointer crosses o
     await page.clock.runFor(32)
   }
 
-  await expect(closeWindow).toHaveAttribute("data-highlighted", "")
-  await expect(file).toHaveAttribute("aria-expanded", "true")
+  await expect(fullscreen).toHaveAttribute("data-highlighted", "")
+  await expect(view).toHaveAttribute("aria-expanded", "true")
   await expect(page.locator('[role="menu"].desktop-app-menu-sub')).toHaveCount(1)
 })
 
@@ -2110,16 +2098,16 @@ test("the Windows titlebar menu highlights each parent item the pointer drifts d
   await page.mouse.move(from.x, from.y, { steps: 4 })
   await page.clock.runFor(100)
   await expect(view).toHaveAttribute("aria-expanded", "true")
-  const go = page.getByRole("menuitem", { name: "Go", exact: true })
-  const target = (await go.boundingBox())!
+  const help = page.getByRole("menuitem", { name: "Help", exact: true })
+  const target = (await help.boundingBox())!
 
-  // 1px right for every 4px down, a frame at a time, until the pointer is a few pixels inside Go.
+  // 1px right for every 4px down, a frame at a time, until the pointer is a few pixels inside Help.
   for (let step = 1; from.y + step * 4 < target.y + 8; step++) {
     await page.mouse.move(from.x + step, from.y + step * 4)
     await page.clock.runFor(16)
   }
 
-  await expect(go).toHaveAttribute("data-highlighted", "")
+  await expect(help).toHaveAttribute("data-highlighted", "")
 })
 
 test("the Windows menu shares the vertical sidebar's icon lane", async ({ page }) => {

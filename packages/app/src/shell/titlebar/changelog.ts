@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.24",
+    date: "2026-12-17",
+    notes: [
+      "The Windows app menu keeps Settings, View and Help, with About, Check for updates, the changelog and the version at its root",
+      "The sidebar's settings button moves into the app menu",
+    ],
+  },
+  {
     version: "1.12.23",
     date: "2026-12-17",
     notes: ["Complete the Catalan and Spanish translations across the app, the plugin catalogs and the Android strings"],

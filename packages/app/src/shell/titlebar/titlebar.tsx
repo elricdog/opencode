@@ -53,7 +53,7 @@ import { useSessionTabAvatarState } from "@/shell/layout/project-avatar-state"
 import { ActivityRing } from "@opencode/ui/activity-ring"
 import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { SidebarAction, useSidebarHomeLabel } from "./sidebar-action"
-import { useSettingsCommand, useSettingsDialog } from "@/settings/command"
+import { useSettingsDialog } from "@/settings/command"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/plugin/titlebar-items"
 import { UpdateCountdown } from "@/shell/updates/UpdateCountdown"
 import { TitlebarWindowControls } from "./titlebar-window-controls"
@@ -515,21 +515,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
             const newSessionButton = () => (
               <RecentlyClosedTabsMenu vertical onNewTab={openNewTab} keybind={command.keybindParts("tab.new")} />
             )
-
-            const settingsButton = () => {
-              const show = useSettingsCommand()
-
-              return (
-                <SidebarAction
-                  action="vertical-tabs-settings"
-                  icon="settings-gear"
-                  label={language.t("sidebar.settings")}
-                  keybind={command.keybindParts("settings.open")}
-                  current={layout.route().type === "settings"}
-                  onClick={show}
-                />
-              )
-            }
 
             const firstSidebarAction = () => (
               <Show when={projectNavigation() || settings.appearance.navigationPrototype()} fallback={homeButton(true)}>
@@ -1105,15 +1090,12 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
                                             <>
                                               {searchButton(true)}
                                               {automationsButton(true)}
-                                              <Show when={projectNavigation()} fallback={newSessionButton()}>
-                                                {settingsButton()}
-                                              </Show>
+                                              <Show when={!projectNavigation()}>{newSessionButton()}</Show>
                                             </>
                                           }
                                         >
                                           {homeButton(true)}
                                           {automationsButton(true)}
-                                          {settingsButton()}
                                         </Show>
                                       </div>
                                       <Show
@@ -1138,7 +1120,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
                                                 <>
                                                   {homeButton(true)}
                                                   {automationsButton(true)}
-                                                  {settingsButton()}
                                                 </>
                                               }
                                             />

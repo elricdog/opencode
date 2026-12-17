@@ -4,6 +4,7 @@ import { Menu } from "@opencode/ui/menu"
 import { Icon } from "@opencode/ui/icon"
 import { IconButton } from "@opencode/ui/icon-button"
 
+import type { BridgeMenubarItem } from "@opencode/plugin/gui/host"
 import { matchKeybind, parseKeybind, useCommand } from "@/shell/commands/command"
 import {
   DESKTOP_MENU,
@@ -58,6 +59,70 @@ export function WindowsAppMenu(props: {
         .map((entry) => ({ key: desktopMenuKey(entry), entry })),
       menubar?.items().filter((item) => item.menu === menu.id) ?? [],
     )
+
+  // The Windows hamburger keeps Settings, View and Help. About, the update check, the changelog and the version
+  // leave Help for the root; File, Edit, Go and Window are gone: the titlebar, the keybinds and the context
+  // menus own their actions.
+  const rootItems: DesktopMenuEntry[] = [
+    { type: "item", labelKey: "desktop.menu.settings", command: "settings.open" },
+    { type: "separator" },
+  ]
+
+  const tailItems: DesktopMenuEntry[] = [
+    { type: "separator" },
+    { type: "item", labelKey: "desktop.menu.about", command: "settings.openAbout" },
+    { type: "item", labelKey: "desktop.menu.checkForUpdates", command: "updater.check" },
+    { type: "item", labelKey: "desktop.menu.changelog", command: "changelog.open" },
+    { type: "info", kind: "version" },
+  ]
+
+  const submenu = (id: string) => DESKTOP_MENU.find((menu) => menu.id === id)!
+
+  // Help loses the rows that moved to the root.
+  const helpEntries = () =>
+    entries(submenu("help")).filter(({ entry }) => {
+      if ("menu" in entry) return true
+
+      return entry.type !== "info" && !["settings.openAbout", "changelog.open"].includes(desktopMenuKey(entry) ?? "")
+    })
+
+  const renderEntry = (item: { key?: string; entry: DesktopMenuEntry | BridgeMenubarItem }) => {
+    const entry = item.entry
+
+    // Static menu data: an early return keeps the union narrowing a Show fallback would lose.
+    if ("menu" in entry)
+      return (
+        <DesktopMenuItem label={entry.label} disabled={!entry.enabled} onSelect={() => menubar?.run(entry.id)} />
+      )
+
+    if (entry.type === "separator") return <Menu.Separator />
+
+    // A read-only row: disabled so no selection or keyboard stop reaches it.
+    if (entry.type === "info")
+      return (
+        <Menu.Item disabled onSelect={() => {}}>
+          {versionText()}
+        </Menu.Item>
+      )
+
+    // Plain accessors rather than conditional JSX expressions, which compile to memos created
+    // where the menu reads the prop, possibly outside this owner.
+    const label = () => (entry.labelKey ? language.t(entry.labelKey) : "")
+
+    const keybind = () =>
+      entry.command ? props.command.keybind(entry.command) : entry.accelerator?.windows
+
+    const disabled = () => (entry.command ? commandDisabled(entry.command) : false)
+
+    return (
+      <DesktopMenuItem
+        label={label()}
+        keybind={keybind()}
+        disabled={disabled()}
+        onSelect={() => runEntry(entry)}
+      />
+    )
+  }
 
   const rememberFocus = () => {
     const active = document.activeElement
@@ -136,56 +201,15 @@ export function WindowsAppMenu(props: {
       <Menu.Portal>
         <Menu.Content class="desktop-app-menu">
           <Menu.Group>
-            <Menu.GroupLabel class="desktop-app-menu-heading">OpenCode</Menu.GroupLabel>
-            <For each={DESKTOP_MENU.filter((menu) => desktopMenuVisible(menu, "windows"))}>
-              {(menu) => (
-                <DesktopMenuSubmenu label={language.t(menu.labelKey)}>
-                  <For each={entries(menu)}>
-                    {(item) => {
-                      const entry = item.entry
-
-                      // Static menu data: an early return keeps the union narrowing a Show fallback would lose.
-                      if ("menu" in entry)
-                        return (
-                          <DesktopMenuItem
-                            label={entry.label}
-                            disabled={!entry.enabled}
-                            onSelect={() => menubar?.run(entry.id)}
-                          />
-                        )
-
-                      if (entry.type === "separator") return <Menu.Separator />
-
-                      // A read-only row: disabled so no selection or keyboard stop reaches it.
-                      if (entry.type === "info")
-                        return (
-                          <Menu.Item disabled onSelect={() => {}}>
-                            {versionText()}
-                          </Menu.Item>
-                        )
-
-                      // Plain accessors rather than conditional JSX expressions, which compile to memos created
-                      // where the menu reads the prop, possibly outside this owner.
-                      const label = () => (entry.labelKey ? language.t(entry.labelKey) : "")
-
-                      const keybind = () =>
-                        entry.command ? props.command.keybind(entry.command) : entry.accelerator?.windows
-
-                      const disabled = () => (entry.command ? commandDisabled(entry.command) : false)
-
-                      return (
-                        <DesktopMenuItem
-                          label={label()}
-                          keybind={keybind()}
-                          disabled={disabled()}
-                          onSelect={() => runEntry(entry)}
-                        />
-                      )
-                    }}
-                  </For>
-                </DesktopMenuSubmenu>
-              )}
-            </For>
+            <Menu.GroupLabel class="desktop-app-menu-heading">SMIOpenCode</Menu.GroupLabel>
+            <For each={rootItems}>{(entry) => renderEntry({ key: desktopMenuKey(entry), entry })}</For>
+            <DesktopMenuSubmenu label={language.t("desktop.menu.view")}>
+              <For each={entries(submenu("view"))}>{(item) => renderEntry(item)}</For>
+            </DesktopMenuSubmenu>
+            <DesktopMenuSubmenu label={language.t("desktop.menu.help")}>
+              <For each={helpEntries()}>{(item) => renderEntry(item)}</For>
+            </DesktopMenuSubmenu>
+            <For each={tailItems}>{(entry) => renderEntry({ key: desktopMenuKey(entry), entry })}</For>
           </Menu.Group>
         </Menu.Content>
       </Menu.Portal>

@@ -289,6 +289,7 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.shareFeedback": "Share Feedback",
   "desktop.menu.reportBug": "Report a Bug",
   "desktop.menu.about": "About",
+  "desktop.menu.checkForUpdates": "Check for Updates…",
   "desktop.menu.changelog": "Changelog",
   "desktop.menu.versionInfo": "SMIOpenCode {{version}} · built {{date}}",
   "desktop.menu.versionOnly": "SMIOpenCode {{version}}",
