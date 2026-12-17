@@ -1,8 +1,10 @@
 import type { SessionMessageUser } from "@opencode/client/promise"
 import type { ContextItem, Prompt } from "@/composer/state"
 
-// A hung wait, media pin or revert request fails, so undo and redo cannot stay disabled forever.
-export const REVERT_TIMEOUT_MS = 30_000
+// A hung wait, media pin or revert request fails, so undo and redo cannot stay disabled forever. The ceiling covers a
+// cold snapshot capture on a large worktree: the store's index lands only when a capture finishes, so a timed-out
+// first attempt leaves the next one hashing the whole tree again.
+export const REVERT_TIMEOUT_MS = 120_000
 
 export type RevertDraftSnapshot = {
   readonly prompt: Prompt
