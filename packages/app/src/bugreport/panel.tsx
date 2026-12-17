@@ -2,6 +2,7 @@ import { createSignal, For, Show, createEffect } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Button } from "@opencode/ui/button"
 import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
+import { Icon } from "@opencode/ui/icon"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Loader } from "@opencode/ui/loader"
 import { Menu } from "@opencode/ui/menu"
@@ -155,7 +156,7 @@ export function BugReportPanel(props: {
               type="button"
               variant="ghost-muted"
               size="large"
-              icon="refresh"
+              icon={<Icon name="refresh" />}
               onClick={load}
               aria-label={language.t("bugreport.refresh")}
             />

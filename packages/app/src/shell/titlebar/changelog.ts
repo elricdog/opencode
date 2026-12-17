@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.35",
+    date: "2026-12-17",
+    notes: [
+      "The bugs panel header's refresh control draws the refresh icon instead of its name as text",
+    ],
+  },
+  {
     version: "1.12.34",
     date: "2026-12-17",
     notes: [
