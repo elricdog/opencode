@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.30",
+    date: "2026-12-17",
+    notes: [
+      "A pinned MCP server that exits during version negotiation reports why its process died — the exit code and the end of its stderr — instead of only that the connection closed",
+    ],
+  },
+  {
     version: "1.12.29",
     date: "2026-12-17",
     notes: [
