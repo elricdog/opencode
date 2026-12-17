@@ -27,7 +27,7 @@ import { SessionBlob } from "./blob.js"
 import { SessionMessage } from "./message.js"
 import { SessionSchema } from "./schema.js"
 import { SessionStored } from "./stored.js"
-import { SessionInboxTable, SessionMessageTable } from "./sql.js"
+import { SessionInboxTable, SessionMessageTable, SessionTable } from "./sql.js"
 import { SessionHistory } from "./history.js"
 
 type DatabaseService = Database.Interface["db"]
@@ -103,6 +103,7 @@ const fromRow = (row: typeof SessionInboxTable.$inferSelect): Info => ({
   id: row.id,
   sessionID: row.session_id,
   time: { created: DateTime.makeUnsafe(row.time_created) },
+  paused: row.paused,
   ...decodeItem(row),
 })
 
@@ -130,7 +131,7 @@ const promotedFromMessage = Effect.fn("SessionInbox.promotedFromMessage")(functi
     return yield* new LifecycleConflict({ id })
   const [message] = yield* SessionHistory.decodeMessageRows(db, [row]).pipe(Effect.orDie)
   if (!message) return undefined
-  const base = { id, sessionID, time: { created: message.time.created }, delivery }
+  const base = { id, sessionID, time: { created: message.time.created }, delivery, paused: false }
   if (message.type === "user")
     return User.make({
       ...base,
@@ -209,6 +210,7 @@ export const make = Effect.fn("SessionInbox.make")(function* () {
             id: request.id,
             sessionID: request.sessionID,
             time: { created: DateTime.makeUnsafe(event.created) },
+            paused: false,
             ...request.item,
           }),
         ),
@@ -294,6 +296,29 @@ export const make = Effect.fn("SessionInbox.make")(function* () {
     ),
   )
 
+  const setPaused = Effect.fn("SessionInbox.setPaused")((input: PendingRef & { readonly paused: boolean }) =>
+    publishMutation(
+      input,
+      bus.publish(SessionEvent.InboxPaused, {
+        sessionID: input.sessionID,
+        inboxID: input.id,
+        paused: input.paused,
+      }),
+    ),
+  )
+
+  const setQueuePaused = Effect.fn("SessionInbox.setQueuePaused")((input: {
+    readonly sessionID: SessionSchema.ID
+    readonly paused: boolean
+  }) =>
+    serialized(
+      input.sessionID,
+      bus
+        .publish(SessionEvent.InboxPaused, { sessionID: input.sessionID, paused: input.paused })
+        .pipe(Effect.asVoid),
+    ),
+  )
+
   /**
    * Promotes pending input into visible messages and returns the promoted count,
    * or undefined when the runner must first handle a pending control.
@@ -314,6 +339,8 @@ export const make = Effect.fn("SessionInbox.make")(function* () {
     cancel,
     steer,
     queue,
+    setPaused,
+    setQueuePaused,
   }
 })
 
@@ -420,6 +447,27 @@ export const projectCancelled = Effect.fn("SessionInbox.projectCancelled")(funct
   yield* SessionBlob.releaseMessage(db, input.sessionID, input.id)
 })
 
+export const projectPaused = Effect.fn("SessionInbox.projectPaused")(function* (
+  db: DatabaseService,
+  input: { readonly sessionID: SessionSchema.ID; readonly inboxID?: SessionMessage.ID; readonly paused: boolean },
+) {
+  // Without an item the pause is the session-wide one; with it, only that item parks at the head.
+  if (input.inboxID === undefined)
+    return yield* db
+      .update(SessionTable)
+      .set({ queue_paused: input.paused })
+      .where(eq(SessionTable.id, input.sessionID))
+      .pipe(Effect.orDie, Effect.asVoid)
+  const updated = yield* db
+    .update(SessionInboxTable)
+    .set({ paused: input.paused })
+    .where(and(eq(SessionInboxTable.id, input.inboxID), eq(SessionInboxTable.session_id, input.sessionID)))
+    .returning({ id: SessionInboxTable.id })
+    .get()
+    .pipe(Effect.orDie)
+  if (!updated) return yield* Effect.die(new LifecycleConflict({ id: input.inboxID }))
+})
+
 export const projectDeliveryChanged = Effect.fn("SessionInbox.projectDeliveryChanged")(function* (
   db: DatabaseService,
   input: PendingRef & { readonly delivery: Delivery },
@@ -469,6 +517,7 @@ export const listWithRefs = Effect.fn("SessionInbox.listWithRefs")(function* (
       type: "user",
       payload: payload.files ? { ...payload, files: SessionBlob.describe(payload.files, kept.meta) } : payload,
       delivery: row.delivery,
+      paused: row.paused,
     })
   })
 })
@@ -488,15 +537,17 @@ export type Prompt = {
   readonly id: SessionMessage.ID
   readonly type: "user" | "synthetic"
   readonly delivery: Delivery
+  readonly paused: boolean
 }
 
 /** A pending control the runner handles itself; only a move's payload is read. */
 export type Control =
-  | { readonly id: SessionMessage.ID; readonly type: "compaction"; readonly delivery: Delivery }
+  | { readonly id: SessionMessage.ID; readonly type: "compaction"; readonly delivery: Delivery; readonly paused: boolean }
   | {
       readonly id: SessionMessage.ID
       readonly type: "move"
       readonly delivery: Delivery
+      readonly paused: boolean
       readonly payload: MovePayload
     }
 
@@ -519,7 +570,7 @@ export type Boundary =
  * prompts up to the first steered control. With no steers, the queue head goes alone, if the
  * reach allows its kind.
  */
-export function plan(pending: ReadonlyArray<Promotion>, reach: Reach): Boundary {
+export function plan(pending: ReadonlyArray<Promotion>, reach: Reach, sessionPaused = false): Boundary {
   const steers = pending.filter((item) => item.delivery === "steer")
   const prompts = Array.takeWhile(steers, isPrompt)
   const control = steers.find(isControl)
@@ -530,6 +581,8 @@ export function plan(pending: ReadonlyArray<Promotion>, reach: Reach): Boundary 
   if (Array.isReadonlyArrayNonEmpty(prompts)) return { _tag: "Promote", items: prompts }
   const queued = pending.find((item) => item.delivery === "queue")
   if (!queued) return { _tag: "Empty" }
+  // A pause holds the queue at its head; steers above already left, so a redirected direct message still runs.
+  if (sessionPaused || queued.paused) return { _tag: "Parked" }
   if (isPrompt(queued)) return reach === "input" ? { _tag: "Promote", items: [queued] } : { _tag: "Parked" }
   return reach === "steer" ? { _tag: "Parked" } : { _tag: "Control", item: queued }
 }
@@ -557,7 +610,7 @@ export const boundary = Effect.fn("SessionInbox.boundary")(function* (
   sessionID: SessionSchema.ID,
   reach: Reach,
 ) {
-  return plan(yield* pending(db, sessionID), reach)
+  return plan(yield* pending(db, sessionID), reach, yield* queuePaused(db, sessionID))
 })
 
 /** Which pending rows count: "input" means any item in either delivery mode. */
@@ -616,7 +669,7 @@ const publish = Effect.fn("SessionInbox.publish")(function* (
 
 const promoteUnlocked = (db: DatabaseService, bus: Bus.Interface, sessionID: SessionSchema.ID, scope: Promotable) =>
   Effect.gen(function* () {
-    const next = plan(yield* pending(db, sessionID), scope)
+    const next = plan(yield* pending(db, sessionID), scope, yield* queuePaused(db, sessionID))
     if (next._tag === "Control") return undefined
     if (next._tag !== "Promote") return 0
     const promoted = yield* publish(db, bus, sessionID, next.items)
@@ -644,6 +697,7 @@ const pending = (db: DatabaseService, sessionID: SessionSchema.ID) =>
       id: SessionInboxTable.id,
       type: SessionInboxTable.type,
       delivery: SessionInboxTable.delivery,
+      paused: SessionInboxTable.paused,
       payload: SessionInboxTable.payload,
     })
     .from(SessionInboxTable)
@@ -653,9 +707,24 @@ const pending = (db: DatabaseService, sessionID: SessionSchema.ID) =>
     .pipe(Effect.orDie, Effect.map(Array.map(promotion)))
 
 const promotion = (
-  row: Pick<typeof SessionInboxTable.$inferSelect, "id" | "type" | "delivery" | "payload">,
+  row: Pick<typeof SessionInboxTable.$inferSelect, "id" | "type" | "delivery" | "paused" | "payload">,
 ): Promotion => {
-  if (row.type === "move") return { id: row.id, type: "move", delivery: row.delivery, payload: decodeMove(row.payload) }
-  if (row.type === "compaction") return { id: row.id, type: "compaction", delivery: row.delivery }
-  return { id: row.id, type: row.type, delivery: row.delivery }
+  if (row.type === "move")
+    return { id: row.id, type: "move", delivery: row.delivery, paused: row.paused, payload: decodeMove(row.payload) }
+  if (row.type === "compaction") return { id: row.id, type: "compaction", delivery: row.delivery, paused: row.paused }
+  return { id: row.id, type: row.type, delivery: row.delivery, paused: row.paused }
 }
+
+/** The session-wide queue pause, read at plan time so a parked queue stays parked until resumed. */
+export const queuePaused = Effect.fn("SessionInbox.queuePaused")(function* (
+  db: DatabaseService,
+  sessionID: SessionSchema.ID,
+) {
+  const row = yield* db
+    .select({ paused: SessionTable.queue_paused })
+    .from(SessionTable)
+    .where(eq(SessionTable.id, sessionID))
+    .get()
+    .pipe(Effect.orDie)
+  return row?.paused ?? false
+})

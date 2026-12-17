@@ -69,6 +69,8 @@ import type {
   SessionInboxCancelOutput,
   SessionInboxUpdateInput,
   SessionInboxUpdateOutput,
+  SessionQueueUpdateInput,
+  SessionQueueUpdateOutput,
   SessionGenerateInput,
   SessionGenerateOutput,
   SessionInterruptInput,
@@ -769,7 +771,15 @@ const EndpointSessionInboxUpdate = (raw: RawClient["server.session"]) => (input:
   preserveEffect<SessionInboxUpdateOutput>()(
     raw["session.inbox.update"]({
       params: { sessionID: input["sessionID"], inboxID: input["inboxID"] },
-      payload: { delivery: input["delivery"] },
+      payload: { delivery: input["delivery"], paused: input["paused"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointSessionQueueUpdate = (raw: RawClient["server.session"]) => (input: SessionQueueUpdateInput) =>
+  preserveEffect<SessionQueueUpdateOutput>()(
+    raw["session.queue.update"]({
+      params: { sessionID: input["sessionID"] },
+      payload: { paused: input["paused"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
@@ -887,6 +897,7 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
     cancel: EndpointSessionInboxCancel(raw),
     update: EndpointSessionInboxUpdate(raw),
   },
+  queue: { update: EndpointSessionQueueUpdate(raw) },
   generate: EndpointSessionGenerate(raw),
   interrupt: EndpointSessionInterrupt(raw),
   background: EndpointSessionBackground(raw),

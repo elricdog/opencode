@@ -318,12 +318,19 @@ export type SessionInboxCancelOperation<E = never> = (
 export type SessionInboxUpdateInput = {
   readonly sessionID: Session.ID
   readonly inboxID: SessionMessage.ID
-  readonly delivery: SessionInbox.Delivery
+  readonly delivery?: SessionInbox.Delivery | undefined
+  readonly paused?: boolean | undefined
 }
 export type SessionInboxUpdateOutput = void
 export type SessionInboxUpdateOperation<E = never> = (
   input: SessionInboxUpdateInput,
 ) => Effect.Effect<SessionInboxUpdateOutput, E>
+
+export type SessionQueueUpdateInput = { readonly sessionID: Session.ID; readonly paused: boolean }
+export type SessionQueueUpdateOutput = void
+export type SessionQueueUpdateOperation<E = never> = (
+  input: SessionQueueUpdateInput,
+) => Effect.Effect<SessionQueueUpdateOutput, E>
 
 export type SessionGenerateInput = { readonly sessionID: Session.ID; readonly prompt: string }
 export type SessionGenerateOutput = {
@@ -441,6 +448,7 @@ export interface SessionApi<E = never> {
     readonly cancel: SessionInboxCancelOperation<E>
     readonly update: SessionInboxUpdateOperation<E>
   }
+  readonly queue: { readonly update: SessionQueueUpdateOperation<E> }
   readonly generate: SessionGenerateOperation<E>
   readonly interrupt: SessionInterruptOperation<E>
   readonly background: SessionBackgroundOperation<E>
@@ -856,6 +864,21 @@ export type ExperimentalSessionLogOutput =
             readonly sessionID: Session.ID
             readonly inboxID: SessionMessage.ID
             readonly delivery: SessionInbox.Delivery
+          }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.inbox.paused"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly inboxID?: SessionMessage.ID | undefined
+            readonly paused: boolean
           }
         }
       | {
@@ -2221,6 +2244,7 @@ export type EventSubscribeInput = {
         | "session.inbox.enqueued"
         | "session.inbox.cancelled"
         | "session.inbox.delivery.changed"
+        | "session.inbox.paused"
         | "session.execution.started"
         | "session.execution.succeeded"
         | "session.execution.failed"

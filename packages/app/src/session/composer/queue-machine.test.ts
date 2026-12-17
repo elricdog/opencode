@@ -19,6 +19,7 @@ const item = (id: string, text = `${id} text`): QueuedPrompt => ({
   time: { created: 1 },
   type: "user",
   delivery: "queue",
+  paused: false,
   payload: { text },
 })
 
@@ -324,8 +325,8 @@ describe("optimistic rows", () => {
     ])
 
     expect(selectQueueRows(result.state)).toEqual([
-      { id: "inb_1", text: "inb_1 edited", quotes: 0, attachments: 0, pending: true },
-      { id: "inb_2", text: "inb_2 text", quotes: 0, attachments: 0, pending: true },
+      { id: "inb_1", text: "inb_1 edited", quotes: 0, attachments: 0, pending: true, paused: false },
+      { id: "inb_2", text: "inb_2 text", quotes: 0, attachments: 0, pending: true, paused: false },
     ])
     // A pending row cannot be opened again.
     expect(

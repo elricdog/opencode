@@ -307,6 +307,7 @@ const schema: Omit<DatabaseMigration.Imperative, "id"> = {
           \`type\` text NOT NULL,
           \`payload\` text NOT NULL,
           \`delivery\` text NOT NULL,
+          \`paused\` integer DEFAULT false NOT NULL,
           \`wake_on_restart\` integer DEFAULT false NOT NULL,
           \`enqueued_seq\` integer NOT NULL,
           \`time_created\` integer NOT NULL,
@@ -379,6 +380,7 @@ const schema: Omit<DatabaseMigration.Imperative, "id"> = {
           \`time_archived\` integer,
           \`time_suspended\` integer,
           \`resume_attempts\` integer DEFAULT 0 NOT NULL,
+          \`queue_paused\` integer DEFAULT false NOT NULL,
           CONSTRAINT \`fk_session_v2_project_id_project_id_fk\` FOREIGN KEY (\`project_id\`) REFERENCES \`project\`(\`id\`) ON DELETE CASCADE
         );
       `)

@@ -14,6 +14,7 @@ const queued = [
     time: { created: 1 },
     type: "user",
     delivery: "queue",
+    paused: false,
     payload: { text: "original" },
   },
   {
@@ -22,6 +23,7 @@ const queued = [
     time: { created: 2 },
     type: "user",
     delivery: "queue",
+    paused: false,
     payload: { text: "edited" },
   },
 ] satisfies SessionInboxInfo[]
@@ -48,9 +50,10 @@ const row = (item: (typeof queued)[number], pending?: boolean) => ({
   quotes: 0,
   attachments: 0,
   pending,
+  paused: false,
 })
 
-const edited = (id: string) => ({ id, text: "edited", quotes: 0, attachments: 1, pending: true })
+const edited = (id: string) => ({ id, text: "edited", quotes: 0, attachments: 1, pending: true, paused: false })
 
 // One edit's life in the strip: sent from the composer, re-admitted by the server, its originals
 // cancelled last first, then settled once the server's queue reflects it, or rolled back on failure.
@@ -164,7 +167,7 @@ describe("queuedPromptRows", () => {
     } satisfies SessionInboxInfo
 
     expect(queuedPromptRows([item], pending ? [sent()] : [])).toStrictEqual([
-      { id: item.id, pending: pending || undefined, ...visible },
+      { id: item.id, pending: pending || undefined, paused: false, ...visible },
     ])
   })
 
@@ -210,7 +213,7 @@ describe("queuedPromptRows", () => {
 
     expect(queuedPromptRows([queued[0], other, later], [sent(), second])).toEqual([
       edited("msg_original"),
-      { id: "msg_other", text: "other edited", quotes: 0, attachments: 1, pending: true },
+      { id: "msg_other", text: "other edited", quotes: 0, attachments: 1, pending: true, paused: false },
       row(later, true),
     ])
   })

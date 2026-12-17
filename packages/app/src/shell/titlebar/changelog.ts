@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.38",
+    date: "2026-12-17",
+    notes: [
+      "The message queue gains a pause: a general pause and a per-message pause that park the queue at its head until resumed",
+      "Editing a queued message parks the queue while the editor is open, so a finishing turn does not deliver behind it",
+    ],
+  },
+  {
     version: "1.12.37",
     date: "2026-12-17",
     notes: [

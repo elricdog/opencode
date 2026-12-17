@@ -74,6 +74,8 @@ export const SessionTable = sqliteTable(
     /** The execution claim timestamp (historical column name; see SessionStore.claim). */
     time_suspended: integer(),
     resume_attempts: integer().notNull().default(0),
+    /** The session-wide queue pause: while set, the queue stays parked at its head until resumed. */
+    queue_paused: integer({ mode: "boolean" }).notNull().default(false),
   },
   (table) => [
     index("session_v2_project_idx").on(table.project_id),
@@ -142,6 +144,8 @@ export const SessionInboxTable = sqliteTable(
       .$type<SessionStored.UserPayload | SyntheticPayload | CompactionPayload | MovePayload>()
       .notNull(),
     delivery: text().$type<SessionInbox.Delivery>().notNull(),
+    /** A paused item parks the queue at its head until resumed. */
+    paused: integer({ mode: "boolean" }).notNull().default(false),
     wake_on_restart: integer({ mode: "boolean" }).notNull().default(false),
     enqueued_seq: integer().notNull(),
     time_created: integer()

@@ -54,6 +54,7 @@ const session: ComposerSession = {
         type: "user" as const,
         payload: { text: value.text },
         delivery: value.delivery ?? "steer",
+        paused: false,
       }),
       sequence: (_sessionID, send) => send(),
       setStatus() {},

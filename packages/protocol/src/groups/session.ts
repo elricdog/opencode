@@ -690,14 +690,32 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
     .add(
       HttpApiEndpoint.patch("session.inbox.update", "/api/session/:sessionID/inbox/:inboxID", {
         params: { sessionID: Session.ID, inboxID: SessionMessage.ID },
-        payload: Schema.Struct({ delivery: SessionInbox.Delivery }),
+        payload: Schema.Struct({
+          delivery: SessionInbox.Delivery.pipe(optional),
+          paused: Schema.Boolean.pipe(optional),
+        }),
         success: HttpApiSchema.NoContent,
         error: [ConflictError, SessionNotFoundError],
       }).annotateMerge(
         OpenApi.annotations({
           identifier: "session.inbox.update",
           summary: "Update inbox item",
-          description: "Change a pending inbox item's delivery mode. Steering wakes session execution.",
+          description:
+            "Change a pending inbox item's delivery mode or pause. Steering wakes session execution; resuming a paused item does too.",
+        }),
+      ),
+    )
+    .add(
+      HttpApiEndpoint.patch("session.queue.update", "/api/session/:sessionID/queue", {
+        params: { sessionID: Session.ID },
+        payload: Schema.Struct({ paused: Schema.Boolean }),
+        success: HttpApiSchema.NoContent,
+        error: [SessionNotFoundError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "session.queue.update",
+          summary: "Update session queue pause",
+          description: "Park the session's queued prompts at their head, or release them. Releasing wakes session execution.",
         }),
       ),
     )

@@ -1142,6 +1142,12 @@ function projectSession(
         sessionID: event.data.sessionID,
         delivery: event.data.delivery,
       })
+    case SessionEvent.InboxPaused.type:
+      return SessionInbox.projectPaused(db, {
+        sessionID: event.data.sessionID,
+        inboxID: event.data.inboxID,
+        paused: event.data.paused,
+      })
     case SessionEvent.Execution.Started.type:
       return setSession(db, event.data.sessionID, {
         time_busy: event.created,

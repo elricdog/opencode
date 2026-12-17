@@ -166,6 +166,23 @@ export const make = Effect.fn("Session.make")(function* () {
     (sessionID: SessionSchema.ID, inboxID: SessionMessage.ID) => mutatePending(sessionID, inboxID, admission.queue),
     Effect.uninterruptible,
   )
+  const pauseInbox = Effect.fn("Session.pauseInbox")(function* (
+    sessionID: SessionSchema.ID,
+    inboxID: SessionMessage.ID,
+    paused: boolean,
+  ) {
+    yield* mutatePending(sessionID, inboxID, (input) => admission.setPaused({ ...input, paused }))
+    // Resuming lets the parked queue run again; pausing needs no wake.
+    if (!paused) yield* execution.wake(sessionID)
+  }, Effect.uninterruptible)
+  const setQueuePaused = Effect.fn("Session.setQueuePaused")(function* (
+    sessionID: SessionSchema.ID,
+    paused: boolean,
+  ) {
+    yield* get(sessionID)
+    yield* admission.setQueuePaused({ sessionID, paused })
+    if (!paused) yield* execution.wake(sessionID)
+  }, Effect.uninterruptible)
   const prompt = Effect.fn("Session.prompt")(
     (sessionID: SessionSchema.ID, input: PromptRequest, onAccepted?: Effect.Effect<void>) =>
       Effect.uninterruptibleMask((restore) =>
@@ -372,6 +389,8 @@ export const make = Effect.fn("Session.make")(function* () {
     cancelInbox,
     steerInbox,
     queueInbox,
+    pauseInbox,
+    setQueuePaused,
     revert,
   }
 
@@ -398,6 +417,8 @@ export const make = Effect.fn("Session.make")(function* () {
     const cancelInbox = operations.cancelInbox.bind(undefined, sessionID)
     const steerInbox = operations.steerInbox.bind(undefined, sessionID)
     const queueInbox = operations.queueInbox.bind(undefined, sessionID)
+    const pauseInbox = operations.pauseInbox.bind(undefined, sessionID)
+    const setQueuePaused = operations.setQueuePaused.bind(undefined, sessionID)
     const stage = operations.revert.stage.bind(undefined, sessionID)
     const clear = operations.revert.clear.bind(undefined, sessionID)
     const commit = operations.revert.commit.bind(undefined, sessionID)
@@ -427,6 +448,8 @@ export const make = Effect.fn("Session.make")(function* () {
       cancelInbox,
       steerInbox,
       queueInbox,
+      pauseInbox,
+      setQueuePaused,
       revert,
     }
   }

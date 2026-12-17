@@ -64,6 +64,8 @@ const Enqueued = {
   id: SessionMessage.ID,
   sessionID: SessionID,
   time: Schema.Struct({ created: DateTimeUtcFromMillis }),
+  /** A paused item parks the queue at its head until resumed; the session-wide pause parks it anywhere. */
+  paused: Schema.Boolean,
 }
 
 export interface User extends Schema.Schema.Type<typeof User> {}

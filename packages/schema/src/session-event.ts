@@ -241,6 +241,14 @@ export const InboxDeliveryChanged = Event.durable({
 })
 export type InboxDeliveryChanged = typeof InboxDeliveryChanged.Type
 
+/** A pause toggle: with `inboxID` it parks that item at the queue head, without it the whole session queue. */
+export const InboxPaused = Event.durable({
+  type: "session.inbox.paused",
+  ...options,
+  schema: { ...Base, inboxID: SessionMessage.ID.pipe(optional), paused: Schema.Boolean },
+})
+export type InboxPaused = typeof InboxPaused.Type
+
 export namespace Execution {
   export const Started = Event.durable({ type: "session.execution.started", ...options, schema: Base })
   export type Started = typeof Started.Type
@@ -696,6 +704,7 @@ export const Definitions = Event.inventory(
   InboxEnqueued,
   InboxCancelled,
   InboxDeliveryChanged,
+  InboxPaused,
   Execution.Started,
   Execution.Succeeded,
   Execution.Failed,

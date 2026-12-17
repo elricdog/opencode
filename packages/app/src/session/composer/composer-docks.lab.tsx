@@ -168,10 +168,13 @@ function ComposerDocksPreview(props: DockArgs) {
 
   const queue: SessionQueueView = {
     rows: () =>
-      state.rows.map((index) => ({ id: `queued_${index}`, text: prompts[index]!, quotes: 0, attachments: 0 })),
+      state.rows.map((index) => ({ id: `queued_${index}`, text: prompts[index]!, quotes: 0, attachments: 0, paused: false })),
     editing: () => undefined,
     working: () => true,
     busy: () => false,
+    paused: () => false,
+    setPaused: () => undefined,
+    pauseAll: () => undefined,
     steer: async (id) => dequeue(id),
     remove: async (id) => dequeue(id),
     undo: dequeue,

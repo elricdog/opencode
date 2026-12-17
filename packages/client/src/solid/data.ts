@@ -506,6 +506,14 @@ export function createData(config: CreateDataInput) {
     setStore("session", "pending", sessionID, index, { ...item, delivery })
   }
 
+  function updatePendingPaused(sessionID: string, inboxID: string, paused: boolean) {
+    const index = store.session.pending[sessionID]?.findIndex((item) => item.id === inboxID) ?? -1
+    const item = store.session.pending[sessionID]?.[index]
+    if (!item || item.paused === paused) return
+    pendingUpdates.get(sessionID)?.set(inboxID, { ...item, paused })
+    setStore("session", "pending", sessionID, index, { ...item, paused })
+  }
+
   // Inbox IDs of optimistic admissions awaiting acknowledgement, so rejection
   // only rolls back unacknowledged rows and a pending re-fetch cannot wipe a
   // row the server does not know about yet. Prompts clear on their durable
@@ -1080,6 +1088,11 @@ export function createData(config: CreateDataInput) {
       case "session.inbox.delivery.changed":
         updatePending(event.data.sessionID, event.data.inboxID, event.data.delivery)
         return
+      case "session.inbox.paused": {
+        if (event.data.inboxID) updatePendingPaused(event.data.sessionID, event.data.inboxID, event.data.paused)
+        else setStore("session", "info", event.data.sessionID, "queuePaused", event.data.paused)
+        return
+      }
       case "session.inbox.cancelled": {
         retractLocal(event.data.sessionID, event.data.inboxID)
         compacting.get(event.data.sessionID)?.observed.add(event.data.inboxID)
@@ -1091,6 +1104,7 @@ export function createData(config: CreateDataInput) {
           id: event.data.inboxID,
           sessionID: event.data.sessionID,
           time: { created: event.created },
+          paused: false,
           ...event.data.item,
         }
         pendingUpdates.get(item.sessionID)?.set(item.id, item)
@@ -2006,6 +2020,7 @@ export function createData(config: CreateDataInput) {
             time: { created: Date.now() },
             type: "compaction",
             delivery: "steer",
+            paused: false,
             payload: {},
           })
         }
@@ -2091,6 +2106,7 @@ export function createData(config: CreateDataInput) {
             time: { created: Date.now() },
             type: "user",
             delivery: request.delivery ?? "steer",
+            paused: false,
             // File-URI attachments and skills stay off the optimistic row: their durable
             // forms are server-loaded (content, mime, resolution), so they
             // fill in when the echo upserts the row. Inline data URLs already carry

@@ -26,6 +26,7 @@ describe("visibleTimelineMessages", () => {
     time: { created: 3 },
     type: "user",
     delivery: "steer",
+    paused: false,
     payload: { text: "queued" },
   } satisfies SessionInboxInfo
 
@@ -136,6 +137,7 @@ describe("visibleTimelineMessages", () => {
       time: { created: 4 },
       type: "synthetic",
       delivery: "steer",
+      paused: false,
       payload: { text: "", description: "Task finished" },
     } satisfies SessionInboxInfo
 
@@ -165,6 +167,7 @@ describe("visibleTimelineMessages", () => {
         time: { created: 3 },
         type: "user",
         delivery: "queue",
+        paused: false,
         payload: { text: "queued" },
       },
     ] satisfies SessionInboxInfo[]

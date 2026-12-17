@@ -427,6 +427,22 @@ export function createSessionQueue(input: {
 
   const reverted = () => !!data.session.get(input.sessionID)?.revert
 
+  const queuePaused = createMemo(() => data.session.get(input.sessionID)?.queuePaused === true)
+
+  // Editing parks the queue so a turn landing mid-edit does not deliver behind the editor. The pause is
+  // released with the edit unless the user paused the queue themselves.
+  let autoPaused = false
+
+  const setQueuePaused = (paused: boolean) => {
+    void server.api.session.queue.update({ sessionID: input.sessionID, paused }).catch(() => undefined)
+  }
+
+  const releaseAutoPause = () => {
+    if (!autoPaused) return
+    autoPaused = false
+    setQueuePaused(false)
+  }
+
   const edit = (id: string) => {
     const draft = input.draft.current()
 
@@ -442,7 +458,14 @@ export function createSessionQueue(input: {
       },
     })
 
-    return editingID(state()) === id
+    const opened = editingID(state()) === id
+
+    if (opened && !queuePaused()) {
+      autoPaused = true
+      setQueuePaused(true)
+    }
+
+    return opened
   }
 
   return {
@@ -450,15 +473,22 @@ export function createSessionQueue(input: {
     delivery: () => view().delivery,
     alternate: () => view().alternate,
     editing: () => view().editing,
-    confirmEdit: (delivery: ComposerDelivery) =>
-      dispatch({
+    confirmEdit: (delivery: ComposerDelivery) => {
+      releaseAutoPause()
+
+      return dispatch({
         type: "edit.confirm",
         delivery,
         reverted: reverted(),
         prompt: clonePrompt(input.draft.current()),
         ids: queued().map(() => SessionMessage.ID.create()),
-      }),
-    cancelEdit: () => dispatch({ type: "edit.cancel" }),
+      })
+    },
+    cancelEdit: () => {
+      releaseAutoPause()
+
+      return dispatch({ type: "edit.cancel" })
+    },
     editFirst: () => {
       const first = view().rows[0]
 
@@ -478,6 +508,11 @@ export function createSessionQueue(input: {
     edit,
     reorder: (inboxIDs: string[]) => dispatch({ type: "reorder.requested", inboxIDs, reverted: reverted() }),
     first: (id: string) => dispatch({ type: "first.requested", id, reverted: reverted() }),
+    paused: queuePaused,
+    setPaused: (id: string, paused: boolean) => {
+      void server.api.session.inbox.update({ sessionID: input.sessionID, inboxID: id, paused }).catch(() => undefined)
+    },
+    pauseAll: (paused: boolean) => setQueuePaused(paused),
   }
 }
 
@@ -489,7 +524,7 @@ type MutationProgress = { controller: AbortController; hidden: string[]; stage: 
 // The slice of the queue the panel renders and drives. Without `moved`, a replaced row closes and its replacement opens.
 export type SessionQueueView = Pick<
   SessionQueue,
-  "rows" | "editing" | "working" | "busy" | "steer" | "remove" | "undo" | "edit" | "reorder"
+  "rows" | "editing" | "working" | "busy" | "steer" | "remove" | "undo" | "edit" | "reorder" | "paused" | "setPaused" | "pauseAll"
 > &
   Partial<Pick<SessionQueue, "moved">>
 

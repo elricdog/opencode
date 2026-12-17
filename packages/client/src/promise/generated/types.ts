@@ -657,6 +657,7 @@ export type SessionInboxSynthetic = {
   id: SessionMessageID
   sessionID: SessionID
   time: { created: number }
+  paused: boolean
   type: "synthetic"
   payload: SessionInboxSyntheticPayload
   delivery: SessionInboxDelivery
@@ -666,6 +667,7 @@ export type SessionInboxCompaction = {
   id: SessionMessageID
   sessionID: SessionID
   time: { created: number }
+  paused: boolean
   type: "compaction"
   payload: SessionInboxCompactionPayload
   delivery: SessionInboxDelivery
@@ -1696,6 +1698,16 @@ export type SessionInboxDeliveryChanged = {
   durable: { aggregateID: string; seq: EventSeq; version: 1 }
   location?: LocationRef
   data: { sessionID: SessionID; inboxID: SessionMessageID; delivery: SessionInboxDelivery }
+}
+
+export type SessionInboxPaused = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.inbox.paused"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; inboxID?: SessionMessageID; paused: boolean }
 }
 
 export type SessionExecutionStarted = {
@@ -2768,6 +2780,7 @@ export type SessionInboxMove = {
   id: SessionMessageID
   sessionID: SessionID
   time: { created: number }
+  paused: boolean
   type: "move"
   delivery: SessionInboxDelivery
   payload: SessionInboxMovePayload
@@ -2860,6 +2873,7 @@ export type SessionInfo = {
   metadata?: SessionMetadata
   permissions?: PermissionRuleset
   revert?: SessionRevert
+  queuePaused?: boolean
   location: LocationPublicRef
 }
 
@@ -3176,6 +3190,7 @@ export type SessionInboxUser = {
   id: SessionMessageID
   sessionID: SessionID
   time: { created: number }
+  paused: boolean
   type: "user"
   payload: SessionInboxUserPayload
   delivery: SessionInboxDelivery
@@ -3460,6 +3475,7 @@ export type SessionEventDurable =
   | SessionInboxEnqueued
   | SessionInboxCancelled
   | SessionInboxDeliveryChanged
+  | SessionInboxPaused
   | SessionExecutionStarted
   | SessionExecutionSucceeded
   | SessionExecutionFailed
@@ -3520,6 +3536,7 @@ export type V2Event =
   | SessionInboxEnqueued
   | SessionInboxCancelled
   | SessionInboxDeliveryChanged
+  | SessionInboxPaused
   | SessionExecutionStarted
   | SessionExecutionSucceeded
   | SessionExecutionFailed
@@ -4212,10 +4229,15 @@ export type SessionInboxCancelOutput = void
 export type SessionInboxUpdateInput = {
   readonly sessionID: string
   readonly inboxID: string
-  readonly delivery: "steer" | "queue"
+  readonly delivery?: ("steer" | "queue") | undefined
+  readonly paused?: boolean | undefined
 }
 
 export type SessionInboxUpdateOutput = void
+
+export type SessionQueueUpdateInput = { readonly sessionID: string; readonly paused: boolean }
+
+export type SessionQueueUpdateOutput = void
 
 export type SessionGenerateInput = { readonly sessionID: string; readonly prompt: string }
 
@@ -4543,6 +4565,7 @@ export type ExperimentalSessionImportInput = {
         readonly more?: true
       }>
     }
+    readonly queuePaused?: boolean
     readonly location: { readonly directory: string }
   }
   readonly messages: ReadonlyArray<JsonValue>
@@ -5152,6 +5175,7 @@ export type EventSubscribeInput = {
         | "session.inbox.enqueued"
         | "session.inbox.cancelled"
         | "session.inbox.delivery.changed"
+        | "session.inbox.paused"
         | "session.execution.started"
         | "session.execution.succeeded"
         | "session.execution.failed"

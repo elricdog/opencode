@@ -36,6 +36,8 @@ export type QueueRow = {
   readonly quotes: number
   readonly attachments: number
   readonly pending?: boolean
+  // A paused row parks the queue at its head until resumed.
+  readonly paused: boolean
 }
 
 export type QueuePreview =
@@ -877,6 +879,7 @@ export function queuedPromptRows(
           ? edit.attachments
           : deduplicateAttached(queuedPromptFiles(item)).length + (presentation?.attachments.length ?? 0),
         pending: moves.some(([old, next]) => old === item.id || next === item.id) ? true : undefined,
+        paused: item.paused,
       },
     ]
   })

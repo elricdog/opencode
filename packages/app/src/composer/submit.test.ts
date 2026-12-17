@@ -209,6 +209,7 @@ function session(input: {
               sessionID: value.sessionID,
               time: { created: 0 },
               type: "user" as const,
+              paused: false,
               payload: { text: value.text },
               delivery: value.delivery ?? "steer",
             }

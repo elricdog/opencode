@@ -105,6 +105,7 @@ describe("contract hygiene", () => {
           type: "user",
           payload: { text: "hello" },
           delivery: "steer",
+          paused: false,
         }),
       ),
     ).toEqual({
@@ -114,6 +115,7 @@ describe("contract hygiene", () => {
       type: "user",
       payload: { text: "hello" },
       delivery: "steer",
+      paused: false,
     })
   })
 
@@ -228,7 +230,7 @@ describe("contract hygiene", () => {
 
   test("all session inbox item types accept both delivery modes", () => {
     const decode = Schema.decodeUnknownSync(SessionInbox.Info)
-    const base = { id: "msg_inbox", sessionID: "ses_inbox", time: { created: 1 } }
+    const base = { id: "msg_inbox", sessionID: "ses_inbox", time: { created: 1 }, paused: false }
     const move = {
       location: { directory: "/project" },
       projectID: "global",

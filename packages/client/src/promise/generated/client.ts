@@ -63,6 +63,8 @@ import type {
   SessionInboxCancelOutput,
   SessionInboxUpdateInput,
   SessionInboxUpdateOutput,
+  SessionQueueUpdateInput,
+  SessionQueueUpdateOutput,
   SessionGenerateInput,
   SessionGenerateOutput,
   SessionInterruptInput,
@@ -1024,9 +1026,23 @@ export function make(options: ClientOptions) {
             {
               method: "PATCH",
               path: `/api/session/${encodeURIComponent(input.sessionID)}/inbox/${encodeURIComponent(input.inboxID)}`,
-              body: { delivery: input["delivery"] },
+              body: { delivery: input["delivery"], paused: input["paused"] },
               successStatus: 204,
               declaredStatuses: [400, 401, 404, 409],
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      queue: {
+        update: (input: SessionQueueUpdateInput, requestOptions?: RequestOptions) =>
+          request<SessionQueueUpdateOutput>(
+            {
+              method: "PATCH",
+              path: `/api/session/${encodeURIComponent(input.sessionID)}/queue`,
+              body: { paused: input["paused"] },
+              successStatus: 204,
+              declaredStatuses: [400, 401, 404],
               empty: true,
             },
             requestOptions,

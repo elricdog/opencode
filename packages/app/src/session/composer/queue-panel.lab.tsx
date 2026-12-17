@@ -18,22 +18,24 @@ const plainRows: QueueRow[] = prompts.map((text, index) => ({
   text,
   quotes: 0,
   attachments: 0,
+  paused: false,
 }))
 
 const quote = { type: "quote" as const, text: "A failed send restores the draft, unless the user typed something new." }
 
 const contextRows: QueueRow[] = [
-  { id: "quote", text: "Update the queue context", quotes: 1, attachments: 2 },
-  { id: "quote-only", text: "", preview: quote, quotes: 2, attachments: 0 },
-  { id: "quote-comment", text: "", preview: { ...quote, comment: "Is this still true?" }, quotes: 0, attachments: 1 },
+  { id: "quote", text: "Update the queue context", quotes: 1, attachments: 2, paused: false },
+  { id: "quote-only", text: "", preview: quote, quotes: 2, attachments: 0, paused: false },
+  { id: "quote-comment", text: "", preview: { ...quote, comment: "Is this still true?" }, quotes: 0, attachments: 1, paused: false },
   {
     id: "note-only",
     text: "",
     preview: { type: "note", label: "Save button", icon: "select-element" },
     quotes: 0,
     attachments: 0,
+    paused: false,
   },
-  { id: "context-only", text: "", quotes: 0, attachments: 2 },
+  { id: "context-only", text: "", quotes: 0, attachments: 2, paused: false },
   ...plainRows.slice(5),
 ]
 
@@ -54,6 +56,9 @@ function QueuePreview(props: QueueArgs) {
     steer: async (id) => remove(id),
     remove: async (id) => remove(id),
     undo: remove,
+    paused: () => false,
+    setPaused: () => undefined,
+    pauseAll: () => undefined,
     edit: (id) => {
       if (props.pending) return false
       setState("editing", id)

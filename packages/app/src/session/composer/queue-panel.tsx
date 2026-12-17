@@ -96,11 +96,28 @@ export function SessionQueuePanel(props: { queue: SessionQueueView; hidden?: boo
         // Match the composer overlap so the scroll crop meets the input edge.
         classList={{ "pb-3": count() > 4, "pb-[18px]": count() <= 4 }}
       >
-        <Grow when={count() > 3} fade>
-          <div class="px-1.5 pt-1 pb-px text-[11px] font-[530] uppercase leading-[var(--line-height-tight)] tracking-[0.05px] text-v2-text-text-muted [font-variant-numeric:tabular-nums]">
-            {language.plural("session.queue.count", count())}
-          </div>
-        </Grow>
+        <div class="flex items-center gap-2 px-1.5 pt-1 pb-px">
+          <Show when={count() > 3}>
+            <span class="text-[11px] font-[530] uppercase leading-[var(--line-height-tight)] tracking-[0.05px] text-v2-text-text-muted [font-variant-numeric:tabular-nums]">
+              {language.plural("session.queue.count", count())}
+            </span>
+          </Show>
+          <span class="flex-1" />
+          <Tooltip
+            placement="top"
+            value={language.t(props.queue.paused() ? "session.queue.resume" : "session.queue.pause")}
+          >
+            <IconButton
+              data-action="session-queue-pause-all"
+              type="button"
+              class="rounded-sm"
+              variant="ghost-muted"
+              icon={<Icon name={props.queue.paused() ? "play" : "pause"} />}
+              aria-label={language.t(props.queue.paused() ? "session.queue.resume" : "session.queue.pause")}
+              onClick={() => props.queue.pauseAll(!props.queue.paused())}
+            />
+          </Tooltip>
+        </div>
         <DragDropProvider
           sensors={(defaults) => [
             ...defaults.filter((sensor) => sensor !== PointerSensor),
@@ -216,6 +233,7 @@ function SessionQueueRow(props: { queue: SessionQueueView; id: string; row: Queu
           classList={{
             "bg-v2-overlay-simple-overlay-hover": editing(),
             "opacity-60": sortable.isDragSource(),
+            "opacity-70": entry().paused && !editing(),
           }}
         >
           <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -334,6 +352,21 @@ function SessionQueueRow(props: { queue: SessionQueueView; id: string; row: Queu
               </Tooltip>
             </Show>
             <Show when={!entry().pending}>
+              <Tooltip
+                placement="top"
+                value={language.t(entry().paused ? "session.queue.resumeItem" : "session.queue.pauseItem")}
+              >
+                <IconButton
+                  data-action="session-queue-pause"
+                  type="button"
+                  class="rounded-sm"
+                  variant="ghost-muted"
+                  icon={<Icon name={entry().paused ? "play" : "pause"} />}
+                  disabled={props.queue.busy()}
+                  aria-label={language.t(entry().paused ? "session.queue.resumeItem" : "session.queue.pauseItem")}
+                  onClick={() => props.queue.setPaused(props.id, !entry().paused)}
+                />
+              </Tooltip>
               <Tooltip placement="top" value={language.t("session.queue.remove")}>
                 <IconButton
                   data-action="session-queue-remove"

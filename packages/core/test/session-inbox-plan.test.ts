@@ -6,17 +6,18 @@ import { SessionInbox } from "@opencode/core/session/inbox"
 import { SessionMessage } from "@opencode/core/session/message"
 import { SessionRunner } from "@opencode/core/session/runner/index"
 
-const prompt = (name: string, delivery: SessionInbox.Delivery) =>
-  ({ id: SessionMessage.ID.make(`msg_${name}`), type: "user", delivery }) as const
+const prompt = (name: string, delivery: SessionInbox.Delivery, paused = false) =>
+  ({ id: SessionMessage.ID.make(`msg_${name}`), type: "user", delivery, paused }) as const
 const synthetic = (name: string, delivery: SessionInbox.Delivery) =>
-  ({ id: SessionMessage.ID.make(`msg_${name}`), type: "synthetic", delivery }) as const
+  ({ id: SessionMessage.ID.make(`msg_${name}`), type: "synthetic", delivery, paused: false }) as const
 const compaction = (name: string, delivery: SessionInbox.Delivery) =>
-  ({ id: SessionMessage.ID.make(`msg_${name}`), type: "compaction", delivery }) as const
+  ({ id: SessionMessage.ID.make(`msg_${name}`), type: "compaction", delivery, paused: false }) as const
 const move = (name: string, delivery: SessionInbox.Delivery) =>
   ({
     id: SessionMessage.ID.make(`msg_${name}`),
     type: "move",
     delivery,
+    paused: false,
     payload: { location: Location.Ref.make({ directory: AbsolutePath.make("/moved") }), projectID: Project.ID.global },
   }) as const
 
@@ -94,6 +95,24 @@ describe("SessionInbox.plan", () => {
       expect(SessionInbox.plan(pending, "control")).toEqual({ _tag: "Control", item: control })
       expect(SessionInbox.plan(pending, "input")).toEqual({ _tag: "Control", item: control })
     }
+  })
+
+  test("a session pause parks the queue head without touching steers", () => {
+    expect(SessionInbox.plan([prompt("q", "queue"), prompt("s", "steer")], "input", true)).toEqual({
+      _tag: "Promote",
+      items: [prompt("s", "steer")],
+    })
+    expect(SessionInbox.plan([prompt("q", "queue")], "input", true)).toEqual({ _tag: "Parked" })
+    expect(SessionInbox.plan([compaction("qc", "queue")], "control", true)).toEqual({ _tag: "Parked" })
+  })
+
+  test("a paused item parks the queue at its head only", () => {
+    expect(SessionInbox.plan([prompt("q", "queue", true)], "input")).toEqual({ _tag: "Parked" })
+    // A paused row behind the head does not hold the queue until it reaches the head.
+    expect(SessionInbox.plan([prompt("q", "queue"), prompt("p", "queue", true)], "input")).toEqual({
+      _tag: "Promote",
+      items: [prompt("q", "queue")],
+    })
   })
 })
 

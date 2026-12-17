@@ -628,12 +628,29 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.inbox.update",
         Effect.fnUntraced(function* (ctx) {
-          return yield* pendingMutation(
-            ctx.payload.delivery === "steer"
-              ? session.steerInbox({ sessionID: ctx.params.sessionID, inboxID: ctx.params.inboxID })
-              : session.queueInbox({ sessionID: ctx.params.sessionID, inboxID: ctx.params.inboxID }),
-            `Pending input cannot change to ${ctx.payload.delivery}`,
-          )
+          const { delivery, paused } = ctx.payload
+          if (delivery)
+            yield* pendingMutation(
+              delivery === "steer"
+                ? session.steerInbox({ sessionID: ctx.params.sessionID, inboxID: ctx.params.inboxID })
+                : session.queueInbox({ sessionID: ctx.params.sessionID, inboxID: ctx.params.inboxID }),
+              `Pending input cannot change to ${delivery}`,
+            )
+          if (paused !== undefined)
+            yield* pendingMutation(
+              session.pauseInbox({ sessionID: ctx.params.sessionID, inboxID: ctx.params.inboxID, paused }),
+              "Pending input cannot change its pause",
+            )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.queue.update",
+        Effect.fnUntraced(function* (ctx) {
+          yield* session
+            .setQueuePaused({ sessionID: ctx.params.sessionID, paused: ctx.payload.paused })
+            .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          return HttpApiSchema.NoContent.make()
         }),
       )
       .handle(
