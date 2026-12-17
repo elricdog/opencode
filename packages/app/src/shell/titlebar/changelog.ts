@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.28",
+    date: "2026-12-17",
+    notes: [
+      "The new session dialog is wider and taller, with a proper header, a close button and roomier margins",
+    ],
+  },
+  {
     version: "1.12.27",
     date: "2026-12-17",
     notes: [

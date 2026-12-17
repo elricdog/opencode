@@ -1,6 +1,6 @@
 import { For, Show, createMemo } from "solid-js"
 import { createStore } from "solid-js/store"
-import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
+import { Dialog, DialogBody, DialogHeader, DialogTitle } from "@opencode/ui/dialog"
 import { Button } from "@opencode/ui/button"
 import { Icon } from "@opencode/ui/icon"
 import { TextInput } from "@opencode/ui/text-input"
@@ -34,7 +34,7 @@ type DialogState = {
 }
 
 /** One page of the picker lists, so many projects or groups keep the dialog at a readable size. */
-const PAGE_SIZE = 5
+const PAGE_SIZE = 8
 
 const pager = (page: number, pages: number) => ({
   page: Math.min(page, Math.max(0, pages - 1)),
@@ -136,9 +136,11 @@ export function DialogNewSession(props: {
   )
 
   return (
-    <Dialog class="new-session-dialog" size="tall" fit>
-      <DialogTitle>{language.t("dialog.newSession.title")}</DialogTitle>
-      <DialogBody class="flex flex-col gap-4 px-4 pb-4">
+    <Dialog class="new-session-dialog" size="large" fit>
+      <DialogHeader>
+        <DialogTitle>{language.t("dialog.newSession.title")}</DialogTitle>
+      </DialogHeader>
+      <DialogBody class="flex flex-col gap-5 px-5 pb-5">
         <div class="flex flex-col gap-2">
           <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
             {language.t("dialog.newSession.name")}
@@ -157,7 +159,7 @@ export function DialogNewSession(props: {
           <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
             {language.t("dialog.newSession.project")}
           </span>
-          <MenuScroll class="max-h-[180px] rounded-[6px] border border-v2-border-border-base">
+          <MenuScroll class="max-h-[280px] rounded-[6px] border border-v2-border-border-base">
             <div class="flex flex-col p-1" data-slot="menu-scroll-content">
               <For each={visibleProjects()}>
                 {(project) => {
