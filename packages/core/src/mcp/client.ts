@@ -413,9 +413,13 @@ export const connect = Effect.fnUntraced(function* (options: ConnectOptions) {
   const streams = new Map<string, OpenStream>()
 
   // The SDK fails pending requests with a bare "Connection closed"; the transport error before it says why.
+  // A pinned server that exits during the era probe fails negotiation the same way, and its exit reason is
+  // the only thing that says why the server never offered the pinned version.
   let lastError: string | undefined
   const explain = (error: unknown) =>
-    error instanceof SdkError && error.code === SdkErrorCode.ConnectionClosed && lastError
+    error instanceof SdkError &&
+    (error.code === SdkErrorCode.ConnectionClosed || error.code === SdkErrorCode.EraNegotiationFailed) &&
+    lastError
       ? `${describe(error)}: ${lastError}`
       : describe(error)
 
