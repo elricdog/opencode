@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.27",
+    date: "2026-12-17",
+    notes: [
+      "Bundled MCP servers get a five-minute first-run window so a cold npx/uvx download completes, and the extensions toggle waits it out instead of aborting the connect",
+    ],
+  },
+  {
     version: "1.12.26",
     date: "2026-12-17",
     notes: ["The ServerIA settings row names every tool that uses the key and says the key is entered here by the user"],
