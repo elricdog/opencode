@@ -2004,7 +2004,8 @@ export const dict = {
   "settings.about.notices.nerdFonts": "Les icones de terminal a OpenMono.",
   "settings.serveria.section.title": "ServerIA",
   "settings.serveria.row.title": "Clau d'API",
-  "settings.serveria.row.description": "L'utilitzen el repositori de sessions, el correu i les integracions de docs. El servei en segon pla la llegeix en iniciar-se; reinicieu l'aplicació després de canviar-la.",
+  "settings.serveria.row.description":
+    "Totes les eines de ServerIA que necessiten clau — cerca web, correu, repositori de sessions i docs — utilitzen la clau que introduïu aquí. Introduïu-la vosaltres mateixos: es queda en aquest dispositiu i el servei en segon pla la llegeix en iniciar-se; reinicieu l'aplicació després de canviar-la.",
   "settings.serveria.row.placeholder": "Clau d'API de ServerIA",
   "settings.serveria.row.show": "Mostra",
   "settings.serveria.row.hide": "Amaga",

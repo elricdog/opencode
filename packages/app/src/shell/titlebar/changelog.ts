@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.26",
+    date: "2026-12-17",
+    notes: ["The ServerIA settings row names every tool that uses the key and says the key is entered here by the user"],
+  },
+  {
     version: "1.12.25",
     date: "2026-12-17",
     notes: ["The new session wordmark reads SMIOpenCode"],

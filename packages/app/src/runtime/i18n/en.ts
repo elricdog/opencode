@@ -1220,7 +1220,7 @@ export const dict = {
   "settings.serveria.section.title": "ServerIA",
   "settings.serveria.row.title": "API key",
   "settings.serveria.row.description":
-    "Used by the session repository, mail and docs integrations. The background service reads it at start; restart the app after changing it.",
+    "Every ServerIA tool that needs a key — web search, mail, the session repository and docs — uses the key you enter here. Enter it yourself: it stays on this device and the background service reads it at start; restart the app after changing it.",
   "settings.serveria.row.placeholder": "ServerIA API key",
   "settings.serveria.row.show": "Show",
   "settings.serveria.row.hide": "Hide",

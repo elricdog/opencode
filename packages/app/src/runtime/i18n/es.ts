@@ -2065,7 +2065,8 @@ export const dict = {
   "settings.about.forkCredit": "SMIOpenCode es un fork de OpenCode creado por SMI2000",
   "settings.serveria.section.title": "ServerIA",
   "settings.serveria.row.title": "Clave de API",
-  "settings.serveria.row.description": "La usan el repositorio de sesiones, el correo y las integraciones de docs. El servicio en segundo plano la lee al iniciarse; reinicia la aplicación después de cambiarla.",
+  "settings.serveria.row.description":
+    "Todas las herramientas de ServerIA que necesitan clave — búsqueda web, correo, el repositorio de sesiones y docs — usan la clave que introduce aquí. Introdúzcala usted mismo: se queda en este dispositivo y el servicio en segundo plano la lee al iniciarse; reinicie la aplicación después de cambiarla.",
   "settings.serveria.row.placeholder": "Clave de API de ServerIA",
   "settings.serveria.row.show": "Mostrar",
   "settings.serveria.row.hide": "Ocultar",
