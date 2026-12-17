@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.36",
+    date: "2026-12-17",
+    notes: [
+      "Moderators can edit report text, edits and deletes email the project inbox and the author, posters can leave an email for status notifications, and the list paginates so the panel never outgrows the screen",
+    ],
+  },
+  {
     version: "1.12.35",
     date: "2026-12-17",
     notes: [

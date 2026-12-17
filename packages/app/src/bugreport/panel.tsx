@@ -10,7 +10,7 @@ import { Textarea } from "@opencode/ui/textarea"
 import { TextInput } from "@opencode/ui/text-input"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { useDialog } from "@opencode/ui/context/dialog"
-import type { ExperimentalBugreportListOutput } from "@opencode/client/promise"
+import type { ExperimentalBugreportListOutput, ExperimentalBugreportPublishInput } from "@opencode/client/promise"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { ServerApi } from "@/runtime/server/api"
 import { errorMessage } from "@/shell/layout/helpers"
@@ -21,18 +21,26 @@ type Report = ExperimentalBugreportListOutput["reports"][number]
 
 const STATUSES = ["applied", "done", "rejected", "resolved"] as const
 
-// The moderation key and the last poster name survive restarts; the key is a shared fixed password,
-// not a personal secret, so the renderer's local storage is the right home for it.
+// One page keeps the panel inside its 70vh box no matter how many reports accumulate.
+const PAGE_SIZE = 20
+
+// The moderation key, the last poster name and the last contact email survive restarts; the key is a
+// shared fixed password, not a personal secret, so the renderer's local storage is the right home.
 const ADMIN_STORE = "smio.bugreport.admin"
 
 const AUTHOR_STORE = "smio.bugreport.author"
 
+const EMAIL_STORE = "smio.bugreport.email"
+
 type PanelState = {
   status: "loading" | "ready" | "failed"
   reports: Report[]
+  total: number
+  page: number
   message?: string
   text: string
   author: string
+  email: string
   sending: boolean
   adminKey?: string
   busyId?: string
@@ -41,8 +49,11 @@ type PanelState = {
 const initial = (): PanelState => ({
   status: "loading",
   reports: [],
+  total: 0,
+  page: 0,
   text: "",
   author: localStorage.getItem(AUTHOR_STORE) ?? "",
+  email: localStorage.getItem(EMAIL_STORE) ?? "",
   sending: false,
   adminKey: localStorage.getItem(ADMIN_STORE) ?? undefined,
 })
@@ -58,19 +69,29 @@ export function BugReportPanel(props: {
   const language = useLanguage()
   const [state, setState] = createStore<PanelState>(initial())
 
-  const load = () =>
+  // One page in flight at a time; a late answer for an older page is dropped.
+  const load = (page: number) => {
+    setState({ page })
     void props.api.experimental.bugreport
-      .list()
-      .then((data) => setState({ status: "ready", reports: data.reports }))
-      .catch((cause: unknown) =>
+      .list({ limit: PAGE_SIZE, offset: page * PAGE_SIZE })
+      .then((data) => {
+        if (state.page !== page) return
+        setState({ status: "ready", reports: data.reports, total: data.total })
+      })
+      .catch((cause: unknown) => {
+        if (state.page !== page) return
         setState({
           status: "failed",
           reports: [],
+          total: 0,
           message: errorMessage(cause, language.t("bugreport.failed")),
-        }),
-      )
+        })
+      })
+  }
 
-  createEffect(load)
+  createEffect(() => load(0))
+
+  const pages = () => Math.max(1, Math.ceil(state.total / PAGE_SIZE))
 
   const send = () => {
     const text = state.text.trim()
@@ -78,17 +99,22 @@ export function BugReportPanel(props: {
     if (state.sending || !text) return
 
     const author = state.author.trim()
+    const email = state.email.trim()
+    // undefined keys are omitted on encode, so the schema's optional fields stay absent when empty.
+    const payload: ExperimentalBugreportPublishInput = { text, author: author || undefined, email: email || undefined }
 
     setState({ sending: true })
     void props.api.experimental.bugreport
-      .publish(author ? { text, author } : { text })
+      .publish(payload)
       .then(() => {
         setState({ sending: false, text: "" })
 
         if (author) localStorage.setItem(AUTHOR_STORE, author)
 
+        if (email) localStorage.setItem(EMAIL_STORE, email)
+
         showToast({ variant: "success", icon: "circle-check", title: language.t("bugreport.sent") })
-        load()
+        load(0)
       })
       .catch((cause: unknown) => {
         setState({ sending: false })
@@ -109,7 +135,7 @@ export function BugReportPanel(props: {
       .update({ id: report.id, status, adminKey: key })
       .then(() => {
         showToast({ variant: "success", icon: "circle-check", title: language.t("bugreport.updated") })
-        load()
+        load(state.page)
       })
       .catch((cause: unknown) =>
         showToast({
@@ -132,7 +158,25 @@ export function BugReportPanel(props: {
         adminKey={key}
         onDeleted={() => {
           showToast({ variant: "success", icon: "circle-check", title: language.t("bugreport.deleted") })
-          load()
+          load(state.page)
+        }}
+      />
+    ))
+  }
+
+  const edit = (report: Report) => {
+    const key = state.adminKey
+
+    if (!key) return
+
+    dialog.show(() => (
+      <DialogEditReport
+        api={props.api}
+        report={report}
+        adminKey={key}
+        onSaved={() => {
+          showToast({ variant: "success", icon: "circle-check", title: language.t("bugreport.edited") })
+          load(state.page)
         }}
       />
     ))
@@ -157,7 +201,7 @@ export function BugReportPanel(props: {
               variant="ghost-muted"
               size="large"
               icon={<Icon name="refresh" />}
-              onClick={load}
+              onClick={() => load(state.page)}
               aria-label={language.t("bugreport.refresh")}
             />
           </Tooltip>
@@ -217,6 +261,15 @@ export function BugReportPanel(props: {
             aria-label={language.t("bugreport.author")}
             disabled={state.sending}
           />
+          <TextInput
+            class="min-w-0 flex-1"
+            type="text"
+            value={state.email}
+            onInput={(event) => setState({ email: event.currentTarget.value })}
+            placeholder={language.t("bugreport.email")}
+            aria-label={language.t("bugreport.email")}
+            disabled={state.sending}
+          />
           <Button
             type="button"
             variant="contrast"
@@ -228,6 +281,31 @@ export function BugReportPanel(props: {
           </Button>
         </div>
       </div>
+      <Show when={pages() > 1}>
+        <div class="bugreport-pager">
+          <IconButton
+            type="button"
+            variant="ghost-muted"
+            size="small"
+            icon={<Icon name="arrow-left" />}
+            disabled={state.page === 0 || state.status !== "ready"}
+            onClick={() => load(state.page - 1)}
+            aria-label={language.t("bugreport.page.prev")}
+          />
+          <span class="bugreport-pager-label">
+            {language.t("bugreport.page", { page: state.page + 1, total: pages() })}
+          </span>
+          <IconButton
+            type="button"
+            variant="ghost-muted"
+            size="small"
+            icon={<Icon name="arrow-right" />}
+            disabled={state.page + 1 >= pages() || state.status !== "ready"}
+            onClick={() => load(state.page + 1)}
+            aria-label={language.t("bugreport.page.next")}
+          />
+        </div>
+      </Show>
       <div class="bugreport-list" data-scrollable>
         <Show
           when={state.status === "ready"}
@@ -274,6 +352,7 @@ export function BugReportPanel(props: {
                         />
                         <Menu.Portal>
                           <Menu.Content class="min-w-[140px]">
+                            <Menu.Item onSelect={() => edit(report)}>{language.t("bugreport.edit")}</Menu.Item>
                             <For each={STATUSES}>
                               {(status) => (
                                 <Menu.Item onSelect={() => mark(report, status)}>
@@ -394,6 +473,58 @@ function DialogDeleteReport(props: {
           </Button>
           <Button type="button" variant="danger" disabled={deleting()} onClick={del}>
             {language.t("bugreport.delete")}
+          </Button>
+        </div>
+      </DialogBody>
+    </Dialog>
+  )
+}
+
+function DialogEditReport(props: { api: ServerApi; report: Report; adminKey: string; onSaved: () => void }) {
+  const dialog = useDialog()
+  const language = useLanguage()
+  const [text, setText] = createSignal(props.report.text)
+  const [saving, setSaving] = createSignal(false)
+  const [error, setError] = createSignal<string>()
+
+  const save = () => {
+    const value = text().trim()
+
+    if (!value || saving()) return
+
+    setSaving(true)
+    void props.api.experimental.bugreport
+      .update({ id: props.report.id, text: value, adminKey: props.adminKey })
+      .then(() => {
+        dialog.close()
+        props.onSaved()
+      })
+      .catch((cause: unknown) => {
+        setSaving(false)
+        setError(errorMessage(cause, language.t("bugreport.edit.failed")))
+      })
+  }
+
+  return (
+    <Dialog fit>
+      <DialogTitle>{language.t("bugreport.edit.title")}</DialogTitle>
+      <DialogBody class="flex flex-col gap-3">
+        <Textarea
+          value={text()}
+          onInput={(event) => setText(event.currentTarget.value)}
+          aria-label={language.t("bugreport.edit.title")}
+          rows={6}
+          disabled={saving()}
+        />
+        <Show when={error()}>
+          <p class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">{error()}</p>
+        </Show>
+        <div class="flex items-center justify-end gap-2">
+          <Button type="button" variant="ghost-muted" onClick={() => dialog.close()}>
+            {language.t("common.cancel")}
+          </Button>
+          <Button type="button" variant="contrast" disabled={saving() || !text().trim()} onClick={save}>
+            {language.t("bugreport.edit.save")}
           </Button>
         </div>
       </DialogBody>

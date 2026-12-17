@@ -285,6 +285,7 @@ import type {
   ExperimentalRepositoryPublishOutput,
   ExperimentalRepositoryDeleteInput,
   ExperimentalRepositoryDeleteOutput,
+  ExperimentalBugreportListInput,
   ExperimentalBugreportListOutput,
   ExperimentalBugreportPublishInput,
   ExperimentalBugreportPublishOutput,
@@ -1951,11 +1952,12 @@ export function make(options: ClientOptions) {
           ).then((value) => value.data),
       },
       bugreport: {
-        list: (requestOptions?: RequestOptions) =>
+        list: (input: ExperimentalBugreportListInput, requestOptions?: RequestOptions) =>
           request<{ readonly data: ExperimentalBugreportListOutput }>(
             {
               method: "GET",
               path: `/api/experimental/bugreport/list`,
+              query: { limit: input["limit"], offset: input["offset"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,
@@ -1967,7 +1969,7 @@ export function make(options: ClientOptions) {
             {
               method: "POST",
               path: `/api/experimental/bugreport/publish`,
-              body: { text: input["text"], author: input["author"] },
+              body: { text: input["text"], author: input["author"], email: input["email"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,
@@ -1979,7 +1981,7 @@ export function make(options: ClientOptions) {
             {
               method: "POST",
               path: `/api/experimental/bugreport/update`,
-              body: { id: input["id"], status: input["status"], adminKey: input["adminKey"] },
+              body: { id: input["id"], status: input["status"], text: input["text"], adminKey: input["adminKey"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,

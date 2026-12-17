@@ -283,6 +283,7 @@ import type {
   ExperimentalRepositoryPublishOutput,
   ExperimentalRepositoryDeleteInput,
   ExperimentalRepositoryDeleteOutput,
+  ExperimentalBugreportListInput,
   ExperimentalBugreportListOutput,
   ExperimentalBugreportPublishInput,
   ExperimentalBugreportPublishOutput,
@@ -1940,18 +1941,21 @@ const EndpointExperimentalRepositoryDelete =
       ),
     )
 
-const EndpointExperimentalBugreportList = (raw: RawClient["server.experimental"]) => () =>
-  preserveEffect<ExperimentalBugreportListOutput>()(
-    raw["bugreport.list"]({}).pipe(
-      Effect.mapError(mapClientError),
-      Effect.map((value) => value.data),
-    ),
-  )
+const EndpointExperimentalBugreportList =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalBugreportListInput) =>
+    preserveEffect<ExperimentalBugreportListOutput>()(
+      raw["bugreport.list"]({ query: { limit: input["limit"], offset: input["offset"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
 
 const EndpointExperimentalBugreportPublish =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalBugreportPublishInput) =>
     preserveEffect<ExperimentalBugreportPublishOutput>()(
-      raw["bugreport.publish"]({ payload: { text: input["text"], author: input["author"] } }).pipe(
+      raw["bugreport.publish"]({
+        payload: { text: input["text"], author: input["author"], email: input["email"] },
+      }).pipe(
         Effect.mapError(mapClientError),
         Effect.map((value) => value.data),
       ),
@@ -1961,7 +1965,7 @@ const EndpointExperimentalBugreportUpdate =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalBugreportUpdateInput) =>
     preserveEffect<ExperimentalBugreportUpdateOutput>()(
       raw["bugreport.update"]({
-        payload: { id: input["id"], status: input["status"], adminKey: input["adminKey"] },
+        payload: { id: input["id"], status: input["status"], text: input["text"], adminKey: input["adminKey"] },
       }).pipe(
         Effect.mapError(mapClientError),
         Effect.map((value) => value.data),

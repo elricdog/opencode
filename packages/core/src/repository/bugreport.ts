@@ -54,12 +54,17 @@ const call = <A>(path: string, init: RequestInit, key: string, decode: (body: st
     })
   })
 
-export const list = Effect.fn("ServeriaBugReport.list")(function* () {
+export const list = Effect.fn("ServeriaBugReport.list")(function* (limit: number, offset: number) {
   const key = yield* ServeriaKey.resolve()
 
   if (!key) return yield* Effect.fail(new MissingKeyError())
 
-  return yield* call("/reports/list", { method: "GET" }, key, (text) => JSON.parse(text) as BugReport.Listing)
+  return yield* call(
+    `/reports/list?limit=${limit}&offset=${offset}`,
+    { method: "GET" },
+    key,
+    (text) => JSON.parse(text) as BugReport.Listing,
+  )
 })
 
 export const publish = Effect.fn("ServeriaBugReport.publish")(function* (input: BugReport.Publish) {
@@ -77,12 +82,13 @@ export const publish = Effect.fn("ServeriaBugReport.publish")(function* (input: 
 
 export const update = Effect.fn("ServeriaBugReport.update")(function* (input: {
   id: string
-  status: BugReport.Status
+  status?: BugReport.Status
+  text?: string
   adminKey: string
 }) {
   return yield* call(
     "/reports/update",
-    { method: "POST", body: JSON.stringify({ id: input.id, status: input.status }) },
+    { method: "POST", body: JSON.stringify(input) },
     input.adminKey,
     (text) => JSON.parse(text) as BugReport.Report,
   )

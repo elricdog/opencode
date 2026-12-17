@@ -156,8 +156,10 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handle("repository.delete", Effect.fnUntraced(function* (ctx) {
         return { data: yield* ServeriaRepository.del(ctx.query.id).pipe(Effect.mapError(repositoryError)) }
       }))
-      .handle("bugreport.list", Effect.fnUntraced(function* () {
-        return { data: yield* ServeriaBugReport.list().pipe(Effect.mapError(bugReportError)) }
+      .handle("bugreport.list", Effect.fnUntraced(function* (ctx) {
+        return {
+          data: yield* ServeriaBugReport.list(ctx.query.limit, ctx.query.offset).pipe(Effect.mapError(bugReportError)),
+        }
       }))
       .handle("bugreport.publish", Effect.fnUntraced(function* (ctx) {
         return { data: yield* ServeriaBugReport.publish(ctx.payload).pipe(Effect.mapError(bugReportError)) }

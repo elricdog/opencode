@@ -54,6 +54,20 @@
   gap: 6px;
 }
 
+.bugreport-pager {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bugreport-pager-label {
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-muted);
+}
+
 .bugreport-list {
   display: flex;
   min-height: 0;

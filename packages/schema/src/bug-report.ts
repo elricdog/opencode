@@ -20,15 +20,26 @@ export const Report = Schema.Struct({
   statusAt: optional(Schema.Finite),
 })
 
-/** What a poster sends: the comment plus an optional name. The server stamps the id, time, instance and status. */
+/** What a poster sends: the comment, an optional name and an optional email for notifications. The server stamps the id, time, instance and status. */
 export interface Publish extends Schema.Schema.Type<typeof Publish> {}
 export const Publish = Schema.Struct({
   text: Schema.String,
   author: optional(Schema.String),
+  email: optional(Schema.String),
 })
 
-/** The list answer carries every report, newest first; the texts are short. */
+/** The list answer carries one page of reports, newest first, plus the total for pagination. */
 export interface Listing extends Schema.Schema.Type<typeof Listing> {}
 export const Listing = Schema.Struct({
   reports: Schema.Array(Report),
+  total: Schema.Finite,
+})
+
+/** A moderation change: mark a status, edit the text, or both. */
+export interface Update extends Schema.Schema.Type<typeof Update> {}
+export const Update = Schema.Struct({
+  id: Schema.String,
+  status: optional(Status),
+  text: optional(Schema.String),
+  adminKey: Schema.String,
 })

@@ -5483,6 +5483,8 @@ export type ExperimentalRepositoryDeleteOutput = {
   }
 }["data"]
 
+export type ExperimentalBugreportListInput = { readonly limit: number; readonly offset: number }
+
 export type ExperimentalBugreportListOutput = {
   data: {
     reports: Array<{
@@ -5494,10 +5496,15 @@ export type ExperimentalBugreportListOutput = {
       status: "open" | "applied" | "done" | "rejected" | "resolved"
       statusAt?: number
     }>
+    total: number
   }
 }["data"]
 
-export type ExperimentalBugreportPublishInput = { readonly text: string; readonly author?: string | undefined }
+export type ExperimentalBugreportPublishInput = {
+  readonly text: string
+  readonly author?: string | undefined
+  readonly email?: string | undefined
+}
 
 export type ExperimentalBugreportPublishOutput = {
   data: {
@@ -5513,7 +5520,8 @@ export type ExperimentalBugreportPublishOutput = {
 
 export type ExperimentalBugreportUpdateInput = {
   readonly id: string
-  readonly status: "open" | "applied" | "done" | "rejected" | "resolved"
+  readonly status?: "open" | "applied" | "done" | "rejected" | "resolved" | undefined
+  readonly text?: string | undefined
   readonly adminKey: string
 }
 

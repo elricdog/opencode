@@ -13,11 +13,12 @@ const annotate = (identifier: string, summary: string, description: string) =>
     transform: (operation) => ({ ...operation, tags: ["experimental"] }),
   })
 
-/** The shared bug list: everyone posts and reads; only the moderation key marks or deletes. */
+/** The shared bug list: everyone posts and reads; only the moderation key marks, edits or deletes. */
 export const BugReportListEndpoint = HttpApiEndpoint.get("bugreport.list", "/api/experimental/bugreport/list", {
+  query: Schema.Struct({ limit: Schema.Int, offset: Schema.Int }),
   success: Schema.Struct({ data: BugReport.Listing }),
   error: [ServiceUnavailableError],
-}).annotateMerge(annotate("list", "List bug reports", "List the shared SMIOpenCode bug reports, newest first."))
+}).annotateMerge(annotate("list", "List bug reports", "List one page of the shared SMIOpenCode bug reports, newest first."))
 
 export const BugReportPublishEndpoint = HttpApiEndpoint.post(
   "bugreport.publish",
@@ -33,11 +34,11 @@ export const BugReportUpdateEndpoint = HttpApiEndpoint.post(
   "bugreport.update",
   "/api/experimental/bugreport/update",
   {
-    payload: Schema.Struct({ id: Schema.String, status: BugReport.Status, adminKey: Schema.String }),
+    payload: BugReport.Update,
     success: Schema.Struct({ data: BugReport.Report }),
     error: [InvalidRequestError, ServiceUnavailableError],
   },
-).annotateMerge(annotate("update", "Mark a bug report", "Mark one report with a moderation status."))
+).annotateMerge(annotate("update", "Mark or edit a bug report", "Mark one report with a moderation status or edit its text."))
 
 export const BugReportDeleteEndpoint = HttpApiEndpoint.post(
   "bugreport.delete",
