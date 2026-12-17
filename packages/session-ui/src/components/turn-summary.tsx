@@ -286,11 +286,14 @@ function TurnDiffPanel(props: {
   }
 
   createEffect(() => {
-    const element = panelRef
+    if (!panelRef) return
 
-    if (!element) return
-
+    // Read the live panel node when the press lands: a re-created panel must still count its own clicks as inside.
     const dismiss = (event: PointerEvent) => {
+      const element = panelRef
+
+      if (!element) return
+
       if (!(event.target instanceof Node) || !element.contains(event.target)) props.onClose()
     }
 
