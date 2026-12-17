@@ -1,0 +1,34 @@
+export * as BugReport from "./bug-report.js"
+
+import { Schema } from "effect"
+import { optional } from "./schema.js"
+
+/** The lifecycle of a shared report: open when posted, then marked by a moderator. */
+export const Status = Schema.Literals(["open", "applied", "done", "rejected", "resolved"])
+
+export type Status = typeof Status.Type
+
+/** One bug report or request posted from any SMIOpenCode instance to the shared list. */
+export interface Report extends Schema.Schema.Type<typeof Report> {}
+export const Report = Schema.Struct({
+  id: Schema.String,
+  text: Schema.String,
+  author: optional(Schema.String),
+  instance: optional(Schema.String),
+  createdAt: Schema.Finite,
+  status: Status,
+  statusAt: optional(Schema.Finite),
+})
+
+/** What a poster sends: the comment plus an optional name. The server stamps the id, time, instance and status. */
+export interface Publish extends Schema.Schema.Type<typeof Publish> {}
+export const Publish = Schema.Struct({
+  text: Schema.String,
+  author: optional(Schema.String),
+})
+
+/** The list answer carries every report, newest first; the texts are short. */
+export interface Listing extends Schema.Schema.Type<typeof Listing> {}
+export const Listing = Schema.Struct({
+  reports: Schema.Array(Report),
+})

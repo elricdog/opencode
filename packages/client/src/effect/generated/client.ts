@@ -283,6 +283,15 @@ import type {
   ExperimentalRepositoryPublishOutput,
   ExperimentalRepositoryDeleteInput,
   ExperimentalRepositoryDeleteOutput,
+  ExperimentalBugreportListOutput,
+  ExperimentalBugreportPublishInput,
+  ExperimentalBugreportPublishOutput,
+  ExperimentalBugreportUpdateInput,
+  ExperimentalBugreportUpdateOutput,
+  ExperimentalBugreportDeleteInput,
+  ExperimentalBugreportDeleteOutput,
+  ExperimentalBugreportVerifyInput,
+  ExperimentalBugreportVerifyOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -1931,6 +1940,52 @@ const EndpointExperimentalRepositoryDelete =
       ),
     )
 
+const EndpointExperimentalBugreportList = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalBugreportListOutput>()(
+    raw["bugreport.list"]({}).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointExperimentalBugreportPublish =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalBugreportPublishInput) =>
+    preserveEffect<ExperimentalBugreportPublishOutput>()(
+      raw["bugreport.publish"]({ payload: { text: input["text"], author: input["author"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalBugreportUpdate =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalBugreportUpdateInput) =>
+    preserveEffect<ExperimentalBugreportUpdateOutput>()(
+      raw["bugreport.update"]({
+        payload: { id: input["id"], status: input["status"], adminKey: input["adminKey"] },
+      }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalBugreportDelete =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalBugreportDeleteInput) =>
+    preserveEffect<ExperimentalBugreportDeleteOutput>()(
+      raw["bugreport.delete"]({ payload: { id: input["id"], adminKey: input["adminKey"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalBugreportVerify =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalBugreportVerifyInput) =>
+    preserveEffect<ExperimentalBugreportVerifyOutput>()(
+      raw["bugreport.verify"]({ payload: { adminKey: input["adminKey"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
 const EndpointExperimentalDocsExtract =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalDocsExtractInput) =>
     preserveEffect<ExperimentalDocsExtractOutput>()(
@@ -2351,6 +2406,13 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     get: EndpointExperimentalRepositoryGet(raw),
     publish: EndpointExperimentalRepositoryPublish(raw),
     delete: EndpointExperimentalRepositoryDelete(raw),
+  },
+  bugreport: {
+    list: EndpointExperimentalBugreportList(raw),
+    publish: EndpointExperimentalBugreportPublish(raw),
+    update: EndpointExperimentalBugreportUpdate(raw),
+    delete: EndpointExperimentalBugreportDelete(raw),
+    verify: EndpointExperimentalBugreportVerify(raw),
   },
   docs: { extract: EndpointExperimentalDocsExtract(raw) },
   automation: {

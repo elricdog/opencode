@@ -5483,6 +5483,60 @@ export type ExperimentalRepositoryDeleteOutput = {
   }
 }["data"]
 
+export type ExperimentalBugreportListOutput = {
+  data: {
+    reports: Array<{
+      id: string
+      text: string
+      author?: string
+      instance?: string
+      createdAt: number
+      status: "open" | "applied" | "done" | "rejected" | "resolved"
+      statusAt?: number
+    }>
+  }
+}["data"]
+
+export type ExperimentalBugreportPublishInput = { readonly text: string; readonly author?: string | undefined }
+
+export type ExperimentalBugreportPublishOutput = {
+  data: {
+    id: string
+    text: string
+    author?: string
+    instance?: string
+    createdAt: number
+    status: "open" | "applied" | "done" | "rejected" | "resolved"
+    statusAt?: number
+  }
+}["data"]
+
+export type ExperimentalBugreportUpdateInput = {
+  readonly id: string
+  readonly status: "open" | "applied" | "done" | "rejected" | "resolved"
+  readonly adminKey: string
+}
+
+export type ExperimentalBugreportUpdateOutput = {
+  data: {
+    id: string
+    text: string
+    author?: string
+    instance?: string
+    createdAt: number
+    status: "open" | "applied" | "done" | "rejected" | "resolved"
+    statusAt?: number
+  }
+}["data"]
+
+export type ExperimentalBugreportDeleteInput = { readonly id: string; readonly adminKey: string }
+
+export type ExperimentalBugreportDeleteOutput = { data: { id: string } }["data"]
+
+export type ExperimentalBugreportVerifyInput = { readonly adminKey: string }
+
+export type ExperimentalBugreportVerifyOutput = { data: { ok: boolean } }["data"]
+
 export type ExperimentalDocsExtractInput = {
   readonly name: string
   readonly data_b64: string

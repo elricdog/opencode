@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.29",
+    date: "2026-12-17",
+    notes: [
+      "The titlebar gains a Bugs Report button: a floating panel to post a bug or request, read every instance's shared list newest first, and mark or delete entries after the moderation login",
+    ],
+  },
+  {
     version: "1.12.28",
     date: "2026-12-17",
     notes: [

@@ -1,0 +1,141 @@
+/* The floating bugs report panel: the same surface treatment as the titlebar changelog popover. */
+.bugreport-panel {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  width: 520px;
+  max-width: calc(100vw - 16px);
+  max-height: 70vh;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 12px;
+  background: var(--v2-background-bg-layer-01);
+  box-shadow: var(--v2-elevation-overlay);
+}
+
+.bugreport-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bugreport-title {
+  font-weight: 530;
+  font-size: 13px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-base);
+}
+
+.bugreport-moderating {
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-accent);
+}
+
+.bugreport-headactions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.bugreport-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bugreport-sendrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bugreport-list {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.bugreport-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 8px;
+}
+
+.bugreport-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-base);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bugreport-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bugreport-when {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-muted);
+}
+
+.bugreport-status {
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+}
+
+.bugreport-status-open {
+  color: var(--v2-text-text-muted);
+}
+
+.bugreport-status-applied {
+  color: var(--v2-text-text-accent);
+}
+
+.bugreport-status-done {
+  color: var(--v2-text-text-strong);
+}
+
+.bugreport-status-rejected {
+  color: var(--v2-text-text-faint);
+}
+
+.bugreport-status-resolved {
+  color: var(--v2-text-text-accent);
+}
+
+.bugreport-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 0;
+}
+
+.bugreport-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-muted);
+  text-align: center;
+}

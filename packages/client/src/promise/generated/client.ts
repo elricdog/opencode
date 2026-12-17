@@ -285,6 +285,15 @@ import type {
   ExperimentalRepositoryPublishOutput,
   ExperimentalRepositoryDeleteInput,
   ExperimentalRepositoryDeleteOutput,
+  ExperimentalBugreportListOutput,
+  ExperimentalBugreportPublishInput,
+  ExperimentalBugreportPublishOutput,
+  ExperimentalBugreportUpdateInput,
+  ExperimentalBugreportUpdateOutput,
+  ExperimentalBugreportDeleteInput,
+  ExperimentalBugreportDeleteOutput,
+  ExperimentalBugreportVerifyInput,
+  ExperimentalBugreportVerifyOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -1934,6 +1943,67 @@ export function make(options: ClientOptions) {
               method: "DELETE",
               path: `/api/experimental/repository/delete`,
               query: { id: input["id"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+      },
+      bugreport: {
+        list: (requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalBugreportListOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/bugreport/list`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        publish: (input: ExperimentalBugreportPublishInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalBugreportPublishOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/bugreport/publish`,
+              body: { text: input["text"], author: input["author"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        update: (input: ExperimentalBugreportUpdateInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalBugreportUpdateOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/bugreport/update`,
+              body: { id: input["id"], status: input["status"], adminKey: input["adminKey"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        delete: (input: ExperimentalBugreportDeleteInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalBugreportDeleteOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/bugreport/delete`,
+              body: { id: input["id"], adminKey: input["adminKey"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        verify: (input: ExperimentalBugreportVerifyInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalBugreportVerifyOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/bugreport/verify`,
+              body: { adminKey: input["adminKey"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,

@@ -2,6 +2,7 @@ import { ServerHandoff } from "@opencode/core/codemode/handoff-signal"
 import { ServeriaDocs } from "@opencode/core/docs/serveria"
 import { ServeriaMail } from "@opencode/core/mail/serveria"
 import { ServeriaRepository } from "@opencode/core/repository/serveria"
+import { ServeriaBugReport } from "@opencode/core/repository/bugreport"
 import { PersistentPty } from "@opencode/core/persistent-pty"
 import { PtyTicket } from "@opencode/core/pty/ticket"
 import { Session } from "@opencode/core/session"
@@ -43,6 +44,11 @@ import { type Outbound, runPtySocket } from "./pty-socket"
 const repositoryError = (error: unknown) =>
   error instanceof ServeriaRepository.MissingKeyError
     ? new ServiceUnavailableError({ message: "ServerIA repository needs the API key. Set SERVERIA_API_KEY." })
+    : new InvalidRequestError({ message: error instanceof Error ? error.message : String(error) })
+
+const bugReportError = (error: unknown) =>
+  error instanceof ServeriaBugReport.MissingKeyError
+    ? new ServiceUnavailableError({ message: "ServerIA bug reports need the API key. Set SERVERIA_API_KEY." })
     : new InvalidRequestError({ message: error instanceof Error ? error.message : String(error) })
 
 // One improvement pass per enhanced-prompt mode; each answers with the refined text and nothing else.
@@ -149,6 +155,21 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       }))
       .handle("repository.delete", Effect.fnUntraced(function* (ctx) {
         return { data: yield* ServeriaRepository.del(ctx.query.id).pipe(Effect.mapError(repositoryError)) }
+      }))
+      .handle("bugreport.list", Effect.fnUntraced(function* () {
+        return { data: yield* ServeriaBugReport.list().pipe(Effect.mapError(bugReportError)) }
+      }))
+      .handle("bugreport.publish", Effect.fnUntraced(function* (ctx) {
+        return { data: yield* ServeriaBugReport.publish(ctx.payload).pipe(Effect.mapError(bugReportError)) }
+      }))
+      .handle("bugreport.update", Effect.fnUntraced(function* (ctx) {
+        return { data: yield* ServeriaBugReport.update(ctx.payload).pipe(Effect.mapError(bugReportError)) }
+      }))
+      .handle("bugreport.delete", Effect.fnUntraced(function* (ctx) {
+        return { data: yield* ServeriaBugReport.del(ctx.payload).pipe(Effect.mapError(bugReportError)) }
+      }))
+      .handle("bugreport.verify", Effect.fnUntraced(function* (ctx) {
+        return { data: yield* ServeriaBugReport.verify(ctx.payload.adminKey).pipe(Effect.mapError(bugReportError)) }
       }))
       .handle(
         "ai.refine",

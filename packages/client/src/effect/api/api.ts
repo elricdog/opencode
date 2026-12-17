@@ -2705,6 +2705,63 @@ export type ExperimentalRepositoryDeleteOperation<E = never> = (
   input: ExperimentalRepositoryDeleteInput,
 ) => Effect.Effect<ExperimentalRepositoryDeleteOutput, E>
 
+export type ExperimentalBugreportListOutput = {
+  readonly reports: ReadonlyArray<{
+    readonly id: string
+    readonly text: string
+    readonly author?: string | undefined
+    readonly instance?: string | undefined
+    readonly createdAt: number
+    readonly status: "open" | "applied" | "done" | "rejected" | "resolved"
+    readonly statusAt?: number | undefined
+  }>
+}
+export type ExperimentalBugreportListOperation<E = never> = () => Effect.Effect<ExperimentalBugreportListOutput, E>
+
+export type ExperimentalBugreportPublishInput = { readonly text: string; readonly author?: string | undefined }
+export type ExperimentalBugreportPublishOutput = {
+  readonly id: string
+  readonly text: string
+  readonly author?: string | undefined
+  readonly instance?: string | undefined
+  readonly createdAt: number
+  readonly status: "open" | "applied" | "done" | "rejected" | "resolved"
+  readonly statusAt?: number | undefined
+}
+export type ExperimentalBugreportPublishOperation<E = never> = (
+  input: ExperimentalBugreportPublishInput,
+) => Effect.Effect<ExperimentalBugreportPublishOutput, E>
+
+export type ExperimentalBugreportUpdateInput = {
+  readonly id: string
+  readonly status: "open" | "applied" | "done" | "rejected" | "resolved"
+  readonly adminKey: string
+}
+export type ExperimentalBugreportUpdateOutput = {
+  readonly id: string
+  readonly text: string
+  readonly author?: string | undefined
+  readonly instance?: string | undefined
+  readonly createdAt: number
+  readonly status: "open" | "applied" | "done" | "rejected" | "resolved"
+  readonly statusAt?: number | undefined
+}
+export type ExperimentalBugreportUpdateOperation<E = never> = (
+  input: ExperimentalBugreportUpdateInput,
+) => Effect.Effect<ExperimentalBugreportUpdateOutput, E>
+
+export type ExperimentalBugreportDeleteInput = { readonly id: string; readonly adminKey: string }
+export type ExperimentalBugreportDeleteOutput = { readonly id: string }
+export type ExperimentalBugreportDeleteOperation<E = never> = (
+  input: ExperimentalBugreportDeleteInput,
+) => Effect.Effect<ExperimentalBugreportDeleteOutput, E>
+
+export type ExperimentalBugreportVerifyInput = { readonly adminKey: string }
+export type ExperimentalBugreportVerifyOutput = { readonly ok: boolean }
+export type ExperimentalBugreportVerifyOperation<E = never> = (
+  input: ExperimentalBugreportVerifyInput,
+) => Effect.Effect<ExperimentalBugreportVerifyOutput, E>
+
 export type ExperimentalDocsExtractInput = {
   readonly name: string
   readonly data_b64: string
@@ -3176,6 +3233,13 @@ export interface ExperimentalApi<E = never> {
     readonly get: ExperimentalRepositoryGetOperation<E>
     readonly publish: ExperimentalRepositoryPublishOperation<E>
     readonly delete: ExperimentalRepositoryDeleteOperation<E>
+  }
+  readonly bugreport: {
+    readonly list: ExperimentalBugreportListOperation<E>
+    readonly publish: ExperimentalBugreportPublishOperation<E>
+    readonly update: ExperimentalBugreportUpdateOperation<E>
+    readonly delete: ExperimentalBugreportDeleteOperation<E>
+    readonly verify: ExperimentalBugreportVerifyOperation<E>
   }
   readonly docs: { readonly extract: ExperimentalDocsExtractOperation<E> }
   readonly automation: {

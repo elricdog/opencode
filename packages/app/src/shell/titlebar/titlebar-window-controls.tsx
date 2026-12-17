@@ -8,19 +8,26 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useCommand } from "@/shell/commands/command"
 import { showToast } from "@/shell/notifications/toast"
+import { useGlobal } from "@/runtime/server/runtime"
+import { ServerConnection, useServers } from "@/runtime/server/registry"
+import { BugReportPanel } from "@/bugreport/panel"
 import { ChangelogPopover } from "./changelog-popover"
 
-// The window controls beside the native caption buttons: pin, screenshot, changelog.
+// The window controls beside the native caption buttons: bugs report, pin, screenshot, changelog.
 export function TitlebarWindowControls() {
   const platform = usePlatform()
   const language = useLanguage()
   const command = useCommand()
+  const global = useGlobal()
+  const servers = useServers()
   const [changelogOpen, setChangelogOpen] = createSignal(false)
+  const [bugsOpen, setBugsOpen] = createSignal(false)
   const [panelPosition, setPanelPosition] = createSignal({ top: 0, right: 0 })
   let controls!: HTMLDivElement
   let panel: HTMLDivElement | undefined
+  let bugPanel: HTMLDivElement | undefined
 
-  // The titlebar row clips its overflow, so the panel portals to the body and follows the button.
+  // The titlebar row clips its overflow, so the panels portal to the body and follow the button.
   const placePanel = () => {
     const rect = controls.getBoundingClientRect()
 
@@ -38,6 +45,26 @@ export function TitlebarWindowControls() {
     setChangelogOpen(true)
   }
 
+  // The shared bug list needs a server connection; without one the button stays inert, like publishing.
+  const bugApi = () => {
+    const conn = servers.visible[0]
+
+    return conn ? global.serverCtx(ServerConnection.key(conn))?.sdk.api : undefined
+  }
+
+  const toggleBugs = () => {
+    if (bugsOpen()) {
+      setBugsOpen(false)
+
+      return
+    }
+
+    if (!bugApi()) return
+
+    placePanel()
+    setBugsOpen(true)
+  }
+
   // The Help menu opens the same floating panel as the titlebar button.
   command.register("titlebar", () => [
     {
@@ -46,22 +73,36 @@ export function TitlebarWindowControls() {
       category: language.t("command.category.view"),
       onSelect: toggleChangelog,
     },
+    {
+      id: "bugs.open",
+      title: language.t("titlebar.window.bugs"),
+      category: language.t("command.category.view"),
+      onSelect: toggleBugs,
+    },
   ])
 
   makeEventListener(document, "pointerdown", (event) => {
-    if (!changelogOpen()) return
+    if (!changelogOpen() && !bugsOpen()) return
 
     const target = event.target
 
-    if (target instanceof Node && (controls.contains(target) || panel?.contains(target))) return
+    if (
+      target instanceof Node &&
+      (controls.contains(target) || panel?.contains(target) || bugPanel?.contains(target))
+    )
+      return
 
     setChangelogOpen(false)
+    setBugsOpen(false)
   })
   makeEventListener(window, "keydown", (event) => {
-    if (event.key === "Escape") setChangelogOpen(false)
+    if (event.key === "Escape") {
+      setChangelogOpen(false)
+      setBugsOpen(false)
+    }
   })
   makeEventListener(window, "resize", () => {
-    if (changelogOpen()) placePanel()
+    if (changelogOpen() || bugsOpen()) placePanel()
   })
 
   const pinned = () => platform.alwaysOnTop?.() ?? false
@@ -74,6 +115,19 @@ export function TitlebarWindowControls() {
 
   return (
     <div ref={controls} class="relative flex shrink-0 items-center gap-0">
+      <Tooltip placement="bottom" value={language.t("titlebar.window.bugs")} class="shrink-0">
+        <IconButton
+          type="button"
+          variant="ghost-muted"
+          size="large"
+          class="!w-9 shrink-0"
+          icon={<Icon name="bug" />}
+          state={bugsOpen() ? "pressed" : undefined}
+          onClick={toggleBugs}
+          aria-label={language.t("titlebar.window.bugs")}
+          aria-pressed={bugsOpen()}
+        />
+      </Tooltip>
       <Tooltip
         placement="bottom"
         value={language.t(pinned() ? "titlebar.window.unpin" : "titlebar.window.pin")}
@@ -119,6 +173,17 @@ export function TitlebarWindowControls() {
         <Portal>
           <ChangelogPopover position={panelPosition} panelRef={(element) => (panel = element)} />
         </Portal>
+      </Show>
+      <Show when={bugsOpen()}>
+        {(open) => {
+          const api = bugApi()
+
+          return open() && api ? (
+            <Portal>
+              <BugReportPanel api={api} position={panelPosition} panelRef={(element) => (bugPanel = element)} />
+            </Portal>
+          ) : null
+        }}
       </Show>
     </div>
   )

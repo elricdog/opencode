@@ -12,6 +12,13 @@ import {
   RepositoryListEndpoint,
   RepositoryPublishEndpoint,
 } from "./experimental/repository.js"
+import {
+  BugReportDeleteEndpoint,
+  BugReportListEndpoint,
+  BugReportPublishEndpoint,
+  BugReportUpdateEndpoint,
+  BugReportVerifyEndpoint,
+} from "./experimental/bugreport.js"
 import { JobEndpoints } from "./job.js"
 import { MachineEndpoints } from "./machine.js"
 import { SpaceEndpoints } from "./space.js"
@@ -30,6 +37,11 @@ export const ExperimentalGroup = PersistentPtyGroup.add(
   RepositoryGetEndpoint,
   RepositoryPublishEndpoint,
   RepositoryDeleteEndpoint,
+  BugReportListEndpoint,
+  BugReportPublishEndpoint,
+  BugReportUpdateEndpoint,
+  BugReportDeleteEndpoint,
+  BugReportVerifyEndpoint,
   DocsExtractEndpoint,
   ...AutomationEndpoints,
   ...ArtifactEndpoints,
