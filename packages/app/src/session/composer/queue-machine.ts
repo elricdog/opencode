@@ -28,6 +28,12 @@ export type ActiveEdit = {
   readonly stash: EditStash
 }
 
+export type QueuedModel = { providerID: string; modelID: string; variant?: string }
+
+const decodeQueuedModel = Schema.decodeUnknownOption(
+  Schema.Struct({ providerID: Schema.String, modelID: Schema.String, variant: Schema.optional(Schema.String) }),
+)
+
 export type QueueRow = {
   readonly id: string
   readonly text: string
@@ -38,6 +44,8 @@ export type QueueRow = {
   readonly pending?: boolean
   // A paused row parks the queue at its head until resumed.
   readonly paused: boolean
+  // The model and reasoning the prompt was admitted with, for the row's info widget.
+  readonly model?: QueuedModel
 }
 
 export type QueuePreview =
@@ -868,12 +876,14 @@ export function queuedPromptRows(
     )
 
     const preview = text ? undefined : queuePreview(quotes)
+    const model = Option.getOrUndefined(decodeQueuedModel(item.payload.metadata?.model))
 
     return [
       {
         id: item.id,
         text,
         ...(preview && { preview }),
+        ...(model && { model }),
         quotes: quotes.length - (preview ? 1 : 0),
         attachments: edit
           ? edit.attachments

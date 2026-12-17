@@ -1,7 +1,10 @@
 export * as SessionInbox from "./inbox.js"
 
 import { and, asc, eq, lte, or } from "drizzle-orm"
-import { absurd, Array, Context, DateTime, Effect, Layer, Schema } from "effect"
+import { absurd, Array, Context, DateTime, Effect, Layer, Option, Schema } from "effect"
+import { Model } from "@opencode/schema/model"
+import { Provider } from "@opencode/schema/provider"
+import { optional } from "@opencode/schema/schema"
 import { makeGlobalNode } from "@opencode/util/effect/app-node"
 import {
   Compaction,
@@ -538,6 +541,8 @@ export type Prompt = {
   readonly type: "user" | "synthetic"
   readonly delivery: Delivery
   readonly paused: boolean
+  /** The payload's metadata, for the model and reasoning a queued prompt runs with. */
+  readonly metadata?: Record<string, unknown>
 }
 
 /** A pending control the runner handles itself; only a move's payload is read. */
@@ -667,11 +672,45 @@ const publish = Effect.fn("SessionInbox.publish")(function* (
   return items.length
 })
 
+// The model and reasoning a queued prompt was admitted with, as the composer records them in its metadata.
+const queuedModel = Schema.decodeUnknownOption(
+  Schema.Struct({
+    providerID: Provider.ID,
+    modelID: Model.ID,
+    variant: Model.VariantID.pipe(optional),
+  }),
+)
+
+const applySelections = Effect.fn("SessionInbox.applySelections")(function* (
+  bus: Bus.Interface,
+  sessionID: SessionSchema.ID,
+  items: ReadonlyArray<Prompt>,
+) {
+  yield* Effect.forEach(
+    items,
+    (item) => {
+      if (item.delivery !== "queue" || item.type !== "user") return Effect.void
+      const model = Option.getOrUndefined(queuedModel(item.metadata?.model))
+      if (!model) return Effect.void
+      return bus
+        .publish(SessionEvent.ModelSelected, {
+          sessionID: sessionID,
+          model: { id: model.modelID, providerID: model.providerID, variant: model.variant },
+        })
+        .pipe(Effect.asVoid)
+    },
+    { discard: true },
+  )
+})
+
 const promoteUnlocked = (db: DatabaseService, bus: Bus.Interface, sessionID: SessionSchema.ID, scope: Promotable) =>
   Effect.gen(function* () {
     const next = plan(yield* pending(db, sessionID), scope, yield* queuePaused(db, sessionID))
     if (next._tag === "Control") return undefined
     if (next._tag !== "Promote") return 0
+    // A queued prompt runs with the model and reasoning it was admitted with: the session switches
+    // before the delivery so the turn reads them.
+    yield* applySelections(bus, sessionID, next.items)
     const promoted = yield* publish(db, bus, sessionID, next.items)
     if (next.items[0].delivery === "steer") return promoted
     // Admission does not take the inbox lock: steers admitted while the queued prompt was
@@ -712,8 +751,21 @@ const promotion = (
   if (row.type === "move")
     return { id: row.id, type: "move", delivery: row.delivery, paused: row.paused, payload: decodeMove(row.payload) }
   if (row.type === "compaction") return { id: row.id, type: "compaction", delivery: row.delivery, paused: row.paused }
-  return { id: row.id, type: row.type, delivery: row.delivery, paused: row.paused }
+  return {
+    id: row.id,
+    type: row.type,
+    delivery: row.delivery,
+    paused: row.paused,
+    metadata: metadataOf(row.payload),
+  }
 }
+
+const metadataOf = (payload: unknown) =>
+  Option.getOrUndefined(
+    Schema.decodeUnknownOption(Schema.Struct({ metadata: Schema.Record(Schema.String, Schema.Unknown).pipe(optional) }))(
+      payload,
+    ),
+  )?.metadata
 
 /** The session-wide queue pause, read at plan time so a parked queue stays parked until resumed. */
 export const queuePaused = Effect.fn("SessionInbox.queuePaused")(function* (

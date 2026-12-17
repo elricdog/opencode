@@ -14,7 +14,7 @@ import { useSettings } from "@/settings/model"
 import { createActiveComposerAdapter } from "./adapter"
 import { useComposerFocus } from "./focus"
 import { needsRealComposerFocus } from "./focus-machine"
-import { createSessionQueue } from "./queue"
+import { createSessionQueue, type QueuedSelection } from "./queue"
 import { createSessionComposerRegionController } from "./session-composer-region-controller"
 
 export function createSessionComposerController(input: {
@@ -53,6 +53,18 @@ export function createSessionComposerController(input: {
     draft: adapter.state,
     working: adapter.working,
     behavior: settings.general.followUpBehavior,
+    selection: () => {
+      const model = input.controls().model.selection.current()
+
+      if (!model) return undefined
+
+      const selection: QueuedSelection = { providerID: model.provider.id, modelID: model.id }
+      const variant = input.controls().model.selection.variant.current()
+
+      if (variant) selection.variant = variant
+
+      return selection
+    },
     background,
     restoreFocus: (cursor) => {
       const target = editor()

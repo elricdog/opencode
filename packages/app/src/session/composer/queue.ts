@@ -32,11 +32,15 @@ import {
   type QueuedPrompt,
 } from "./queue-machine"
 
+export type QueuedSelection = { providerID: string; modelID: string; variant?: string }
+
 export function createSessionQueue(input: {
   sessionID: string
   draft: ComposerStateTarget
   working: Accessor<boolean>
   behavior: Accessor<ComposerDelivery>
+  // The composer's model and reasoning right now: an edit carries them onto the queued prompt.
+  selection: () => QueuedSelection | undefined
   restoreFocus: (cursor: number) => void
   background: NonNullable<ComposerSession["background"]>
 }) {
@@ -281,6 +285,7 @@ export function createSessionQueue(input: {
       operation.item,
       operation.prompt,
       operation.raw,
+      input.selection(),
     )
 
     // Admit before cancelling so a failed replacement never discards the original. A queued edit rebuilds its position
@@ -564,6 +569,7 @@ async function editedPromptInput(
   item: QueuedPrompt | undefined,
   prompt: Prompt,
   text: string,
+  selection: QueuedSelection | undefined,
 ) {
   const images = await Promise.all(
     prompt
@@ -638,6 +644,8 @@ async function editedPromptInput(
     // notes as text (a prompt with no display text), the edit owns them and the comments go.
     metadata: {
       ...payload?.metadata,
+      // The edit's model and reasoning replace the queued prompt's, so a changed selection follows the message.
+      ...(selection && { model: selection }),
       comments: notes ? (payload?.metadata?.["comments"] ?? []) : [],
       displayText: request.displayText,
       attachments: request.attachments,

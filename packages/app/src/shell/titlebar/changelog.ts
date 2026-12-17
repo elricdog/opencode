@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.39",
+    date: "2026-12-17",
+    notes: [
+      "Editing a queued message carries the composer's model and reasoning onto it, and a queued prompt runs with the model and reasoning it was admitted with",
+      "Each queued message shows an info mark whose tooltip names its model and reasoning",
+    ],
+  },
+  {
     version: "1.12.38",
     date: "2026-12-17",
     notes: [
