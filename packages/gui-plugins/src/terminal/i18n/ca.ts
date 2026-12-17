@@ -25,4 +25,6 @@ export default {
   "quote.addWithoutComment": "Cita sense comentari",
   "quote.tooLong": "La selecció és massa llarga",
   "quote.label": "Terminal",
+  "link.confirm": "Voleu obrir aquest enllaç del terminal?",
+  "link.open": "Obre l'enllaç",
 }

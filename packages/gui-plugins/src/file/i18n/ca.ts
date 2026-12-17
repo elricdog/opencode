@@ -1,6 +1,7 @@
 export default {
   "tree.all": "Tots els fitxers",
   "tab.notFound": "No s'ha trobat el fitxer: {{name}}",
+  "tab.activity": "Activitat de l'agent",
   "mobile.title": "Fitxers",
   "mobile.openTabs": "Obre els fitxers",
   "open.in": "Obre dins",
@@ -21,6 +22,7 @@ export default {
   "open.app.powershell": "PowerShell",
   "open.app.sublimeText": "Sublime Text",
   selectToOpen: "Seleccioneu un fitxer per obrir",
+  "open.app.windowsTerminal": "Windows Terminal",
   "open.finder": "Finder",
   "open.fileExplorer": "File Explorer",
   "open.fileManager": "Gestor de fitxers",
@@ -55,4 +57,9 @@ export default {
   "search.offline": "No es pot accedir a aquest servidor",
   "view.table.rows.many": "{{count}} files",
   "view.table.columns.many": "{{count}} columnes",
+  "preview.unavailable": "No es pot obrir aquest fitxer de l'espai de treball al panell del navegador. Comproveu el connector del navegador i torneu-ho a provar.",
+  "preview.outside": "Aquest fitxer HTML és fora de l'espai de treball d'aquesta sessió i no es pot obrir al panell del navegador.",
+  "comment.send": "Envia el comentari",
+  "comment.steer": "Direcciona el comentari",
+  "comment.queue": "Enfila el comentari",
 }

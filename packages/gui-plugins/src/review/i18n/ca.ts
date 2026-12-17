@@ -24,4 +24,9 @@ export default {
   "load.timeout": "El servidor ha trigat massa a respondre",
   offline: "No es pot accedir a aquest servidor",
   "menu.count.many": "{{count}} fitxers modificats",
+  "comment.send": "Envia el comentari",
+  "comment.steer": "Direcciona el comentari",
+  "comment.queue": "Enfila el comentari",
+  "sidebar.noChanges": "Cap fitxer canviat. Feu servir Obre fitxer per navegar per l'espai de treball.",
+  "sidebar.unavailable": "La llista de fitxers no està disponible.",
 }

@@ -1,6 +1,7 @@
 export default {
   "tree.all": "Todos los archivos",
   "tab.notFound": "Archivo no encontrado: {{name}}",
+  "tab.activity": "Actividad del agente",
   "mobile.title": "Archivos",
   "mobile.openTabs": "Archivos abiertos",
   "open.in": "Abrir en",
@@ -21,6 +22,7 @@ export default {
   "open.app.powershell": "PowerShell",
   "open.app.sublimeText": "Sublime Text",
   selectToOpen: "Selecciona un archivo para abrir",
+  "open.app.windowsTerminal": "Windows Terminal",
   "open.finder": "Finder",
   "open.fileExplorer": "Explorador de archivos",
   "open.fileManager": "Gestor de archivos",
@@ -55,4 +57,9 @@ export default {
   "search.offline": "No se puede acceder a este servidor",
   "view.table.rows.many": "{{count}} filas",
   "view.table.columns.many": "{{count}} columnas",
+  "preview.unavailable": "No se puede abrir este archivo del espacio de trabajo en el panel del navegador. Comprueba el complemento del navegador e inténtalo de nuevo.",
+  "preview.outside": "Este archivo HTML está fuera del espacio de trabajo de esta sesión y no se puede abrir en el panel del navegador.",
+  "comment.send": "Enviar comentario",
+  "comment.steer": "Redirigir comentario",
+  "comment.queue": "Encolar comentario",
 }

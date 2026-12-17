@@ -16,6 +16,7 @@ export default {
   "releaseNotes.description": "Mostra les finestres emergents Novetats després de les actualitzacions",
   "check.title": "Comproveu si hi ha actualitzacions",
   "check.description": "Comproveu manualment si hi ha actualitzacions i instal·leu si està disponible",
+  "check.unavailable": "Aquesta compilació s'actualitza fora de OpenCode, per exemple amb el gestor de paquets.",
   "menu.check": "Comproveu si hi ha actualitzacions…",
   "dialog.checkFailed.message": "La comprovació d'actualització ha fallat.",
   "dialog.checkFailed.title": "Error d'actualització",
@@ -31,6 +32,7 @@ export default {
   "releaseNotes.media.alt": "Allibera la vista prèvia",
   "action.reload": "Torna a carregar per actualitzar",
   "action.reloading": "S'està tornant a carregar…",
+  "action.unavailable": "Actualitzacions no disponibles",
   "web.ready.title": "Actualització a punt",
   "web.ready.message":
     "Hi ha una versió nova d'OpenCode a punt. Torneu a carregar per utilitzar-la a totes les finestres obertes.",
@@ -38,4 +40,9 @@ export default {
   "web.reset.title": "Torna a carregar des del servidor",
   "web.reset.description": "Esborra la còpia desada de l'aplicació i carrega la versió actual del servidor",
   "web.reset.action": "Torna a carregar des del servidor",
+  "autoCheck.title": "Comprova les actualitzacions automàticament",
+  "autoCheck.description": "Comprova quan s'inicia l'OpenCode i cada 10 minuts mentre s'executa",
+  "installOnQuit.title": "Instal·la les actualitzacions en sortir",
+  "installOnQuit.description": "Instal·la automàticament les actualitzacions baixades quan sortiu de OpenCode",
+  "installOnQuit.pendingMac": "L'actualització baixada s'instal·larà igual en sortir ara; les properes no.",
 }

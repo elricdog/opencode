@@ -24,4 +24,9 @@ export default {
   "load.timeout": "El servidor tardó demasiado en responder",
   offline: "No se puede acceder a este servidor",
   "menu.count.many": "{{count}} archivos modificados",
+  "comment.send": "Enviar comentario",
+  "comment.steer": "Redirigir comentario",
+  "comment.queue": "Encolar comentario",
+  "sidebar.noChanges": "No hay archivos cambiados. Usa Abrir archivo para explorar el espacio de trabajo.",
+  "sidebar.unavailable": "La lista de archivos no está disponible.",
 }
