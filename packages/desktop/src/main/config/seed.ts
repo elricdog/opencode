@@ -67,14 +67,26 @@ type BundledMcpEntry = {
   description: string
   environment?: Record<string, string>
   protocol?: "auto" | "legacy" | "2026-07-28"
+  timeout?: { startup: number }
 }
+
+// A fresh install has an empty npx/uvx cache: the first start downloads the package before the server can
+// answer initialize, which the default 30 s startup timeout does not cover. The bundled servers get a
+// generous first-run window; once connected the cache is warm and the default applies again.
+const BUNDLED_STARTUP_TIMEOUT = { startup: 300_000 }
 
 const bundledMcp = (
   description: string,
   command: readonly string[],
   extra?: { readonly environment?: Record<string, string>; readonly protocol?: "auto" | "legacy" | "2026-07-28" },
 ): BundledMcpEntry => {
-  const entry: BundledMcpEntry = { type: "local", command: [...command], disabled: true, description }
+  const entry: BundledMcpEntry = {
+    type: "local",
+    command: [...command],
+    disabled: true,
+    description,
+    timeout: BUNDLED_STARTUP_TIMEOUT,
+  }
 
   if (extra?.environment) entry.environment = extra.environment
 
@@ -203,6 +215,8 @@ const isLegacyServer = (value: Schema.Json): boolean => {
   return type === "local" || type === "remote"
 }
 
+const ServerRecord = Schema.Record(Schema.String, Schema.Json)
+
 // Existing installs keep their config; lift any legacy flat MCP entries into the native `servers` shape and add the
 // bundled entries they lack, never dropping an entry the user configured.
 export function mergeBundledMcp(directory: string) {
@@ -239,8 +253,20 @@ export function mergeBundledMcp(directory: string) {
     }
 
     for (const [key, value] of Object.entries(BUNDLED_MCP)) {
-      if (servers[key] === undefined) {
+      const existing = servers[key]
+
+      if (existing === undefined) {
         servers[key] = value
+        changed = true
+        continue
+      }
+
+      // An existing entry predating the first-run window would die on its cold npx/uvx download; give it
+      // the bundled one unless the user configured a timeout of their own.
+      const record = Option.getOrUndefined(Schema.decodeUnknownOption(ServerRecord)(existing))
+
+      if (record !== undefined && record.timeout === undefined) {
+        servers[key] = { ...record, timeout: BUNDLED_STARTUP_TIMEOUT }
         changed = true
       }
     }

@@ -1,5 +1,9 @@
-/** How long one connect, disconnect or sign-in may run before it gives up with an error. */
-export const MCP_TOGGLE_TIMEOUT_MS = 60_000
+/**
+ * How long one connect, disconnect or sign-in may run before it gives up with an error. A bundled MCP's
+ * first start can spend minutes downloading its package on a cold npx/uvx cache (the seed gives it a
+ * 300 s startup window), so the wait must outlast that window instead of aborting the connect mid-download.
+ */
+export const MCP_TOGGLE_TIMEOUT_MS = 360_000
 
 /** An MCP server's status, as the server lists it. */
 export type McpServerStatus =

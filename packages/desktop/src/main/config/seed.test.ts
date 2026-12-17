@@ -78,6 +78,7 @@ describe("bundled MCP servers", () => {
       command: Schema.Array(Schema.String),
       protocol: Schema.optional(Schema.String),
       environment: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+      timeout: Schema.optional(Schema.Struct({ startup: Schema.Number })),
     }),
   )
 
@@ -116,6 +117,51 @@ describe("bundled MCP servers", () => {
     // The memory default file sits inside the npx cache, which updates and clears delete.
     const memory = Option.getOrThrow(decodeEntry(mcp.memory))
     expect(memory.environment?.MEMORY_FILE_PATH).toBe("~/opencode-memory.jsonl")
+  })
+
+  test("the seed gives every bundled server a first-run startup window", () => {
+    const directory = dir()
+    seedConfigDirectory(directory)
+    const mcp = serversOf(readFileSync(path.join(directory, "opencode.jsonc"), "utf8"))
+
+    for (const entry of Object.values(mcp)) {
+      const decoded = decodeEntry(entry)
+
+      expect(Option.isSome(decoded)).toBe(true)
+      // A cold npx/uvx cache downloads the package before the server answers initialize; 30 s is not enough.
+      expect(Option.getOrThrow(decoded).timeout?.startup).toBe(300_000)
+    }
+  })
+
+  test("merge gives an existing bundled entry the window and keeps a configured one", () => {
+    const directory = dir()
+    writeFileSync(
+      path.join(directory, "opencode.jsonc"),
+      JSON.stringify({
+        mcp: {
+          servers: {
+            playwright: {
+              type: "local",
+              command: ["npx", "-y", "@playwright/mcp@latest"],
+              disabled: true,
+              description: "bundled playwright, no timeout yet",
+            },
+            memory: {
+              type: "local",
+              command: ["npx", "-y", "@modelcontextprotocol/server-memory@latest"],
+              disabled: true,
+              description: "bundled memory with a user timeout",
+              timeout: { startup: 42_000 },
+            },
+          },
+        },
+      }),
+    )
+    mergeBundledMcp(directory)
+    const mcp = serversOf(readFileSync(path.join(directory, "opencode.jsonc"), "utf8"))
+
+    expect(Option.getOrThrow(decodeEntry(mcp.playwright)).timeout?.startup).toBe(300_000)
+    expect(Option.getOrThrow(decodeEntry(mcp.memory)).timeout?.startup).toBe(42_000)
   })
 
   test("merge adds missing entries to an existing config without touching what is there", () => {
