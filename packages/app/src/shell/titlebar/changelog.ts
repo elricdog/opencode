@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.32",
+    date: "2026-12-17",
+    notes: [
+      "The bugs panel header aligns the refresh button with the Login button and keeps them apart on narrow panels",
+    ],
+  },
+  {
     version: "1.12.31",
     date: "2026-12-17",
     notes: [

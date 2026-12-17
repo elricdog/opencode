@@ -154,6 +154,7 @@ export function BugReportPanel(props: {
             <IconButton
               type="button"
               variant="ghost-muted"
+              size="large"
               icon="refresh"
               onClick={load}
               aria-label={language.t("bugreport.refresh")}
