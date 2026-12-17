@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.25",
+    date: "2026-12-17",
+    notes: ["The new session wordmark reads SMIOpenCode"],
+  },
+  {
     version: "1.12.24",
     date: "2026-12-17",
     notes: [

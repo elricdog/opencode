@@ -16,72 +16,90 @@ import {
 } from "./wordmark-machine"
 import "./wordmark.css"
 
-// Each letter in the 234×42 logo viewBox, with its counter shadow, stem, and bottom-centre pivot.
+// Each letter in the 324×42 logo viewBox, with its counter shadow, stem, and bottom-centre pivot.
 const LETTERS = [
   {
     cx: 12,
-    weak: "M18 30H6V18H18V30Z",
+    weak: "",
     fill: "var(--icon-base)",
-    stem: "M18 12H6V30H18V12ZM24 36H0V6H24V36Z",
+    stem: "M0 6H24V12H0ZM0 12H6V18H0ZM0 18H24V24H0ZM18 24H24V30H18ZM0 30H24V36H0Z",
   },
   {
     cx: 42,
-    weak: "M48 30H36V18H48V30Z",
+    weak: "",
     fill: "var(--icon-base)",
-    stem: "M36 30H48V12H36V30ZM54 36H36V42H30V6H54V36Z",
+    stem: "M30 6H54V12H30ZM30 12H36V36H30ZM39 12H45V24H39ZM48 12H54V36H48Z",
   },
   {
     cx: 72,
-    weak: "M84 24V30H66V24H84Z",
+    weak: "",
     fill: "var(--icon-base)",
-    stem: "M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z",
+    stem: "M69 6H75V36H69Z",
   },
   {
     cx: 102,
-    weak: "M108 36H96V18H108V36Z",
+    weak: "M108 30H96V18H108V30Z",
     fill: "var(--icon-base)",
-    stem: "M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z",
+    stem: "M108 12H96V30H108V12ZM114 36H90V6H114V36Z",
   },
   {
     cx: 132,
-    weak: "M144 30H126V18H144V30Z",
-    fill: "var(--icon-strong-base)",
-    stem: "M144 12H126V30H144V36H120V6H144V12Z",
+    weak: "M138 30H126V18H138V30Z",
+    fill: "var(--icon-base)",
+    stem: "M126 30H138V12H126V30ZM144 36H126V42H120V6H144V36Z",
   },
   {
     cx: 162,
-    weak: "M168 30H156V18H168V30Z",
-    fill: "var(--icon-strong-base)",
-    stem: "M168 12H156V30H168V12ZM174 36H150V6H174V36Z",
+    weak: "M174 24V30H156V24H174Z",
+    fill: "var(--icon-base)",
+    stem: "M174 24H156V30H174V36H150V6H174V24ZM156 18H168V12H156V18Z",
   },
   {
     cx: 192,
-    weak: "M198 30H186V18H198V30Z",
-    fill: "var(--icon-strong-base)",
-    stem: "M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z",
+    weak: "M198 36H186V18H198V36Z",
+    fill: "var(--icon-base)",
+    stem: "M198 12H186V36H180V6H198V12ZM204 36H198V12H204V36Z",
   },
   {
     cx: 222,
-    weak: "M234 24V30H216V24H234Z",
+    weak: "M234 30H216V18H234V30Z",
     fill: "var(--icon-strong-base)",
-    stem: "M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z",
+    stem: "M234 12H216V30H234V36H210V6H234V12Z",
+  },
+  {
+    cx: 252,
+    weak: "M258 30H246V18H258V30Z",
+    fill: "var(--icon-strong-base)",
+    stem: "M258 12H246V30H258V12ZM264 36H240V6H264V36Z",
+  },
+  {
+    cx: 282,
+    weak: "M288 30H276V18H288V30Z",
+    fill: "var(--icon-strong-base)",
+    stem: "M288 12H276V30H288V12ZM294 36H270V6H288V0H294V36Z",
+  },
+  {
+    cx: 312,
+    weak: "M324 24V30H306V24H324Z",
+    fill: "var(--icon-strong-base)",
+    stem: "M306 12V18H318V12H306ZM324 24H306V30H324V36H300V6H324V24Z",
   },
 ] as const
 
-// Lodger geometry, in the logo's 234×42 viewBox units. The lodger is drawn from its bottom centre.
-const W = 234
+// Lodger geometry, in the logo's 324×42 viewBox units. The lodger is drawn from its bottom centre.
+const W = 324
 
 const H = 42
 
-const HOLE = { x: 222, y: 15 }
+const HOLE = { x: 312, y: 15 }
 
-const REST = { x: 222, y: 21 }
+const REST = { x: 312, y: 21 }
 
-const PIN_SLOT = { x: 226.5, y: 10.5 }
+const PIN_SLOT = { x: 316.5, y: 10.5 }
 
 const GROUND = 36
 
-const HOME = 246
+const HOME = 336
 
 const SLIP = 60
 
@@ -175,7 +193,7 @@ export function NewSessionWordmark(props: {
           props.ref(el)
         }}
         data-slot="wordmark-box"
-        class="relative mx-auto aspect-[234/42] w-4/5"
+        class="relative mx-auto aspect-[324/42] w-4/5"
       >
         <Show when={lodger}>
           <WordmarkLodger
@@ -233,7 +251,7 @@ function WordmarkLodger(props: {
   return (
     <div ref={stage} class="absolute">
       <div ref={flat} data-slot="wordmark-flat" class="absolute inset-0">
-        <svg viewBox="0 0 234 42" fill="none" class="block size-full overflow-visible">
+        <svg viewBox="0 0 324 42" fill="none" class="block size-full overflow-visible">
           <For each={LETTERS}>
             {(item, i) => (
               <g ref={(el) => (letters[i()] = el)}>
@@ -241,10 +259,10 @@ function WordmarkLodger(props: {
                   <path d={item.weak} fill="var(--icon-weak-base)" />
                   <path d={item.stem} fill={item.fill} />
                 </g>
-                <Show when={i() === 7}>
+                <Show when={i() === 10}>
                   <rect
                     ref={notch}
-                    x="224.6"
+                    x="314.6"
                     y="8.6"
                     width="3.8"
                     height="3.8"
@@ -261,7 +279,7 @@ function WordmarkLodger(props: {
       <svg
         ref={svg}
         data-slot="wordmark-lodger"
-        viewBox="0 0 234 42"
+        viewBox="0 0 324 42"
         class="absolute inset-0 size-full overflow-visible"
       >
         <line ref={neck} stroke="var(--lodger-body)" stroke-linecap="round" style={{ opacity: 0 }} />
@@ -412,11 +430,11 @@ function mountLodger(
 
     if (!l.width) return
     const s = parts.box.closest('[data-component="new-session"]')?.getBoundingClientRect()
-    const pitch = Math.max(3, Math.round(l.width / 78))
+    const pitch = Math.max(3, Math.round(l.width / 108))
 
     const x = s
-      ? Math.round(l.left - s.left + (l.width - pitch * 78) / 2) - (l.left - s.left)
-      : (l.width - pitch * 78) / 2
+      ? Math.round(l.left - s.left + (l.width - pitch * 108) / 2) - (l.left - s.left)
+      : (l.width - pitch * 108) / 2
 
     const y = s
       ? Math.round(l.top - s.top + (l.height - pitch * 14) / 2) - (l.top - s.top)
@@ -424,7 +442,7 @@ function mountLodger(
 
     parts.stage.style.left = `${x}px`
     parts.stage.style.top = `${y}px`
-    parts.stage.style.width = `${pitch * 78}px`
+    parts.stage.style.width = `${pitch * 108}px`
     parts.stage.style.height = `${pitch * 14}px`
     measure()
   }
@@ -438,7 +456,7 @@ function mountLodger(
     }
 
     parts.grip.style.display = ""
-    const box = where === "hidden" ? { x: 213, y: 8, w: 18, h: 14 } : { x: 234, y: 18, w: 24, h: 24 }
+    const box = where === "hidden" ? { x: 303, y: 8, w: 18, h: 14 } : { x: 324, y: 18, w: 24, h: 24 }
     parts.grip.style.left = `${(box.x / W) * 100}%`
     parts.grip.style.top = `${(box.y / H) * 100}%`
     parts.grip.style.width = `${(box.w / W) * 100}%`
@@ -544,7 +562,7 @@ function mountLodger(
     send(SETTLED.snap)
     restHidden()
 
-    if (sound()) PinSound.slot(70, 78, c.x, W)
+    if (sound()) PinSound.slot(100, 108, c.x, W)
     blinkOnce()
   }
 
@@ -593,7 +611,7 @@ function mountLodger(
     {
       at: 1.35,
       run: () => {
-        if (sound()) PinSound.slot(75, 78, PIN_SLOT.x, W)
+        if (sound()) PinSound.slot(105, 108, PIN_SLOT.x, W)
       },
     },
     { at: 1.72, run: () => land(0.32) },
@@ -804,7 +822,7 @@ function mountLodger(
     {
       at: 0.95,
       run: () => {
-        if (sound()) PinSound.slot(75, 78, HOLE.x, W)
+        if (sound()) PinSound.slot(105, 108, HOLE.x, W)
       },
     },
     // The pin board unmounts once this cue has run (`selectPinBoard`).
