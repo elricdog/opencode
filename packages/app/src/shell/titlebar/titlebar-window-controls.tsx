@@ -28,12 +28,16 @@ export function TitlebarWindowControls() {
   let bugPanel: HTMLDivElement | undefined
 
   // The titlebar row clips its overflow, so the panels portal to the body and follow the button.
+  // 520 matches .bugreport-panel's width in bugreport/panel.css; the clamp keeps the wider panel on narrow windows.
   const placePanel = () => {
     const rect = controls.getBoundingClientRect()
+    const right = Math.max(8, window.innerWidth - rect.right)
+    const width = Math.min(520, window.innerWidth - 16)
 
-    setPanelPosition({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) })
+    setPanelPosition({ top: rect.bottom + 8, right: Math.min(right, Math.max(8, window.innerWidth - width - 8)) })
   }
 
+  // The two panels share one anchor, so opening one closes the other instead of stacking them.
   const toggleChangelog = () => {
     if (changelogOpen()) {
       setChangelogOpen(false)
@@ -42,6 +46,7 @@ export function TitlebarWindowControls() {
     }
 
     placePanel()
+    setBugsOpen(false)
     setChangelogOpen(true)
   }
 
@@ -62,6 +67,7 @@ export function TitlebarWindowControls() {
     if (!bugApi()) return
 
     placePanel()
+    setChangelogOpen(false)
     setBugsOpen(true)
   }
 
@@ -92,14 +98,20 @@ export function TitlebarWindowControls() {
     )
       return
 
+    // Menus and dialogs portal outside the panel; a press inside them, backdrop included, belongs to the panel's flow.
+    if (target instanceof Element && target.closest('[role="menu"], [data-component="dialog-v2"]')) return
+
     setChangelogOpen(false)
     setBugsOpen(false)
   })
   makeEventListener(window, "keydown", (event) => {
-    if (event.key === "Escape") {
-      setChangelogOpen(false)
-      setBugsOpen(false)
-    }
+    if (event.key !== "Escape") return
+
+    // A dialog opened from the panel handles its own Escape; the panel stays behind it.
+    if (document.querySelector('[data-component="dialog-v2"]')) return
+
+    setChangelogOpen(false)
+    setBugsOpen(false)
   })
   makeEventListener(window, "resize", () => {
     if (changelogOpen() || bugsOpen()) placePanel()

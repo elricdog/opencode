@@ -7,10 +7,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.31",
+    date: "2026-12-17",
+    notes: [
+      "The bugs report panel survives its own menus and dialogs, the changelog and bugs panels no longer stack on one anchor, and the panel stays on screen in narrow windows",
+    ],
+  },
+  {
     version: "1.12.30",
     date: "2026-12-17",
     notes: [
-      "A pinned MCP server that exits during version negotiation reports why its process died — the exit code and the end of its stderr — instead of only that the connection closed",
+      "A pinned MCP server that exits during version negotiation reports why its process died - the exit code and the end of its stderr - instead of only that the connection closed",
     ],
   },
   {
