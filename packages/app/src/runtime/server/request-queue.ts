@@ -20,8 +20,9 @@ import {
 const requestHeadersTimeoutMs = 60_000
 
 // Creating a worktree runs the project's setup script (dependency installs, fetches) before the
-// server answers, so it needs a budget measured in minutes rather than seconds. Cutting it off
-// kills the script midway and leaves a registered but half-initialised worktree behind.
+// server answers, and staging a revert captures the snapshot first; both need a budget measured in
+// minutes rather than seconds. Cutting it off kills the work midway and leaves a half-initialised
+// worktree or an unstaged revert behind.
 const setupRequestHeadersTimeoutMs = 10 * 60_000
 
 export function createRequestQueue(input: {

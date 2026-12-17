@@ -2,9 +2,11 @@ import { Toaster, toast, type ToasterProps } from "solid-sonner"
 import { boundToastDescription } from "./description"
 import { isRTL } from "@kobalte/core/i18n"
 import type { ComponentProps, JSX } from "solid-js"
-import { createContext, onCleanup, splitProps, useContext } from "solid-js"
+import { createContext, createSignal, onCleanup, splitProps, useContext } from "solid-js"
 import { Portal } from "solid-js/web"
 import { useI18n } from "../../context/i18n"
+import { Icon } from "../../icons/icon/icon"
+import { writeClipboard } from "../../components/text-field"
 import "../../actions/button/button.css"
 import "./toast.css"
 import { prefersReducedMotion } from "../../motion"
@@ -243,13 +245,45 @@ export function showToast(options: ToastOptions | string) {
   ).id
 }
 
+/** Error toasts carry the cause the reader needs to paste somewhere else; the button copies it verbatim. */
+function ErrorDescription(props: { text: string }) {
+  const i18n = useI18n()
+  const [copied, setCopied] = createSignal(false)
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  onCleanup(() => clearTimeout(timer))
+
+  const copy = () => {
+    void writeClipboard(props.text).then(() => {
+      setCopied(true)
+      clearTimeout(timer)
+      timer = setTimeout(() => setCopied(false), 1500)
+    })
+  }
+
+  return (
+    <span data-slot="toast-v2-error-description">
+      <span>{props.text}</span>
+      <button
+        type="button"
+        data-slot="toast-v2-copy-button"
+        aria-label={i18n.t("ui.textField.copyToClipboard")}
+        onClick={copy}
+      >
+        <Icon name={copied() ? "check" : "copy"} />
+      </button>
+    </span>
+  )
+}
+
 function publishToast(id: number, options: ToastOptions) {
   // solid-sonner calls these as the toast starts to leave, 200ms before it drops the toast from `getToasts()`.
   const release = () => void dispatchRegistry({ type: "toast.released", id })
   // `toast.message` updates a toast with the same id in place; `toast()` would append a duplicate record.
   toast.message(options.title ?? "", {
     id,
-    description: options.description,
+    description:
+      options.variant === "error" && options.description ? <ErrorDescription text={options.description} /> : options.description,
     // SAFETY: solid-sonner inserts `icon` as a JSX child, and Solid calls a function child under the toast's render
     // owner; solid-sonner's type omits function children.
     icon: options.icon as JSX.Element,

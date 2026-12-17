@@ -42,9 +42,11 @@ export const stage = Effect.fn("SessionRevert.stage")(function* (input: {
     if (input.files !== false) for (const [file, tree] of next) restore.set(file, tree)
     if (restore.size) yield* snapshot.restore({ files: restore })
     const paths = input.files === false ? [] : Array.from(next.keys())
-    const files = original
-      ? yield* snapshot.diff({ from: original, to: (yield* snapshot.capture()) ?? original, paths })
-      : []
+    // Nothing to restore leaves nothing to diff, so the second capture is skipped with it.
+    const files =
+      original && paths.length
+        ? yield* snapshot.diff({ from: original, to: (yield* snapshot.capture()) ?? original, paths })
+        : []
     const revert = {
       messageID: input.messageID,
       snapshot: original,

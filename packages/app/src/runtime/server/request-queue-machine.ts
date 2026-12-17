@@ -168,7 +168,11 @@ export function classifyRequest(method: string, url: URL, prefix = ""): RequestC
   return {
     bypass: false,
     slow: slowRequestPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`)),
-    setup: method === "POST" && pathname === "/api/worktree",
+    // Staging a revert runs the snapshot capture, which on a large worktree hashes the whole tree before the
+    // server answers, like a worktree setup script.
+    setup:
+      (method === "POST" && pathname === "/api/worktree") ||
+      (method === "POST" && /\/api\/session\/[^/]+\/revert\/stage$/.test(pathname)),
     priority: method !== "GET" ? 2 : pathname === "/api/session" || initialMessages ? 1 : 0,
   }
 }

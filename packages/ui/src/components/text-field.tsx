@@ -197,7 +197,7 @@ export function TextField(props: TextFieldProps) {
 }
 
 // `navigator.clipboard` exists only in secure contexts, so plain-HTTP LAN origins copy through a selected textarea.
-async function writeClipboard(text: string) {
+export async function writeClipboard(text: string) {
   const written = await navigator.clipboard?.writeText(text).then(
     () => true,
     () => false,

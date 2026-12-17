@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.34",
+    date: "2026-12-17",
+    notes: [
+      "Reverting a message no longer fails at 60 seconds: the revert stage gets a minutes-long response budget and a trivial revert skips its second snapshot capture",
+      "Error toasts carry a copy button for their cause",
+    ],
+  },
+  {
     version: "1.12.33",
     date: "2026-12-17",
     notes: [
