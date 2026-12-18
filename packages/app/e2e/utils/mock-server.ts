@@ -1451,6 +1451,8 @@ function mockHandlers(
               action: ctx.payload.delivery,
             }),
           ).pipe(Effect.andThen(noContent)),
+        // The queue pause only parks delivery; the mock has no runner to park.
+        sessionQueueUpdate: () => noContent,
         sessionSwitchAgent: () => noContent,
         sessionSwitchModel: () => noContent,
         // Only the session's own list; location requests (`permissions`) come from `/api/permission/request`.

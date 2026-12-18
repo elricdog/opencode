@@ -542,6 +542,13 @@ const Group = HttpApiGroup.make("mock")
     }),
   )
   .add(
+    HttpApiEndpoint.patch("sessionQueueUpdate", "/api/session/:sessionID/queue", {
+      params: SessionParams,
+      payload: Schema.Struct({ paused: Schema.Boolean }),
+      success: NoContent,
+    }),
+  )
+  .add(
     HttpApiEndpoint.get("sessionPermission", "/api/session/:sessionID/permission", {
       params: SessionParams,
       success: Json,
