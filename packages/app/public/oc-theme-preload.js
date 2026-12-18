@@ -14,6 +14,11 @@
   document.documentElement.dataset.colorScheme = mode
   document.documentElement.style.backgroundColor = bg
 
+  // The platform gates OS-specific text smoothing; the UA is the only source before the renderer boots.
+  var ua = navigator.userAgent
+  var os = /Mac/i.test(ua) ? "macos" : /Windows/i.test(ua) ? "windows" : /Linux/i.test(ua) ? "linux" : undefined
+  if (os) document.documentElement.dataset.os = os
+
   // Update theme-color meta tag to match app color scheme
   var metas = document.querySelectorAll("meta[name='theme-color']")
   if (metas.length > 0) metas[0].setAttribute("content", bg)

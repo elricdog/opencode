@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.47",
+    date: "2026-12-18",
+    notes: [
+      "Windows draws every surface with the system's subpixel ClearType text; macOS keeps its grayscale smoothing",
+    ],
+  },
+  {
     version: "1.12.46",
     date: "2026-12-18",
     notes: [

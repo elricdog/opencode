@@ -19,7 +19,7 @@
 
   outline: none;
 
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: var(--font-smoothing, auto);
   -moz-osx-font-smoothing: grayscale;
   text-rendering: geometricPrecision;
 
@@ -41,7 +41,7 @@
   --menu-v2-badge-border: var(--v2-border-border-base);
   --menu-v2-hover: var(--v2-overlay-simple-overlay-hover);
 
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: var(--font-smoothing, auto);
   -moz-osx-font-smoothing: grayscale;
   text-rendering: geometricPrecision;
 

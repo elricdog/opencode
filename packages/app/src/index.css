@@ -17,6 +17,12 @@
   initial-value: 0px;
 }
 
+/* macOS draws its text with forced grayscale; Windows and Linux draw the system's subpixel text (ClearType), so the
+   components that once forced antialiased follow this variable and keep every surface equally sharp per platform. */
+html[data-os="macos"] {
+  --font-smoothing: antialiased;
+}
+
 @font-face {
   font-family: "Inter";
   src: url("/assets/Inter.ttf") format("truetype");

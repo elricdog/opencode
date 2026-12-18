@@ -4,7 +4,7 @@
 
 @layer components {
   [data-component="icon-button-v2"] {
-    -webkit-font-smoothing: antialiased;
+    -webkit-font-smoothing: var(--font-smoothing, auto);
     -moz-osx-font-smoothing: grayscale;
     display: inline-flex;
     align-items: center;

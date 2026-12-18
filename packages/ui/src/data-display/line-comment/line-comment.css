@@ -1,5 +1,5 @@
 * {
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: var(--font-smoothing, auto);
   -moz-osx-font-smoothing: grayscale;
   text-rendering: geometricPrecision;
 }
