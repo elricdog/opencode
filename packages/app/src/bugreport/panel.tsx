@@ -64,6 +64,8 @@ export function BugReportPanel(props: {
   /** Viewport position of the panel's top-right corner, measured from the titlebar button. */
   position: () => { top: number; right: number }
   panelRef: (element: HTMLDivElement) => void
+  /** Called after a successful load so the titlebar can stop blinking and remember this view. */
+  onSeen: (latestAt: number, total: number) => void
 }) {
   const dialog = useDialog()
   const language = useLanguage()
@@ -77,6 +79,7 @@ export function BugReportPanel(props: {
       .then((data) => {
         if (state.page !== page) return
         setState({ status: "ready", reports: data.reports, total: data.total })
+        props.onSeen(data.latestAt, data.total)
       })
       .catch((cause: unknown) => {
         if (state.page !== page) return

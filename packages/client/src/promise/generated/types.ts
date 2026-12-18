@@ -5521,6 +5521,7 @@ export type ExperimentalBugreportListOutput = {
       statusAt?: number
     }>
     total: number
+    latestAt: number
   }
 }["data"]
 
@@ -5568,6 +5569,8 @@ export type ExperimentalBugreportDeleteOutput = { data: { id: string } }["data"]
 export type ExperimentalBugreportVerifyInput = { readonly adminKey: string }
 
 export type ExperimentalBugreportVerifyOutput = { data: { ok: boolean } }["data"]
+
+export type ExperimentalBugreportPollOutput = { data: { latestAt: number; total: number } }["data"]
 
 export type ExperimentalDocsExtractInput = {
   readonly name: string

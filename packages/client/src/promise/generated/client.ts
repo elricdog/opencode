@@ -297,6 +297,7 @@ import type {
   ExperimentalBugreportDeleteOutput,
   ExperimentalBugreportVerifyInput,
   ExperimentalBugreportVerifyOutput,
+  ExperimentalBugreportPollOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -2022,6 +2023,17 @@ export function make(options: ClientOptions) {
               method: "POST",
               path: `/api/experimental/bugreport/verify`,
               body: { adminKey: input["adminKey"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        poll: (requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalBugreportPollOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/bugreport/poll`,
               successStatus: 200,
               declaredStatuses: [400, 401, 503],
               empty: false,

@@ -2741,6 +2741,7 @@ export type ExperimentalBugreportListOutput = {
     readonly statusAt?: number | undefined
   }>
   readonly total: number
+  readonly latestAt: number
 }
 export type ExperimentalBugreportListOperation<E = never> = (
   input: ExperimentalBugreportListInput,
@@ -2794,6 +2795,9 @@ export type ExperimentalBugreportVerifyOutput = { readonly ok: boolean }
 export type ExperimentalBugreportVerifyOperation<E = never> = (
   input: ExperimentalBugreportVerifyInput,
 ) => Effect.Effect<ExperimentalBugreportVerifyOutput, E>
+
+export type ExperimentalBugreportPollOutput = { readonly latestAt: number; readonly total: number }
+export type ExperimentalBugreportPollOperation<E = never> = () => Effect.Effect<ExperimentalBugreportPollOutput, E>
 
 export type ExperimentalDocsExtractInput = {
   readonly name: string
@@ -3273,6 +3277,7 @@ export interface ExperimentalApi<E = never> {
     readonly update: ExperimentalBugreportUpdateOperation<E>
     readonly delete: ExperimentalBugreportDeleteOperation<E>
     readonly verify: ExperimentalBugreportVerifyOperation<E>
+    readonly poll: ExperimentalBugreportPollOperation<E>
   }
   readonly docs: { readonly extract: ExperimentalDocsExtractOperation<E> }
   readonly automation: {

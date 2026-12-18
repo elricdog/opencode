@@ -33,6 +33,14 @@ export interface Listing extends Schema.Schema.Type<typeof Listing> {}
 export const Listing = Schema.Struct({
   reports: Schema.Array(Report),
   total: Schema.Finite,
+  latestAt: Schema.Finite,
+})
+
+/** The poll answer: the newest activity stamp and the count, for the unread blink. */
+export interface Poll extends Schema.Schema.Type<typeof Poll> {}
+export const Poll = Schema.Struct({
+  latestAt: Schema.Finite,
+  total: Schema.Finite,
 })
 
 /** A moderation change: mark a status, edit the text, or both. */

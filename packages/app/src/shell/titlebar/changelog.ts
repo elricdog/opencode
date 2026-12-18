@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.40",
+    date: "2026-12-18",
+    notes: [
+      "The titlebar bugs icon blinks while the shared list holds changes from other instances - new posts, marks, edits or deletes - and stops when the panel is opened and the list loads",
+    ],
+  },
+  {
     version: "1.12.39",
     date: "2026-12-17",
     notes: [

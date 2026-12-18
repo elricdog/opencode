@@ -30,6 +30,11 @@ export const BugReportPublishEndpoint = HttpApiEndpoint.post(
   },
 ).annotateMerge(annotate("publish", "Post a bug report", "Post one bug report or request to the shared list."))
 
+export const BugReportPollEndpoint = HttpApiEndpoint.get("bugreport.poll", "/api/experimental/bugreport/poll", {
+  success: Schema.Struct({ data: BugReport.Poll }),
+  error: [ServiceUnavailableError],
+}).annotateMerge(annotate("poll", "Poll for report changes", "Report the newest activity stamp and count of the shared list."))
+
 export const BugReportUpdateEndpoint = HttpApiEndpoint.post(
   "bugreport.update",
   "/api/experimental/bugreport/update",

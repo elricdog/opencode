@@ -173,6 +173,9 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handle("bugreport.verify", Effect.fnUntraced(function* (ctx) {
         return { data: yield* ServeriaBugReport.verify(ctx.payload.adminKey).pipe(Effect.mapError(bugReportError)) }
       }))
+      .handle("bugreport.poll", Effect.fnUntraced(function* () {
+        return { data: yield* ServeriaBugReport.poll().pipe(Effect.mapError(bugReportError)) }
+      }))
       .handle(
         "ai.refine",
         Effect.fnUntraced(function* (ctx) {

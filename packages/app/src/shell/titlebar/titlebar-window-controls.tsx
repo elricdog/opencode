@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js"
+import { createSignal, onCleanup, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Icon } from "@opencode/ui/icon"
@@ -13,6 +13,13 @@ import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { BugReportPanel } from "@/bugreport/panel"
 import { ChangelogPopover } from "./changelog-popover"
 
+// Where the last opened view of the shared list lives; the blink compares the server against it.
+const SEEN_AT_STORE = "smio.bugreport.seen-at"
+
+const SEEN_TOTAL_STORE = "smio.bugreport.seen-total"
+
+const POLL_MS = 60_000
+
 // The window controls beside the native caption buttons: bugs report, pin, screenshot, changelog.
 export function TitlebarWindowControls() {
   const platform = usePlatform()
@@ -22,6 +29,7 @@ export function TitlebarWindowControls() {
   const servers = useServers()
   const [changelogOpen, setChangelogOpen] = createSignal(false)
   const [bugsOpen, setBugsOpen] = createSignal(false)
+  const [unread, setUnread] = createSignal(false)
   const [panelPosition, setPanelPosition] = createSignal({ top: 0, right: 0 })
   let controls!: HTMLDivElement
   let panel: HTMLDivElement | undefined
@@ -55,6 +63,34 @@ export function TitlebarWindowControls() {
     const conn = servers.visible[0]
 
     return conn ? global.serverCtx(ServerConnection.key(conn))?.sdk.api : undefined
+  }
+
+  // The list changes behind the panel's back: poll it and blink the icon until the user opens and loads it.
+  const seenAt = () => Number(localStorage.getItem(SEEN_AT_STORE) ?? 0) || 0
+  const seenTotal = () => Number(localStorage.getItem(SEEN_TOTAL_STORE) ?? 0) || 0
+
+  const check = () =>
+    void bugApi()
+      ?.experimental.bugreport.poll()
+      .then((data) => {
+        if (bugsOpen()) return
+
+        if (data.latestAt > seenAt() || data.total !== seenTotal()) setUnread(true)
+      })
+      .catch(() => undefined)
+
+  onMount(() => {
+    check()
+
+    const timer = setInterval(check, POLL_MS)
+
+    onCleanup(() => clearInterval(timer))
+  })
+
+  const markSeen = (latestAt: number, total: number) => {
+    localStorage.setItem(SEEN_AT_STORE, String(latestAt))
+    localStorage.setItem(SEEN_TOTAL_STORE, String(total))
+    setUnread(false)
   }
 
   const toggleBugs = () => {
@@ -133,6 +169,7 @@ export function TitlebarWindowControls() {
           variant="ghost-muted"
           size="large"
           class="!w-9 shrink-0"
+          classList={{ "bugreport-blink": unread() }}
           icon={<Icon name="bug" />}
           state={bugsOpen() ? "pressed" : undefined}
           onClick={toggleBugs}
@@ -192,7 +229,12 @@ export function TitlebarWindowControls() {
 
           return open() && api ? (
             <Portal>
-              <BugReportPanel api={api} position={panelPosition} panelRef={(element) => (bugPanel = element)} />
+              <BugReportPanel
+                api={api}
+                position={panelPosition}
+                panelRef={(element) => (bugPanel = element)}
+                onSeen={markSeen}
+              />
             </Portal>
           ) : null
         }}

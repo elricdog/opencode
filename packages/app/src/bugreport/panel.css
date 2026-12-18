@@ -1,3 +1,25 @@
+/* The titlebar bug icon blinks while the shared list holds changes the user has not opened yet. */
+.bugreport-blink {
+  animation: bugreport-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes bugreport-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bugreport-blink {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
 /* The floating bugs report panel: the same surface treatment as the titlebar changelog popover. */
 .bugreport-panel {
   position: fixed;

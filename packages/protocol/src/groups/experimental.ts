@@ -15,6 +15,7 @@ import {
 import {
   BugReportDeleteEndpoint,
   BugReportListEndpoint,
+  BugReportPollEndpoint,
   BugReportPublishEndpoint,
   BugReportUpdateEndpoint,
   BugReportVerifyEndpoint,
@@ -42,6 +43,7 @@ export const ExperimentalGroup = PersistentPtyGroup.add(
   BugReportUpdateEndpoint,
   BugReportDeleteEndpoint,
   BugReportVerifyEndpoint,
+  BugReportPollEndpoint,
   DocsExtractEndpoint,
   ...AutomationEndpoints,
   ...ArtifactEndpoints,

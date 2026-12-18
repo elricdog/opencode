@@ -80,6 +80,14 @@ export const publish = Effect.fn("ServeriaBugReport.publish")(function* (input: 
   )
 })
 
+export const poll = Effect.fn("ServeriaBugReport.poll")(function* () {
+  const key = yield* ServeriaKey.resolve()
+
+  if (!key) return yield* Effect.fail(new MissingKeyError())
+
+  return yield* call("/reports/poll", { method: "GET" }, key, (text) => JSON.parse(text) as BugReport.Poll)
+})
+
 export const update = Effect.fn("ServeriaBugReport.update")(function* (input: {
   id: string
   status?: BugReport.Status

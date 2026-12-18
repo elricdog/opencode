@@ -295,6 +295,7 @@ import type {
   ExperimentalBugreportDeleteOutput,
   ExperimentalBugreportVerifyInput,
   ExperimentalBugreportVerifyOutput,
+  ExperimentalBugreportPollOutput,
   ExperimentalDocsExtractInput,
   ExperimentalDocsExtractOutput,
   ExperimentalAutomationCreateInput,
@@ -2001,6 +2002,14 @@ const EndpointExperimentalBugreportVerify =
       ),
     )
 
+const EndpointExperimentalBugreportPoll = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalBugreportPollOutput>()(
+    raw["bugreport.poll"]({}).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
 const EndpointExperimentalDocsExtract =
   (raw: RawClient["server.experimental"]) => (input: ExperimentalDocsExtractInput) =>
     preserveEffect<ExperimentalDocsExtractOutput>()(
@@ -2428,6 +2437,7 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     update: EndpointExperimentalBugreportUpdate(raw),
     delete: EndpointExperimentalBugreportDelete(raw),
     verify: EndpointExperimentalBugreportVerify(raw),
+    poll: EndpointExperimentalBugreportPoll(raw),
   },
   docs: { extract: EndpointExperimentalDocsExtract(raw) },
   automation: {
