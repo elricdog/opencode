@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.41",
+    date: "2026-12-18",
+    notes: [
+      "The titlebar changelog icon blinks while the app carries entries this instance has not opened yet, the same way the bugs icon blinks for unseen shared-list changes",
+    ],
+  },
+  {
     version: "1.12.40",
     date: "2026-12-18",
     notes: [

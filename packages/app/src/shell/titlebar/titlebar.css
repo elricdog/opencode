@@ -255,3 +255,25 @@
   line-height: 16px;
   color: var(--v2-text-text-muted);
 }
+
+/* A titlebar icon blinks while it carries news the user of this instance has not opened yet. */
+.titlebar-icon-blink {
+  animation: titlebar-icon-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes titlebar-icon-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titlebar-icon-blink {
+    animation: none;
+    opacity: 0.6;
+  }
+}

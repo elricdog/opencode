@@ -11,6 +11,7 @@ import { showToast } from "@/shell/notifications/toast"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { BugReportPanel } from "@/bugreport/panel"
+import { CHANGELOG } from "./changelog"
 import { ChangelogPopover } from "./changelog-popover"
 
 // Where the last opened view of the shared list lives; the blink compares the server against it.
@@ -19,6 +20,9 @@ const SEEN_AT_STORE = "smio.bugreport.seen-at"
 const SEEN_TOTAL_STORE = "smio.bugreport.seen-total"
 
 const POLL_MS = 60_000
+
+// The changelog ships compiled with the app: an entry newer than the last opened one is unseen news.
+const CHANGELOG_SEEN_STORE = "smio.changelog.seen"
 
 // The window controls beside the native caption buttons: bugs report, pin, screenshot, changelog.
 export function TitlebarWindowControls() {
@@ -30,6 +34,11 @@ export function TitlebarWindowControls() {
   const [changelogOpen, setChangelogOpen] = createSignal(false)
   const [bugsOpen, setBugsOpen] = createSignal(false)
   const [unread, setUnread] = createSignal(false)
+
+  const [changelogBlink, setChangelogBlink] = createSignal(
+    CHANGELOG[0].version !== (localStorage.getItem(CHANGELOG_SEEN_STORE) ?? ""),
+  )
+
   const [panelPosition, setPanelPosition] = createSignal({ top: 0, right: 0 })
   let controls!: HTMLDivElement
   let panel: HTMLDivElement | undefined
@@ -56,6 +65,8 @@ export function TitlebarWindowControls() {
     placePanel()
     setBugsOpen(false)
     setChangelogOpen(true)
+    localStorage.setItem(CHANGELOG_SEEN_STORE, CHANGELOG[0].version)
+    setChangelogBlink(false)
   }
 
   // The shared bug list needs a server connection; without one the button stays inert, like publishing.
@@ -169,7 +180,7 @@ export function TitlebarWindowControls() {
           variant="ghost-muted"
           size="large"
           class="!w-9 shrink-0"
-          classList={{ "bugreport-blink": unread() }}
+          classList={{ "titlebar-icon-blink": unread() }}
           icon={<Icon name="bug" />}
           state={bugsOpen() ? "pressed" : undefined}
           onClick={toggleBugs}
@@ -211,6 +222,7 @@ export function TitlebarWindowControls() {
           variant="ghost-muted"
           size="large"
           class="!w-9 shrink-0"
+          classList={{ "titlebar-icon-blink": changelogBlink() }}
           icon={<Icon name="info" />}
           state={changelogOpen() ? "pressed" : undefined}
           onClick={toggleChangelog}
