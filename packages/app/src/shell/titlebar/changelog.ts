@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.43",
+    date: "2026-12-18",
+    notes: [
+      "The bugs panel retry button reloads the current page; before it passed the click event as the page number and the server rejected the resulting offset",
+    ],
+  },
+  {
     version: "1.12.42",
     date: "2026-12-18",
     notes: [

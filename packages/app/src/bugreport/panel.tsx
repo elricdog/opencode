@@ -320,7 +320,7 @@ export function BugReportPanel(props: {
             ) : (
               <div class="bugreport-center">
                 <p class="bugreport-note">{state.message ?? language.t("bugreport.failed")}</p>
-                <Button type="button" variant="ghost-muted" onClick={load}>
+                <Button type="button" variant="ghost-muted" onClick={() => load(state.page)}>
                   {language.t("bugreport.retry")}
                 </Button>
               </div>
