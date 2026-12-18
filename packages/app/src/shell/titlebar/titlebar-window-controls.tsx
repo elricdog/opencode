@@ -70,8 +70,10 @@ export function TitlebarWindowControls() {
   }
 
   // The shared bug list needs a server connection; without one the button stays inert, like publishing.
+  // The key lives on this machine's own service, so a remote connection first in the list must not
+  // answer the panel's calls.
   const bugApi = () => {
-    const conn = servers.visible[0]
+    const conn = servers.visible.find((item) => servers.local(item)) ?? servers.visible[0]
 
     return conn ? global.serverCtx(ServerConnection.key(conn))?.sdk.api : undefined
   }

@@ -48,7 +48,7 @@ const repositoryError = (error: unknown) =>
 
 const bugReportError = (error: unknown) =>
   error instanceof ServeriaBugReport.MissingKeyError
-    ? new ServiceUnavailableError({ message: "ServerIA bug reports need the API key. Set SERVERIA_API_KEY." })
+    ? new ServiceUnavailableError({ message: error.message })
     : new InvalidRequestError({ message: error instanceof Error ? error.message : String(error) })
 
 // One improvement pass per enhanced-prompt mode; each answers with the refined text and nothing else.

@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.42",
+    date: "2026-12-18",
+    notes: [
+      "The bugs panel talks to this machine's own service even when a remote connection heads the server list, and a missing-key error now names the settings row and the key file it looked in",
+    ],
+  },
+  {
     version: "1.12.41",
     date: "2026-12-18",
     notes: [
