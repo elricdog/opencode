@@ -31,6 +31,8 @@ type DialogState = {
   newGroupColor: TabGroupColor
   projectPage: number
   groupPage: number
+  projectQuery: string
+  groupQuery: string
 }
 
 /** One page of the picker lists, so many projects or groups keep the dialog at a readable size. */
@@ -66,20 +68,35 @@ export function DialogNewSession(props: {
     newGroupColor: initialColor,
     projectPage: 0,
     groupPage: 0,
+    projectQuery: "",
+    groupQuery: "",
   })
 
   const selected = createMemo(() => props.projects.find((project) => project.worktree === state.directory))
 
-  const projectPage = createMemo(() => pager(state.projectPage, Math.ceil(props.projects.length / PAGE_SIZE)))
+  // The search fields narrow each list before it paginates, so a query never hides a match behind a page break.
+  const filteredProjects = createMemo(() => {
+    const query = state.projectQuery.trim().toLowerCase()
+
+    return query ? props.projects.filter((project) => displayName(project).toLowerCase().includes(query)) : props.projects
+  })
+
+  const projectPage = createMemo(() => pager(state.projectPage, Math.ceil(filteredProjects().length / PAGE_SIZE)))
 
   const visibleProjects = createMemo(() =>
-    props.projects.slice(projectPage().page * PAGE_SIZE, projectPage().page * PAGE_SIZE + PAGE_SIZE),
+    filteredProjects().slice(projectPage().page * PAGE_SIZE, projectPage().page * PAGE_SIZE + PAGE_SIZE),
   )
 
-  const groupPage = createMemo(() => pager(state.groupPage, Math.ceil(props.groups.length / PAGE_SIZE)))
+  const filteredGroups = createMemo(() => {
+    const query = state.groupQuery.trim().toLowerCase()
+
+    return query ? props.groups.filter((group) => group.name.toLowerCase().includes(query)) : props.groups
+  })
+
+  const groupPage = createMemo(() => pager(state.groupPage, Math.ceil(filteredGroups().length / PAGE_SIZE)))
 
   const visibleGroups = createMemo(() =>
-    props.groups.slice(groupPage().page * PAGE_SIZE, groupPage().page * PAGE_SIZE + PAGE_SIZE),
+    filteredGroups().slice(groupPage().page * PAGE_SIZE, groupPage().page * PAGE_SIZE + PAGE_SIZE),
   )
 
   const addProject = async () => {
@@ -136,11 +153,11 @@ export function DialogNewSession(props: {
   )
 
   return (
-    <Dialog class="new-session-dialog" size="large" fit>
+    <Dialog class="new-session-dialog" size="x-large" fit>
       <DialogHeader>
         <DialogTitle>{language.t("dialog.newSession.title")}</DialogTitle>
       </DialogHeader>
-      <DialogBody class="flex flex-col gap-5 px-5 pb-5">
+      <DialogBody class="flex flex-col gap-4 px-5 pb-5">
         <div class="flex flex-col gap-2">
           <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
             {language.t("dialog.newSession.name")}
@@ -155,82 +172,108 @@ export function DialogNewSession(props: {
           />
         </div>
 
-        <div class="flex flex-col gap-2">
-          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-            {language.t("dialog.newSession.project")}
-          </span>
-          <MenuScroll class="max-h-[280px] rounded-[6px] border border-v2-border-border-base">
-            <div class="flex flex-col p-1" data-slot="menu-scroll-content">
-              <For each={visibleProjects()}>
-                {(project) => {
-                  const active = () => project.worktree === state.directory
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex min-w-0 flex-col gap-2">
+            <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+              {language.t("dialog.newSession.project")}
+            </span>
+            <TextInput
+              type="text"
+              value={state.projectQuery}
+              onInput={(event) => setState({ projectQuery: event.currentTarget.value, projectPage: 0 })}
+              placeholder={language.t("dialog.newSession.project.search.placeholder")}
+              aria-label={language.t("dialog.newSession.project.search.placeholder")}
+              leadingIcon={<Icon name="magnifying-glass" />}
+              showClearButton={state.projectQuery.length > 0}
+              clearIcon="close"
+              onClearClick={() => setState({ projectQuery: "", projectPage: 0 })}
+            />
+            <MenuScroll class="max-h-[240px] rounded-[6px] border border-v2-border-border-base">
+              <div class="flex flex-col p-1" data-slot="menu-scroll-content">
+                <For each={visibleProjects()}>
+                  {(project) => {
+                    const active = () => project.worktree === state.directory
 
-                  return (
-                    <button
-                      type="button"
-                      data-action="new-session-project"
-                      aria-pressed={active()}
-                      class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
-                      classList={{ "bg-v2-overlay-simple-overlay-hover": active() }}
-                      onClick={() => setState("directory", project.worktree)}
-                    >
-                      <Icon name="folder" class="shrink-0 text-v2-icon-icon-muted" />
-                      <span class="min-w-0 truncate">{displayName(project)}</span>
-                    </button>
-                  )
-                }}
-              </For>
-              <button
-                type="button"
-                data-action="new-session-project-add"
-                class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-faint hover:bg-v2-overlay-simple-overlay-hover"
-                onClick={addProject}
-              >
-                <Icon name="folder-add-left" class="shrink-0 text-v2-icon-icon-muted" />
-                <span class="min-w-0 truncate">{language.t("dialog.newSession.project.add")}</span>
-              </button>
-            </div>
-          </MenuScroll>
-          {pageControls(projectPage(), (value) => setState("projectPage", value))}
-          <Show when={selected()}>
-            {(project) => (
-              <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
-                {language.t("dialog.newSession.project.selected", { name: displayName(project()) })}
-              </span>
-            )}
-          </Show>
-        </div>
-
-        <div class="flex flex-col gap-2">
-          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-            {language.t("dialog.newSession.group")}
-          </span>
-          <div class="flex flex-col gap-1">
-            <button
-              type="button"
-              aria-pressed={state.groupMode === "none"}
-              class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
-              classList={{ "bg-v2-overlay-simple-overlay-hover": state.groupMode === "none" }}
-              onClick={() => setState("groupMode", "none")}
-            >
-              <Icon name="outline-eye-slash" class="shrink-0 text-v2-icon-icon-muted" />
-              <span>{language.t("dialog.newSession.group.none")}</span>
-            </button>
-            <For each={visibleGroups()}>
-              {(group) => (
+                    return (
+                      <button
+                        type="button"
+                        data-action="new-session-project"
+                        aria-pressed={active()}
+                        class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
+                        classList={{ "bg-v2-overlay-simple-overlay-hover": active() }}
+                        onClick={() => setState("directory", project.worktree)}
+                      >
+                        <Icon name="folder" class="shrink-0 text-v2-icon-icon-muted" />
+                        <span class="min-w-0 truncate">{displayName(project)}</span>
+                      </button>
+                    )
+                  }}
+                </For>
                 <button
                   type="button"
-                  data-action="new-session-group"
-                  aria-pressed={state.groupMode === "existing" && state.groupId === group.id}
-                  class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
-                  classList={{ "bg-v2-overlay-simple-overlay-hover": state.groupMode === "existing" && state.groupId === group.id }}
-                  onClick={() => setState({ groupMode: "existing", groupId: group.id })}
+                  data-action="new-session-project-add"
+                  class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-faint hover:bg-v2-overlay-simple-overlay-hover"
+                  onClick={addProject}
                 >
-                  <span data-group-color={group.color} class="block size-3 shrink-0 rounded-full" style={{ background: "var(--tab-group-pill-bg)" }} />
-                  <span class="min-w-0 truncate">{group.name}</span>
+                  <Icon name="folder-add-left" class="shrink-0 text-v2-icon-icon-muted" />
+                  <span class="min-w-0 truncate">{language.t("dialog.newSession.project.add")}</span>
                 </button>
+              </div>
+            </MenuScroll>
+            {pageControls(projectPage(), (value) => setState("projectPage", value))}
+            <Show when={selected()}>
+              {(project) => (
+                <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
+                  {language.t("dialog.newSession.project.selected", { name: displayName(project()) })}
+                </span>
               )}
-            </For>
+            </Show>
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-2">
+            <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+              {language.t("dialog.newSession.group")}
+            </span>
+            <TextInput
+              type="text"
+              value={state.groupQuery}
+              onInput={(event) => setState({ groupQuery: event.currentTarget.value, groupPage: 0 })}
+              placeholder={language.t("dialog.newSession.group.search.placeholder")}
+              aria-label={language.t("dialog.newSession.group.search.placeholder")}
+              leadingIcon={<Icon name="magnifying-glass" />}
+              showClearButton={state.groupQuery.length > 0}
+              clearIcon="close"
+              onClearClick={() => setState({ groupQuery: "", groupPage: 0 })}
+            />
+            <MenuScroll class="max-h-[240px] rounded-[6px] border border-v2-border-border-base">
+              <div class="flex flex-col p-1" data-slot="menu-scroll-content">
+                <button
+                  type="button"
+                  aria-pressed={state.groupMode === "none"}
+                  class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
+                  classList={{ "bg-v2-overlay-simple-overlay-hover": state.groupMode === "none" }}
+                  onClick={() => setState("groupMode", "none")}
+                >
+                  <Icon name="outline-eye-slash" class="shrink-0 text-v2-icon-icon-muted" />
+                  <span>{language.t("dialog.newSession.group.none")}</span>
+                </button>
+                <For each={visibleGroups()}>
+                  {(group) => (
+                    <button
+                      type="button"
+                      data-action="new-session-group"
+                      aria-pressed={state.groupMode === "existing" && state.groupId === group.id}
+                      class="flex items-center gap-2 rounded-[4px] px-2 py-1 text-left text-[13px] leading-[var(--line-height-compact)] hover:bg-v2-overlay-simple-overlay-hover"
+                      classList={{ "bg-v2-overlay-simple-overlay-hover": state.groupMode === "existing" && state.groupId === group.id }}
+                      onClick={() => setState({ groupMode: "existing", groupId: group.id })}
+                    >
+                      <span data-group-color={group.color} class="block size-3 shrink-0 rounded-full" style={{ background: "var(--tab-group-swatch)" }} />
+                      <span class="min-w-0 truncate">{group.name}</span>
+                    </button>
+                  )}
+                </For>
+              </div>
+            </MenuScroll>
             {pageControls(groupPage(), (value) => setState("groupPage", value))}
             <button
               type="button"
@@ -265,7 +308,7 @@ export function DialogNewSession(props: {
                         <span
                           data-group-color={color}
                           class="block size-3 rounded-full"
-                          style={{ background: "var(--tab-group-pill-bg)" }}
+                          style={{ background: "var(--tab-group-swatch)" }}
                         />
                       </button>
                     )}

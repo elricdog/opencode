@@ -3,7 +3,6 @@ import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
-import { useSettingsSurface } from "@/settings/surface"
 import { useTabs, type Tab } from "@/shell/tabs/tabs"
 import { useTabGroups } from "@/shell/titlebar/tab-groups-ui"
 import { useNavigationGroups } from "@/shell/navigation/groups-provider"
@@ -24,7 +23,6 @@ export function useNewSessionSetup() {
   const navigationGroups = useNavigationGroups()
   const language = useLanguage()
   const settings = useSettings()
-  const surface = useSettingsSurface()
   const pickDirectory = useDirectoryPicker()
 
   return {
@@ -56,21 +54,19 @@ export function useNewSessionSetup() {
         ]
       }
 
-      // Adding a project opens its edit panel, where name, icon, color, permissions and startup script live.
+      // Adding a project keeps this dialog open: the picked folder becomes the selected project right away, and its
+      // name, icon and permissions stay editable later from the project's menu in the sidebar.
       const addProject = () =>
         new Promise<string | undefined>((resolve) => {
           pickDirectory({
             server: conn,
             title: language.t("command.project.open"),
+            stack: true,
             onSelect: (result) => {
               const picked = Array.isArray(result) ? result[0] : result
 
               if (!picked) return resolve(undefined)
-              void ctx.projects.add(picked).then(() => {
-                dialog.close()
-                surface.openProject({ server, project: picked })
-                resolve(undefined)
-              })
+              void ctx.projects.add(picked).then((project) => resolve(project ? picked : undefined))
             },
           })
         })

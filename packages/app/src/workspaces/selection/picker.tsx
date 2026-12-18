@@ -17,6 +17,8 @@ type DirectoryPickerInput = {
   location?: LocationRef
   title?: string
   multiple?: boolean
+  /** Opens above the caller's open dialog instead of replacing it, so the caller's dialog survives the pick. */
+  stack?: boolean
   onSelect: (result: string | string[] | null) => void
 }
 
@@ -55,7 +57,9 @@ export function useDirectoryPicker() {
     }
 
     // Dialogs render under the caller's owner, so loading the lazy chunk would otherwise suspend the caller's boundary.
-    dialog.show(
+    const open = input.stack ? dialog.push : dialog.show
+
+    open(
       () => {
         // A server that loses its controller while the picker is open closes it, which cancels the pick.
         createEffect(() => {
