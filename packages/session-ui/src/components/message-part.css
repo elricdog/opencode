@@ -549,6 +549,16 @@
     background: none;
   }
 
+  /* In the bubble's action row the chevron sits with the quick actions, so it loses its absolute inset and its
+     hover-only reveal: the row is always there, so the chevron is too. */
+  [data-slot="user-message-actions"] [data-slot="user-message-menu"] {
+    position: static;
+    padding: 0;
+    background: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
   /* Only the bubble itself shows its chevron; a message without one shows it in its footer on hover. A closed menu hands
      focus back without a ring, so only keyboard focus keeps the chevron shown. */
   [data-slot="user-message-text"]:hover [data-slot="user-message-menu"],

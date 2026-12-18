@@ -532,6 +532,75 @@ export function CurrentUserMessageDisplay(props: {
     </Show>
   )
 
+  // The menu's actions one click away at the bubble's end: same machine, same gates, same labels.
+  const renderQuickActions = () => (
+    <Show when={!sending()}>
+      <span data-slot="user-message-quick-actions" class="flex items-center gap-1">
+        <Tooltip placement="top" value={i18n.t("ui.message.copyMessage")}>
+          <IconButton
+            data-action="user-message-copy"
+            type="button"
+            size="small"
+            variant="ghost-muted"
+            icon={<Icon name="copy" />}
+            disabled={!copyText()}
+            aria-label={i18n.t("ui.message.copyMessage")}
+            onClick={() => void writeClipboard(copyText())}
+          />
+        </Tooltip>
+        <Show when={!pending()}>
+          <Tooltip placement="top" value={i18n.t("ui.message.forkMessage")}>
+            <IconButton
+              data-action="user-message-fork"
+              type="button"
+              size="small"
+              variant="ghost-muted"
+              icon={<Icon name="fork" />}
+              disabled={actionView().disabled.fork}
+              aria-label={i18n.t("ui.message.forkMessage")}
+              onClick={() => request("fork")}
+            />
+          </Tooltip>
+        </Show>
+        <Show
+          when={pending() && props.actions?.pending}
+          fallback={
+            <Show when={props.actions?.revert}>
+              <Tooltip
+                placement="top"
+                value={props.latest ? i18n.t("ui.message.undoMessage") : i18n.t("ui.message.revertMessage")}
+              >
+                <IconButton
+                  data-action="user-message-revert"
+                  type="button"
+                  size="small"
+                  variant="ghost-muted"
+                  icon={<Icon name="reset" />}
+                  disabled={actionView().disabled.revert}
+                  aria-label={props.latest ? i18n.t("ui.message.undoMessage") : i18n.t("ui.message.revertMessage")}
+                  onClick={() => request("revert")}
+                />
+              </Tooltip>
+            </Show>
+          }
+        >
+          <Tooltip placement="top" value={i18n.t("ui.message.deletePending")}>
+            <IconButton
+              data-action="user-message-remove"
+              type="button"
+              size="small"
+              variant="ghost-muted"
+              icon={<Icon name="trash" />}
+              disabled={actionView().disabled.remove}
+              aria-label={i18n.t("ui.message.deletePending")}
+              onClick={() => request("remove")}
+            />
+          </Tooltip>
+        </Show>
+      </span>
+    </Show>
+  )
+
   const secrets = createMemo(() => Option.getOrUndefined(decodeAttachedSecrets(props.message.metadata))?.secrets ?? [])
 
   const renderAttachments = () => (
@@ -688,7 +757,10 @@ export function CurrentUserMessageDisplay(props: {
                 {renderBody()}
               </UserMessageFold>
             </Show>
-            {renderMenu()}
+            <div data-slot="user-message-actions" class="mt-1 flex items-center justify-end gap-1">
+              {renderQuickActions()}
+              {renderMenu()}
+            </div>
           </div>
         </div>
       </Show>

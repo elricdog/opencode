@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.46",
+    date: "2026-12-18",
+    notes: [
+      "User prompts carry quick copy, fork and undo icons at the bubble's end, next to the menu chevron",
+    ],
+  },
+  {
     version: "1.12.45",
     date: "2026-12-18",
     notes: [
