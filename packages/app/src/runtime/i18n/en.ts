@@ -1623,6 +1623,8 @@ export const dict = {
   "updates.cancel": "Stop the automatic update",
   "updates.check": "Check for updates",
   "updates.checking": "Checking for updates…",
+  "updates.copied": "Copied",
+  "updates.copyVersion": "Copy version",
   "updates.upToDate.title": "Up to date",
   "updates.upToDate.description": "You are running the latest version, {{version}}.",
   "updates.checkFailed.title": "Update check failed",

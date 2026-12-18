@@ -2594,6 +2594,8 @@ export const dict = {
   "updates.cancel": "Detener la actualización automática",
   "updates.check": "Buscar actualizaciones",
   "updates.checking": "Buscando actualizaciones…",
+  "updates.copied": "Copiado",
+  "updates.copyVersion": "Copiar la versión",
   "updates.upToDate.title": "Actualizado",
   "updates.upToDate.description": "Estás ejecutando la última versión, {{version}}.",
   "updates.checkFailed.title": "No se pudieron buscar actualizaciones",

@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.44",
+    date: "2026-12-18",
+    notes: [
+      "The version pill at the bottom of the session list carries a copy-version button, the hamburger menu sizes to its longest label instead of clipping it, and the titlebar news blink pulses the icon gold so it reads on any theme",
+    ],
+  },
+  {
     version: "1.12.43",
     date: "2026-12-18",
     notes: [

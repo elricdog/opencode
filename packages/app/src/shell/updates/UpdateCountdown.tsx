@@ -5,6 +5,8 @@ import { createIpcClients } from "@/runtime/plugin/ipc"
 import { useLanguage } from "@/runtime/i18n/language"
 import { createSessionInbox } from "@/shell/titlebar/inbox-model"
 import { showToast } from "@/shell/notifications/toast"
+import { createCopyFeedback, writeClipboard } from "@opencode/session-ui/copy"
+import { Icon } from "@opencode/ui/icon"
 import {
   initialUpdateCountdown,
   transitionUpdateCountdown,
@@ -131,23 +133,47 @@ export function UpdateCountdown() {
     return current.status === "counting" ? current.seconds : "…"
   }
 
+  // The copy button beside the version pill; plain-HTTP LAN origins have no navigator.clipboard, so the
+  // shared writer falls back to a selected textarea there, like the About page's copy version.
+  const copy = createCopyFeedback({
+    write: (text) =>
+      platform.writeClipboardText ? platform.writeClipboardText(text).then(() => true) : writeClipboard(text),
+    onError: () => showToast({ variant: "error", title: language.t("settings.about.copyVersionFailed") }),
+  })
+
+  const copyLabel = () => (copy.copied() ? language.t("updates.copied") : language.t("updates.copyVersion"))
+
   return (
     <Show when={updater() !== undefined && platform.version !== undefined}>
-      <button
-        type="button"
-        data-slot="update-countdown"
-        class="mt-1 flex shrink-0 items-center gap-1.5 self-start rounded-full px-2 py-1 text-[11px] leading-4 text-v2-text-text-accent transition-colors hover:bg-v2-background-bg-deep focus-visible:-outline-offset-2 [app-region:no-drag]"
-        title={label()}
-        disabled={checking()}
-        onClick={press}
-      >
-        <Show when={target() !== undefined} fallback={<span class="whitespace-nowrap">v{platform.version}</span>}>
-          <span class="font-semibold tabular-nums">{seconds()}</span>
-          <span class="whitespace-nowrap">
-            {platform.version} → {target()}
-          </span>
-        </Show>
-      </button>
+      <div class="mt-1 flex shrink-0 items-center gap-1 self-start">
+        <button
+          type="button"
+          data-slot="update-countdown"
+          class="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[11px] leading-4 text-v2-text-text-accent transition-colors hover:bg-v2-background-bg-deep focus-visible:-outline-offset-2 [app-region:no-drag]"
+          title={label()}
+          disabled={checking()}
+          onClick={press}
+        >
+          <Show when={target() !== undefined} fallback={<span class="whitespace-nowrap">v{platform.version}</span>}>
+            <span class="font-semibold tabular-nums">{seconds()}</span>
+            <span class="whitespace-nowrap">
+              {platform.version} → {target()}
+            </span>
+          </Show>
+        </button>
+        <button
+          type="button"
+          class="shrink-0 rounded-full p-1 transition-colors hover:bg-v2-background-bg-deep focus-visible:-outline-offset-2 [app-region:no-drag]"
+          classList={{ "text-v2-icon-icon-muted": !copy.copied(), "text-v2-text-text-accent": copy.copied() }}
+          title={copyLabel()}
+          aria-label={copyLabel()}
+          onClick={() => copy.copy(platform.version ?? "")}
+        >
+          <Show when={copy.copied()} fallback={<Icon name="copy" size="small" />}>
+            <Icon name="check" size="small" />
+          </Show>
+        </button>
+      </div>
     </Show>
   )
 }

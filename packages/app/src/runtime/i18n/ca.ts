@@ -2533,6 +2533,8 @@ export const dict = {
   "updates.cancel": "Atura l'actualització automàtica",
   "updates.check": "Comprova les actualitzacions",
   "updates.checking": "Comprovant les actualitzacions…",
+  "updates.copied": "Copiat",
+  "updates.copyVersion": "Copia la versió",
   "updates.upToDate.title": "Actualitzat",
   "updates.upToDate.description": "Esteu executant la darrera versió, {{version}}.",
   "updates.checkFailed.title": "No s'han pogut comprovar les actualitzacions",
