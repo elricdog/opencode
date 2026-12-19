@@ -4,12 +4,12 @@ import { useDialog } from "@opencode/ui/context/dialog"
 import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { getDirectory, getFilename } from "@opencode/util/path"
 import { useProjectImport } from "@/home/projects/import-session"
+import { useNewSessionSetup } from "@/new-session/setup"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { usePluginServers } from "@/runtime/plugin/servers"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
-import { useCommand } from "@/shell/commands/command"
 import { errorMessage } from "@/shell/layout/helpers"
 import { showToast } from "@/shell/notifications/toast"
 import { useLayout } from "@/shell/state/layout"
@@ -35,7 +35,7 @@ export function useDeepLinks() {
   const language = useLanguage()
   const pluginServers = usePluginServers()
   const layout = useLayout()
-  const command = useCommand()
+  const setup = useNewSessionSetup()
   const imports = useProjectImport()
 
   const own = createMemo(() => servers.list.find(ServerConnection.builtin))
@@ -111,17 +111,13 @@ export function useDeepLinks() {
     }
 
     if (link.type === "new-session-setup") {
-      // The titlebar's New Session command opens its dialog at the Home selection's project, so the
-      // selection points at the folder's project for the command, then the user's own filter returns.
+      // The dialog takes the folder as its default. The tab.new command would resolve its own context from
+      // the window's current tab, discarding the folder the user clicked.
       const project = ctx.projects.forDirectory(link.directory) ?? (await ctx.projects.add(link.directory))
 
       if (!project) return
 
-      const previous = layout.home.selection()
-
-      layout.home.setSelection({ server: own, directory: project.worktree })
-      command.trigger("tab.new")
-      layout.home.setSelection(previous)
+      setup.open(conn, project.worktree)
 
       return
     }

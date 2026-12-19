@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.48",
+    date: "2026-12-19",
+    notes: [
+      "The Explorer menu's new-session option opens its dialog at the folder clicked, also when the app is already open with a session in front",
+    ],
+  },
+  {
     version: "1.12.47",
     date: "2026-12-18",
     notes: [
