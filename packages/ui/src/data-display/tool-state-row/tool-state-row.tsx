@@ -54,7 +54,7 @@ export function ToolStateRow(props: ToolStateRowProps) {
   const chip = (value: ToolStateChip | undefined) => (
     <Show when={value}>
       {(shown) => (
-        <span data-slot="tool-state-chip" data-tone={shown().tone ?? "neutral"}>
+        <span data-slot="tool-state-chip" data-tone={shown().tone ?? "neutral"} title={shown().label}>
           {shown().label}
         </span>
       )}
