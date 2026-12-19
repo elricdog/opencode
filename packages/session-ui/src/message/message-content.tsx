@@ -501,6 +501,16 @@ export function CurrentUserMessageDisplay(props: {
                   <Icon name="fork" />
                   {i18n.t("ui.message.forkMessage")}
                 </Menu.Item>
+                <Show when={props.actions?.deleteTurn}>
+                  <Menu.Item
+                    onSelect={() =>
+                      void props.actions?.deleteTurn?.({ sessionID: props.sessionID, messageID: props.message.id })
+                    }
+                  >
+                    <Icon name="trash" />
+                    {i18n.t("ui.message.deleteTurn")}
+                  </Menu.Item>
+                </Show>
               </Show>
               {/* A pending steer is withdrawn rather than reverted; a sent message reverts only where the host allows it. */}
               <Show

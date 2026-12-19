@@ -720,6 +720,20 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
       ),
     )
     .add(
+      HttpApiEndpoint.delete("session.turn.delete", "/api/session/:sessionID/turn/:messageID", {
+        params: { sessionID: Session.ID, messageID: SessionMessage.ID },
+        success: HttpApiSchema.NoContent,
+        error: [SessionNotFoundError, ConflictError],
+      }).annotateMerge(
+        OpenApi.annotations({
+          identifier: "session.turn.delete",
+          summary: "Delete a prompt and its turn",
+          description:
+            "Removes the prompt and its whole turn from history and from the model's context. Irreversible; refused while the session is busy.",
+        }),
+      ),
+    )
+    .add(
       HttpApiEndpoint.get(
         "session.instructions.entry.list",
         "/api/experimental/session/:sessionID/instructions/entries",

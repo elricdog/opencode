@@ -654,6 +654,21 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         }),
       )
       .handle(
+        "session.turn.delete",
+        Effect.fnUntraced(function* (ctx) {
+          yield* session
+            .deleteTurn({ sessionID: ctx.params.sessionID, inboxID: ctx.params.messageID })
+            .pipe(
+              Effect.catchTag("Session.NotFoundError", missingSession),
+              Effect.catchTag("Session.MessageNotFoundError", missingMessage),
+              Effect.catchTag("Session.BusyError", () =>
+                new ConflictError({ resource: ctx.params.messageID, message: "The session is busy" }),
+              ),
+            )
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
         "session.instructions.entry.list",
         Effect.fnUntraced(function* (ctx) {
           yield* requireSession(ctx.params.sessionID)

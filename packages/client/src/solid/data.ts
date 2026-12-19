@@ -1469,6 +1469,19 @@ export function createData(config: CreateDataInput) {
         sync.invalidate(`session.message:${event.data.sessionID}`)
         refresh(() => result.session.message.sync(event.data.sessionID))
         return
+      case "session.turn.deleted": {
+        const removed = new Set(event.data.messages)
+        message.update(event.data.sessionID, (draft, index) => {
+          const kept = draft.filter((item) => !removed.has(item.id))
+          if (kept.length === draft.length) return
+          for (const item of draft) if (removed.has(item.id)) index.delete(item.id)
+          draft.splice(0, draft.length, ...kept)
+        })
+        // The projector also drops inbox items admitted inside the deleted range without a cancel event.
+        sync.invalidate(`session.pending:${event.data.sessionID}`)
+        refresh(() => result.session.pending.sync(event.data.sessionID))
+        return
+      }
       case "session.compaction.delta":
         if (!store.session.message[event.data.sessionID]) return
         message.update(event.data.sessionID, (draft) => {

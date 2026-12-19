@@ -2074,6 +2074,16 @@ export type SessionRevertCommitted = {
   data: { sessionID: SessionID; to: SessionMessageID }
 }
 
+export type SessionTurnDeleted = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.turn.deleted"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; messages: Array<SessionMessageID> }
+}
+
 export type SessionUsageRecorded = {
   id: EventID
   created: number
@@ -3507,6 +3517,7 @@ export type SessionEventDurable =
   | SessionRevertStaged
   | SessionRevertCleared
   | SessionRevertCommitted
+  | SessionTurnDeleted
   | SessionUsageRecorded
   | SessionMessageContentUpdated
 
@@ -3573,6 +3584,7 @@ export type V2Event =
   | SessionRevertStaged
   | SessionRevertCleared
   | SessionRevertCommitted
+  | SessionTurnDeleted
   | FilesystemChanged
   | ReferenceUpdated
   | PermissionAsked
@@ -4238,6 +4250,10 @@ export type SessionInboxUpdateOutput = void
 export type SessionQueueUpdateInput = { readonly sessionID: string; readonly paused: boolean }
 
 export type SessionQueueUpdateOutput = void
+
+export type SessionTurnDeleteInput = { readonly sessionID: string; readonly messageID: string }
+
+export type SessionTurnDeleteOutput = void
 
 export type SessionGenerateInput = { readonly sessionID: string; readonly prompt: string }
 
@@ -5212,6 +5228,7 @@ export type EventSubscribeInput = {
         | "session.revert.staged"
         | "session.revert.cleared"
         | "session.revert.committed"
+        | "session.turn.deleted"
         | "filesystem.changed"
         | "reference.updated"
         | "permission.asked"

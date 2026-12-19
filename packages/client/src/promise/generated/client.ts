@@ -65,6 +65,8 @@ import type {
   SessionInboxUpdateOutput,
   SessionQueueUpdateInput,
   SessionQueueUpdateOutput,
+  SessionTurnDeleteInput,
+  SessionTurnDeleteOutput,
   SessionGenerateInput,
   SessionGenerateOutput,
   SessionInterruptInput,
@@ -1044,6 +1046,19 @@ export function make(options: ClientOptions) {
               body: { paused: input["paused"] },
               successStatus: 204,
               declaredStatuses: [400, 401, 404],
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      turn: {
+        delete: (input: SessionTurnDeleteInput, requestOptions?: RequestOptions) =>
+          request<SessionTurnDeleteOutput>(
+            {
+              method: "DELETE",
+              path: `/api/session/${encodeURIComponent(input.sessionID)}/turn/${encodeURIComponent(input.messageID)}`,
+              successStatus: 204,
+              declaredStatuses: [400, 401, 404, 409],
               empty: true,
             },
             requestOptions,

@@ -185,6 +185,7 @@ export const dict = {
   "ui.message.collapse": "Replega el missatge",
   "ui.message.copy": "Còpia",
   "ui.message.copyMessage": "Copia el missatge",
+  "ui.message.deleteTurn": "Suprimeix el prompt i el torn",
   "ui.message.forkMessage": "Bifurca en una sessió nova",
   "ui.message.revertMessage": "Reverteix el missatge",
   "ui.message.copyResponse": "Copia la resposta",

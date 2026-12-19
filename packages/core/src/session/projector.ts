@@ -1234,6 +1234,46 @@ function projectSession(
         yield* SessionBlob.releaseFrom(db, event.data.sessionID, boundary.seq)
         yield* repl.releaseFrom(db, event.data.sessionID, boundary.seq)
       })
+    case SessionEvent.TurnDeleted.type:
+      return Effect.gen(function* () {
+        const ids = event.data.messages
+        if (!ids.length) return
+        const rows = yield* db
+          .select({ seq: SessionMessageTable.seq })
+          .from(SessionMessageTable)
+          .where(and(eq(SessionMessageTable.session_id, event.data.sessionID), inArray(SessionMessageTable.id, ids)))
+          .all()
+          .pipe(Effect.orDie)
+        const seqs = rows.map((row) => row.seq)
+        const from = Math.min(...seqs)
+        const to = Math.max(...seqs)
+        yield* db
+          .delete(SessionMessageTable)
+          .where(
+            and(
+              eq(SessionMessageTable.session_id, event.data.sessionID),
+              gte(SessionMessageTable.seq, from),
+              lte(SessionMessageTable.seq, to),
+            ),
+          )
+          .run()
+          .pipe(Effect.orDie)
+        yield* db
+          .delete(SessionInboxTable)
+          .where(
+            and(
+              eq(SessionInboxTable.session_id, event.data.sessionID),
+              gte(SessionInboxTable.enqueued_seq, from),
+              lte(SessionInboxTable.enqueued_seq, to),
+            ),
+          )
+          .run()
+          .pipe(Effect.orDie)
+        for (const id of ids) yield* SessionBlob.releaseMessage(db, event.data.sessionID, id)
+        const terminal = yield* latestTerminal(db, event.data.sessionID)
+        yield* setSession(db, event.data.sessionID, { ...terminalSummary(terminal, false), time_updated: event.created })
+        yield* InstructionState.rewind(db, event.data.sessionID, from)
+      })
     case SessionEvent.MessageContentUpdated.type:
     case SessionEvent.Synthetic.type:
     case SessionEvent.Skill.Activated.type:

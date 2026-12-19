@@ -370,6 +370,8 @@ export const dict = {
   "common.reset": "Restableix",
   "common.archive": "Arxiu",
   "common.delete": "Suprimeix",
+  "session.turn.delete.title": "Suprimeix el prompt i el torn?",
+  "session.turn.delete.body": "El prompt i tot el seu torn surten de l'historial i del context del model. No es pot desfer.",
   "common.close": "Tancar",
   "common.edit": "Edita",
   "common.loadMore": "Carregueu més",

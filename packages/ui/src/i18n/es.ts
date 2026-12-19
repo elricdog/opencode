@@ -234,6 +234,7 @@ export const dict = {
   "ui.message.collapse": "Contraer mensaje",
   "ui.message.copy": "Copiar",
   "ui.message.copyMessage": "Copiar mensaje",
+  "ui.message.deleteTurn": "Eliminar el prompt y el turno",
   "ui.message.forkMessage": "Bifurcar a nueva sesión",
   "ui.message.revertMessage": "Restablecer a este punto",
   "ui.message.copyResponse": "Copiar respuesta",

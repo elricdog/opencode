@@ -1,5 +1,6 @@
 export * as Session from "./session.js"
 
+import { and, asc, eq, gt, gte, lte } from "drizzle-orm"
 import { DateTime, Effect, Fiber, Scope } from "effect"
 import type { Agent } from "@opencode/schema/agent"
 import type { Model } from "@opencode/schema/model"
@@ -17,6 +18,7 @@ import {
   ClosedError,
   CompactionConflictError,
   InboxConflictError,
+  MessageNotFoundError,
   NotFoundError,
   PromptConflictError,
   ShellStartError,
@@ -31,6 +33,7 @@ import { SessionRevert } from "./revert.js"
 import { SessionShell } from "./shell.js"
 import { SessionSkill } from "./skill.js"
 import { SessionSchema } from "./schema.js"
+import { SessionMessageTable } from "./sql.js"
 import { SessionStore } from "./store.js"
 import { SessionSynthetic } from "./synthetic.js"
 
@@ -182,6 +185,52 @@ export const make = Effect.fn("Session.make")(function* () {
     yield* get(sessionID)
     yield* admission.setQueuePaused({ sessionID, paused })
     if (!paused) yield* execution.wake(sessionID)
+  }, Effect.uninterruptible)
+  // A turn's messages run from its prompt to the message before the next prompt; the projector removes them and
+  // everything they admitted, so the model's context and every reader lose the turn together.
+  const deleteTurn = Effect.fn("Session.deleteTurn")(function* (
+    sessionID: SessionSchema.ID,
+    messageID: SessionMessage.ID,
+  ) {
+    const session = yield* get(sessionID)
+    if (session.time.busy !== undefined) return yield* new BusyError({ sessionID })
+    const db = database.db
+    const boundary = yield* db
+      .select({ seq: SessionMessageTable.seq })
+      .from(SessionMessageTable)
+      .where(and(eq(SessionMessageTable.session_id, sessionID), eq(SessionMessageTable.id, messageID)))
+      .get()
+      .pipe(Effect.orDie)
+    if (!boundary) return yield* new MessageNotFoundError({ sessionID, messageID })
+    const next = yield* db
+      .select({ seq: SessionMessageTable.seq })
+      .from(SessionMessageTable)
+      .where(
+        and(
+          eq(SessionMessageTable.session_id, sessionID),
+          eq(SessionMessageTable.type, "user"),
+          gt(SessionMessageTable.seq, boundary.seq),
+        ),
+      )
+      .orderBy(asc(SessionMessageTable.seq))
+      .get()
+      .pipe(Effect.orDie)
+    const messages = yield* db
+      .select({ id: SessionMessageTable.id })
+      .from(SessionMessageTable)
+      .where(
+        and(
+          eq(SessionMessageTable.session_id, sessionID),
+          gte(SessionMessageTable.seq, boundary.seq),
+          next ? lte(SessionMessageTable.seq, next.seq - 1) : undefined,
+        ),
+      )
+      .all()
+      .pipe(Effect.orDie)
+    yield* bus.publish(SessionEvent.TurnDeleted, {
+      sessionID,
+      messages: messages.map((row) => row.id),
+    })
   }, Effect.uninterruptible)
   const prompt = Effect.fn("Session.prompt")(
     (sessionID: SessionSchema.ID, input: PromptRequest, onAccepted?: Effect.Effect<void>) =>
@@ -391,6 +440,7 @@ export const make = Effect.fn("Session.make")(function* () {
     queueInbox,
     pauseInbox,
     setQueuePaused,
+    deleteTurn,
     revert,
   }
 
@@ -419,6 +469,7 @@ export const make = Effect.fn("Session.make")(function* () {
     const queueInbox = operations.queueInbox.bind(undefined, sessionID)
     const pauseInbox = operations.pauseInbox.bind(undefined, sessionID)
     const setQueuePaused = operations.setQueuePaused.bind(undefined, sessionID)
+    const deleteTurn = operations.deleteTurn.bind(undefined, sessionID)
     const stage = operations.revert.stage.bind(undefined, sessionID)
     const clear = operations.revert.clear.bind(undefined, sessionID)
     const commit = operations.revert.commit.bind(undefined, sessionID)
@@ -450,6 +501,7 @@ export const make = Effect.fn("Session.make")(function* () {
       queueInbox,
       pauseInbox,
       setQueuePaused,
+      deleteTurn,
       revert,
     }
   }

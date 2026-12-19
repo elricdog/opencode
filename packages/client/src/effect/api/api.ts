@@ -332,6 +332,12 @@ export type SessionQueueUpdateOperation<E = never> = (
   input: SessionQueueUpdateInput,
 ) => Effect.Effect<SessionQueueUpdateOutput, E>
 
+export type SessionTurnDeleteInput = { readonly sessionID: Session.ID; readonly messageID: SessionMessage.ID }
+export type SessionTurnDeleteOutput = void
+export type SessionTurnDeleteOperation<E = never> = (
+  input: SessionTurnDeleteInput,
+) => Effect.Effect<SessionTurnDeleteOutput, E>
+
 export type SessionGenerateInput = { readonly sessionID: Session.ID; readonly prompt: string }
 export type SessionGenerateOutput = {
   readonly text: string
@@ -449,6 +455,7 @@ export interface SessionApi<E = never> {
     readonly update: SessionInboxUpdateOperation<E>
   }
   readonly queue: { readonly update: SessionQueueUpdateOperation<E> }
+  readonly turn: { readonly delete: SessionTurnDeleteOperation<E> }
   readonly generate: SessionGenerateOperation<E>
   readonly interrupt: SessionInterruptOperation<E>
   readonly background: SessionBackgroundOperation<E>
@@ -1466,6 +1473,17 @@ export type ExperimentalSessionLogOutput =
           readonly id: Event.ID
           readonly created: number
           readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.turn.deleted"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: { readonly sessionID: Session.ID; readonly messages: ReadonlyArray<SessionMessage.ID> }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
           readonly type: "session.usage.recorded"
           readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
           readonly location?:
@@ -2281,6 +2299,7 @@ export type EventSubscribeInput = {
         | "session.revert.staged"
         | "session.revert.cleared"
         | "session.revert.committed"
+        | "session.turn.deleted"
         | "filesystem.changed"
         | "reference.updated"
         | "permission.asked"

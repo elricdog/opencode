@@ -498,6 +498,7 @@ export function update(adapter: Adapter, event: SessionEvent.DurableEvent): Effe
     case "session.inbox.cancelled":
     case "session.inbox.delivery.changed":
     case "session.inbox.paused":
+    case "session.turn.deleted":
     case "session.execution.started":
     case "session.revert.staged":
     case "session.revert.cleared":

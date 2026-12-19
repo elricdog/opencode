@@ -1186,6 +1186,8 @@ export const dict = {
   "common.reset": "Reset",
   "common.archive": "Archive",
   "common.delete": "Delete",
+  "session.turn.delete.title": "Delete prompt and turn?",
+  "session.turn.delete.body": "The prompt and its whole turn leave the history and the model's context. This cannot be undone.",
   "common.close": "Close",
   "common.edit": "Edit",
   "common.loadMore": "Load more",

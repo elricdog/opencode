@@ -71,6 +71,8 @@ import type {
   SessionInboxUpdateOutput,
   SessionQueueUpdateInput,
   SessionQueueUpdateOutput,
+  SessionTurnDeleteInput,
+  SessionTurnDeleteOutput,
   SessionGenerateInput,
   SessionGenerateOutput,
   SessionInterruptInput,
@@ -784,6 +786,13 @@ const EndpointSessionQueueUpdate = (raw: RawClient["server.session"]) => (input:
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointSessionTurnDelete = (raw: RawClient["server.session"]) => (input: SessionTurnDeleteInput) =>
+  preserveEffect<SessionTurnDeleteOutput>()(
+    raw["session.turn.delete"]({ params: { sessionID: input["sessionID"], messageID: input["messageID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
 const EndpointSessionGenerate = (raw: RawClient["server.session"]) => (input: SessionGenerateInput) =>
   preserveEffect<SessionGenerateOutput>()(
     raw["session.generate"]({ params: { sessionID: input["sessionID"] }, payload: { prompt: input["prompt"] } }).pipe(
@@ -899,6 +908,7 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
     update: EndpointSessionInboxUpdate(raw),
   },
   queue: { update: EndpointSessionQueueUpdate(raw) },
+  turn: { delete: EndpointSessionTurnDelete(raw) },
   generate: EndpointSessionGenerate(raw),
   interrupt: EndpointSessionInterrupt(raw),
   background: EndpointSessionBackground(raw),

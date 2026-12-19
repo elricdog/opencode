@@ -197,6 +197,7 @@ export interface Interface {
   readonly queueInbox: (input: InboxItemRef) => Effect.Effect<void, NotFoundError | InboxConflictError>
   readonly pauseInbox: (input: InboxItemRef & { readonly paused: boolean }) => Effect.Effect<void, NotFoundError | InboxConflictError>
   readonly setQueuePaused: (input: { readonly sessionID: SessionSchema.ID; readonly paused: boolean }) => Effect.Effect<void, NotFoundError>
+  readonly deleteTurn: (input: InboxItemRef) => Effect.Effect<void, NotFoundError | MessageNotFoundError | BusyError>
   /**
    * Durable, ordered session log read. Replays durable session bus after
    * the exclusive `after` cursor, emits a `Synced` marker at the captured
@@ -522,6 +523,7 @@ const layer = Layer.effect(
       queueInbox: (input) => sessions.operations.queueInbox(input.sessionID, input.inboxID),
       pauseInbox: (input) => sessions.operations.pauseInbox(input.sessionID, input.inboxID, input.paused),
       setQueuePaused: (input) => sessions.operations.setQueuePaused(input.sessionID, input.paused),
+      deleteTurn: (input) => sessions.operations.deleteTurn(input.sessionID, input.inboxID),
       log: (input) =>
         Stream.unwrap(
           result

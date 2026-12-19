@@ -624,6 +624,8 @@ export const dict = {
   "common.reset": "Restablecer",
   "common.archive": "Archivar",
   "common.delete": "Eliminar",
+  "session.turn.delete.title": "¿Eliminar el prompt y el turno?",
+  "session.turn.delete.body": "El prompt y todo su turno salen del historial y del contexto del modelo. No se puede deshacer.",
   "common.close": "Cerrar",
   "common.edit": "Editar",
   "common.loadMore": "Cargar más",

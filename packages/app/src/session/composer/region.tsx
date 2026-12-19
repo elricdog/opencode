@@ -2,6 +2,8 @@ import type { SessionUserActions } from "@opencode/session-ui/message"
 import type { ShellOutputInput } from "@opencode/client/promise"
 import { getFilename, sameDirectory } from "@opencode/util/path"
 import { useDialog } from "@opencode/ui/context/dialog"
+import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
+import { Button } from "@opencode/ui/button"
 import { isScrollKeyTarget, scrollKey, scrollKeyOwner } from "@opencode/ui/scroll-view"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { useNavigate } from "@solidjs/router"
@@ -253,6 +255,20 @@ export function createActiveSessionRegion(input: {
   const fork = useSessionFork()
   const forkMessage: NonNullable<SessionUserActions["fork"]> = (target) => fork(target).then(() => undefined)
 
+  // Deleting a turn is irreversible, so the menu asks first and only a confirmed delete reaches the server.
+  const deleteTurn: NonNullable<SessionUserActions["deleteTurn"]> = (target) => {
+    dialog.show(() => (
+      <DialogDeleteTurn
+        onConfirm={() => {
+          server.api.session.turn
+            .delete({ sessionID: target.sessionID, messageID: target.messageID })
+            .then(() => undefined, notifyFailed)
+          dialog.close()
+        }}
+      />
+    ))
+  }
+
   // The free allowance, a Go usage limit or Go's standing stops a prompt after it was sent. Hand its text back so
   // switching models and resending is one step, unless the user has already started typing something else.
   const recall = (event: Parameters<typeof claimFailure>[1]) => {
@@ -434,6 +450,7 @@ export function createActiveSessionRegion(input: {
         createTimelineActions(view, {
           revert: revertMessage,
           fork: forkMessage,
+          deleteTurn,
           pending: pendingSteer,
           chooseModel: () => command.trigger("model.choose"),
           openAttachment,
@@ -732,5 +749,26 @@ export function ActiveSessionComposerRegion(props: {
         </Show>
       }
     />
+  )
+}
+
+function DialogDeleteTurn(props: { onConfirm: () => void }) {
+  const dialog = useDialog()
+  const language = useLanguage()
+
+  return (
+    <Dialog fit>
+      <DialogHeader>
+        <DialogTitleGroup title={language.t("session.turn.delete.title")} description={language.t("session.turn.delete.body")} />
+      </DialogHeader>
+      <DialogFooter>
+        <Button type="button" variant="neutral" autofocus onClick={() => dialog.close()}>
+          {language.t("common.cancel")}
+        </Button>
+        <Button type="button" variant="danger" onClick={props.onConfirm}>
+          {language.t("common.delete")}
+        </Button>
+      </DialogFooter>
+    </Dialog>
   )
 }

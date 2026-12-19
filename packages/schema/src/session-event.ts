@@ -686,6 +686,14 @@ export namespace RevertEvent {
   })
 }
 
+/** A whole turn removed from history: its messages stop reaching the model's context and every reader. */
+export const TurnDeleted = Event.durable({
+  type: "session.turn.deleted",
+  ...options,
+  schema: { ...Base, messages: Schema.Array(SessionMessage.ID) },
+})
+export type TurnDeleted = typeof TurnDeleted.Type
+
 export const Definitions = Event.inventory(
   Created,
   AgentSelected,
@@ -741,6 +749,7 @@ export const Definitions = Event.inventory(
   RevertEvent.Staged,
   RevertEvent.Cleared,
   RevertEvent.Committed,
+  TurnDeleted,
 )
 
 // Internal and replay-only events are excluded from the public manifest.
