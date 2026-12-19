@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.50",
+    date: "2026-12-19",
+    notes: ["The prompt menu can delete a prompt and its whole turn from the history and the model's context, behind a confirmation"],
+  },
+  {
     version: "1.12.49",
     date: "2026-12-19",
     notes: [
