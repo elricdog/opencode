@@ -50,8 +50,19 @@
 
 .bugreport-sendrow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+/* Stack the author and email fields so long localized placeholders are never
+   clipped inside the fixed-width panel; the send button stays right-aligned. */
+.bugreport-sendrow > [data-component="text-input-v2"] {
+  flex: 1 1 100%;
+}
+
+.bugreport-sendrow > button {
+  margin-left: auto;
 }
 
 .bugreport-pager {
