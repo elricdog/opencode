@@ -135,6 +135,14 @@ function SettingsWindowShell(props: ParentProps) {
   )
 }
 
+// The deep-link router opens the new-session dialog, whose hook reads the tab-group contexts: it mounts inside their
+// providers, not in the shell body above them.
+function DeepLinksRouter() {
+  useDeepLinks()
+
+  return null
+}
+
 function MainShell(props: ParentProps) {
   const platform = usePlatform()
   const settings = useSettingsSurface()
@@ -149,8 +157,6 @@ function MainShell(props: ParentProps) {
   const routeSync = createRouteTabSync()
 
   createTipToasts()
-
-  useDeepLinks()
 
   const [state, setState] = createStore<{
     tabsMount: HTMLElement | undefined
@@ -300,6 +306,7 @@ function MainShell(props: ParentProps) {
   return (
     <NavigationGroupsProvider>
       <TabGroupsProvider currentTab={routeSync.currentTab}>
+      <DeepLinksRouter />
       <div
         class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
       style={{
