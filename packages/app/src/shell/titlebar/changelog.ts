@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.49",
+    date: "2026-12-19",
+    notes: [
+      "The app starts again: the deep-link router reads the tab-group contexts inside their providers",
+      "The error screen offers software@smi2000.net by mail instead of the Discord link",
+    ],
+  },
+  {
     version: "1.12.48",
     date: "2026-12-19",
     notes: [

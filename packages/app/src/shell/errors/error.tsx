@@ -8,7 +8,6 @@ import { Updater } from "@opencode/plugin/gui/updater"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useLanguage } from "@/runtime/i18n/language"
 import { createIpcClients } from "@/runtime/plugin/ipc"
-import { Icon } from "@opencode/ui/icon"
 import { errorDescriptionKey, errorStatus } from "./description"
 import {
   INITIAL_ERROR_PAGE_STATE,
@@ -496,11 +495,10 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
             {language.t("error.page.report.prefix")}
             <button
               type="button"
-              class="flex items-center text-text-interactive-base gap-1"
-              onClick={() => platform.openExternal("https://opencode.ai/desktop-feedback")}
+              class="text-text-interactive-base underline"
+              onClick={() => platform.openExternal("mailto:software@smi2000.net")}
             >
-              <div>{language.t("error.page.report.discord")}</div>
-              <Icon name="discord" class="text-text-interactive-base" />
+              software@smi2000.net
             </button>
           </div>
           <Show when={platform.version}>
