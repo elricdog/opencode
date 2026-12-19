@@ -192,8 +192,9 @@ export const make = Effect.fn("Session.make")(function* () {
     sessionID: SessionSchema.ID,
     messageID: SessionMessage.ID,
   ) {
-    const session = yield* get(sessionID)
-    if (session.time.busy !== undefined) return yield* new BusyError({ sessionID })
+    yield* get(sessionID)
+    // The projected busy marker can outlive an interrupted run; the live execution set is the truth.
+    if (yield* execution.isActive(sessionID)) return yield* new BusyError({ sessionID })
     const db = database.db
     const boundary = yield* db
       .select({ seq: SessionMessageTable.seq })
