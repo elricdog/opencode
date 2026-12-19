@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.52",
+    date: "2026-12-19",
+    notes: [
+      "The bugs report panel stacks its author and email fields and fills the description field to the panel width, so long localized placeholders are never clipped",
+      "The new session dialog's name and search fields fill their columns instead of the 280px default, and its project and group search placeholders are translated to Catalan and Spanish",
+      "The changelog popover cannot overflow narrow windows, the navigation drag ghost and session info panes carry the floating-overlay and scrollable markers, and tool state chips show the full label on hover",
+    ],
+  },
+  {
     version: "1.12.51",
     date: "2026-12-19",
     notes: ["Deleting a prompt only refuses while its session is actually executing, so a stale busy marker no longer fails the request"],
