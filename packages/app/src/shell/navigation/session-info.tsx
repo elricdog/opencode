@@ -153,12 +153,12 @@ export function SessionInfoDialog(props: {
         </Tooltip>
       </div>
       <Show when={tab() === "info"}>
-        <div class="flex min-h-0 flex-col gap-1.5 overflow-y-auto px-4 py-2 text-[13px] leading-[var(--line-height-compact)]">
+        <div class="flex min-h-0 flex-col gap-1.5 overflow-y-auto px-4 py-2 text-[13px] leading-[var(--line-height-compact)]" data-scrollable>
           {rows.flatMap((row) => (row.value ? [<InfoRow label={row.label} value={row.value} mono={row.mono} />] : []))}
         </div>
       </Show>
       <Show when={tab() === "tools"}>
-        <div class="min-h-0 self-stretch overflow-y-auto px-2 py-2">
+        <div class="min-h-0 self-stretch overflow-y-auto px-2 py-2" data-scrollable>
           <SessionInfoTools server={serverKey()} session={session()} />
         </div>
       </Show>

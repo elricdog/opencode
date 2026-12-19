@@ -163,6 +163,7 @@ export function DialogNewSession(props: {
             {language.t("dialog.newSession.name")}
           </span>
           <TextInput
+            class="w-full"
             type="text"
             value={state.title}
             onInput={(event) => setState("title", event.currentTarget.value)}
@@ -178,6 +179,7 @@ export function DialogNewSession(props: {
               {language.t("dialog.newSession.project")}
             </span>
             <TextInput
+              class="w-full"
               type="text"
               value={state.projectQuery}
               onInput={(event) => setState({ projectQuery: event.currentTarget.value, projectPage: 0 })}
@@ -235,6 +237,7 @@ export function DialogNewSession(props: {
               {language.t("dialog.newSession.group")}
             </span>
             <TextInput
+              class="w-full"
               type="text"
               value={state.groupQuery}
               onInput={(event) => setState({ groupQuery: event.currentTarget.value, groupPage: 0 })}
@@ -288,6 +291,7 @@ export function DialogNewSession(props: {
             <Show when={state.groupMode === "new"}>
               <div class="flex flex-col gap-2">
                 <TextInput
+                  class="w-full"
                   type="text"
                   value={state.newGroupName}
                   onInput={(event) => setState("newGroupName", event.currentTarget.value)}

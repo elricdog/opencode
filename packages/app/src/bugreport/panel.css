@@ -48,6 +48,12 @@
   gap: 6px;
 }
 
+/* The shared textarea defaults to 280px; fill the panel so the description field
+   matches the width of the fields below it. */
+.bugreport-compose > [data-component="textarea-v2"] {
+  width: 100%;
+}
+
 .bugreport-sendrow {
   display: flex;
   flex-wrap: wrap;

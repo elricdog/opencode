@@ -441,6 +441,7 @@ export function NavigationList(props: NavigationListProps) {
         <Portal>
           <div
             data-slot="navigation-drag-ghost"
+            data-floating-overlay=""
             aria-hidden="true"
             class="pointer-events-none fixed z-50 flex max-w-[240px] -rotate-1 items-center gap-1.5 rounded-[6px] border border-v2-border-border-focus bg-v2-background-bg-raised px-2 py-1 text-[13px] leading-4 text-v2-text-text-base shadow-lg"
             style={{ left: `${dragState.x + 12}px`, top: `${dragState.y + 14}px` }}
