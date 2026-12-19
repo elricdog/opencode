@@ -465,10 +465,17 @@ export function NavigationSessions(props: {
 
         if (conn) importFlow.importSession(conn, worktree)
       }}
-      onImportRepository={(server, worktree) => {
+      onImportRepository={(server, worktree, group) => {
         const conn = connOf(server)
 
-        if (conn) repository.gallery(conn, worktree)
+        if (conn)
+          repository.gallery(conn, worktree, {
+            group,
+            onImported: (session) => {
+              // Opened from a group section: the imported session joins that group.
+              if (group) props.groups.assign(navigationKey(server, session.id), group)
+            },
+          })
       }}
       defaultTarget={defaultTarget}
       onNewGroup={newGroup}

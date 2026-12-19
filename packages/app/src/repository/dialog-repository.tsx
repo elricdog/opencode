@@ -7,10 +7,12 @@ import { TextInput } from "@opencode/ui/text-input"
 import { Loader } from "@opencode/ui/loader"
 import { Menu } from "@opencode/ui/menu"
 import { useDialog } from "@opencode/ui/context/dialog"
-import type { ExperimentalRepositoryListOutput } from "@opencode/client/promise"
+import type { ExperimentalRepositoryListOutput, SessionInfo } from "@opencode/client/promise"
+import { useQueryClient } from "@tanstack/solid-query"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { ServerApi } from "@/runtime/server/api"
 import { ServerConnection } from "@/runtime/server/registry"
+import { useGlobal } from "@/runtime/server/runtime"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
 import { showProgressToast } from "@/shell/notifications/progress-toast"
 import { showToast } from "@/shell/notifications/toast"
@@ -90,13 +92,23 @@ const initial = (): GalleryState => ({
 })
 
 /** The session repository gallery: every session published by any user, with a search and one-click import. */
+export type RepositoryImportOptions = {
+  /** Assigns imported sessions to this navigation group. */
+  group?: string
+  /** Runs after a successful import, once the gallery closes. */
+  onImported?: (session: SessionInfo) => void
+}
+
 export function DialogRepository(props: {
   api: ServerApi
   conn: ServerConnection.Any
   directory: string
+  options?: RepositoryImportOptions
 }) {
   const dialog = useDialog()
   const language = useLanguage()
+  const global = useGlobal()
+  const queryClient = useQueryClient()
   const sessions = createProjectSessionActions()
   const [state, setState] = createStore(initial())
 
@@ -202,6 +214,12 @@ export function DialogRepository(props: {
         progress.finish()
         dialog.close()
         sessions.openProjectSession(props.conn, props.directory, session)
+        // The created event can miss this window; syncing and invalidating make the row appear
+        // without a restart, and the caller places it where the gallery was opened from.
+        const key = ServerConnection.key(props.conn)
+        void global.serverCtx(key)?.data.session.sync(session.id)
+        queryClient.invalidateQueries({ queryKey: ["home-sessions", key], exact: true })
+        props.options?.onImported?.(session)
         showToast({
           variant: "success",
           icon: "circle-check",

@@ -92,7 +92,7 @@ export type NavigationGroupActions = {
   /** The context menus' New session, Import session and Import from repository, aimed at a clicked spot. */
   onNewSessionHere?: (server: ServerConnection.Key, directory: string, groupId?: string) => void
   onImportSession?: (server: ServerConnection.Key, worktree: string) => void
-  onImportRepository?: (server: ServerConnection.Key, worktree: string) => void
+  onImportRepository?: (server: ServerConnection.Key, worktree: string, group?: string) => void
   /** Where a right-click on empty space aims: the first used project of the first visible server. */
   defaultTarget?: () => { server: ServerConnection.Key; directory: string } | undefined
   onEditProject?: (server: ServerConnection.Key, projectID: string) => void
@@ -525,7 +525,9 @@ function SectionView(props: {
               <Menu.Item onSelect={() => actions().onImportSession?.(spot().server, spot().directory)}>
                 {language.t("command.session.import")}
               </Menu.Item>
-              <Menu.Item onSelect={() => actions().onImportRepository?.(spot().server, spot().directory)}>
+              <Menu.Item
+                onSelect={() => actions().onImportRepository?.(spot().server, spot().directory, group()?.id)}
+              >
                 {language.t("navigation.context.importRepository")}
               </Menu.Item>
               <Menu.Separator />
