@@ -13,6 +13,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { Persistence } from "@/runtime/persistence/schema"
 import { Persist, persisted } from "@/runtime/persistence/storage"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useSettings } from "@/settings/model"
 import { useSettingsSurface } from "@/settings/surface"
@@ -133,6 +134,7 @@ export function NavigationSessions(props: {
   const tabs = useTabs()
   const pins = usePins()
   const global = useGlobal()
+  const platform = usePlatform()
   const settingsSurface = useSettingsSurface()
   const sidebarMultiSelect = createSidebarMultiSelectEnabled()
   const projectActions = createProjectSessionActions()
@@ -415,6 +417,19 @@ export function NavigationSessions(props: {
     ))
   }
 
+  // Desktop only: open a local folder in the system file manager; the row and project menus hide it on web.
+  const openFolder = (directory: string) => {
+    if (platform.platform !== "desktop" || !platform.openPath) return
+
+    void platform.openPath(directory).catch(() =>
+      showToast({
+        variant: "error",
+        title: language.t("navigation.session.openFolderFailed"),
+        description: directory,
+      }),
+    )
+  }
+
   return (
     <NavigationList
       view={view()}
@@ -516,6 +531,7 @@ export function NavigationSessions(props: {
         if (conn) setup.open(conn, directory, undefined, groupId)
       }}
       onMoveToProject={moveToProject}
+      onOpenFolder={openFolder}
       onImportSession={(server, worktree) => {
         const conn = connOf(server)
 

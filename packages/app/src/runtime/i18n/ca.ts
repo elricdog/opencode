@@ -2227,6 +2227,8 @@ export const dict = {
   "navigation.session.moveToProject.hint": "Només es mou la sessió. Els fitxers es queden al projecte actual.",
   "navigation.session.moveToProject.confirm": "Moure",
   "navigation.session.moveToProject.moved": "Sessió moguda a {{name}}",
+  "navigation.session.openFolder": "Obre la carpeta…",
+  "navigation.session.openFolderFailed": "No s'ha pogut obrir la carpeta",
   "navigation.session.info": "Informació",
   "navigation.session.info.title": "Informació de la sessió",
   "navigation.session.info.id": "ID",

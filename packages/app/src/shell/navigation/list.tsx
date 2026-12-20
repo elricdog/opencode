@@ -22,6 +22,7 @@ import { Menu } from "@opencode/ui/menu"
 import { TextInput } from "@opencode/ui/text-input"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { ServerConnection } from "@/runtime/server/registry"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useGlobal } from "@/runtime/server/runtime"
 import { displayName } from "@opencode/ui/project-avatar"
 import { useCommand } from "@/shell/commands/command"
@@ -99,6 +100,8 @@ export type NavigationGroupActions = {
   onCloseProject?: (server: ServerConnection.Key, projectID: string) => void
   /** Marks every session a section holds read or unread, from its header's menu. */
   onMarkSectionRead?: (keys: NavigationKey[], read: boolean) => void
+  /** Open a local folder in the system file manager (desktop only); undefined on web. */
+  onOpenFolder?: (directory: string) => void
 }
 
 const NEEDS_YOU = new Set(["approval", "question", "unread", "failed"])
@@ -1037,12 +1040,27 @@ function GroupMenuItems(props: { group: NavigationGroup; actions: NavigationGrou
   )
 }
 
-/** Edit project and Close, for a project section's header. */
+/** Open the project's folder (desktop only), Edit project and Close, for a project section's header. */
 function ProjectMenuItems(props: { server: ServerConnection.Key; projectID: string; actions: NavigationGroupActions }) {
   const language = useLanguage()
+  const platform = usePlatform()
+  const global = useGlobal()
+
+  const directory = () =>
+    global.serverCtx(props.server)?.projects.list().find((item) => item.id === props.projectID)?.worktree
 
   return (
     <>
+      <Show when={props.actions.onOpenFolder && platform.platform === "desktop" && directory()}>
+        {(path) => (
+          <>
+            <Menu.Item onSelect={() => props.actions.onOpenFolder?.(path())}>
+              {language.t("navigation.session.openFolder")}
+            </Menu.Item>
+            <Menu.Separator />
+          </>
+        )}
+      </Show>
       <Show when={props.actions.onEditProject}>
         {(edit) => (
           <Menu.Item onSelect={() => edit()(props.server, props.projectID)}>

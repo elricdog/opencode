@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.54",
+    date: "2026-12-20",
+    notes: [
+      "Session and project menus offer Open folder… on desktop to open the session's working directory or the project's checkout in the file manager, and the row menu groups its items: read, organize, share, information, edit",
+    ],
+  },
+  {
     version: "1.12.53",
     date: "2026-12-20",
     notes: [

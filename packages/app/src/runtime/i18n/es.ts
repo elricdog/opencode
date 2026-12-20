@@ -2288,6 +2288,8 @@ export const dict = {
   "navigation.session.moveToProject.hint": "Solo se mueve la sesión. Sus archivos se quedan en el proyecto actual.",
   "navigation.session.moveToProject.confirm": "Mover",
   "navigation.session.moveToProject.moved": "Sesión movida a {{name}}",
+  "navigation.session.openFolder": "Abrir la carpeta…",
+  "navigation.session.openFolderFailed": "No se pudo abrir la carpeta",
   "navigation.session.info": "Información",
   "navigation.session.info.title": "Información de la sesión",
   "navigation.session.info.id": "ID",

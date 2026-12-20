@@ -8,6 +8,7 @@ import { displayName } from "@opencode/ui/project-avatar"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { getFilename } from "@opencode/util/path"
 import { useLanguage } from "@/runtime/i18n/language"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useGlobal } from "@/runtime/server/runtime"
 import { createSessionExporter } from "@/session/commands/export-session"
 import { useRepository } from "@/repository/use-repository"
@@ -67,6 +68,8 @@ export type NavigationRowActions = {
   onHide?: (key: NavigationKey) => void
   /** Root rows only: moves the session to another project's main checkout, without copying its files. */
   onMoveToProject?: (key: NavigationKey) => void
+  /** Open a local folder in the system file manager (desktop only); undefined on web. */
+  onOpenFolder?: (directory: string) => void
   /** For sidebar multi-select's bulk actions. */
   onMarkRead?: (key: NavigationKey, read: boolean) => void
   /** The row menu's Hide until reply and Archive items, each placed in `ROW_ACTIONS` order. */
@@ -232,12 +235,15 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
   const confirmDelete = () =>
     void dialog.show(() => <DeleteSessionDialog title={session().title} onConfirm={() => props.ctx.remove(key())} />)
 
+  const platform = usePlatform()
+
   const menu = (rename: () => void): JSX.Element => (
     <>
       <Menu.Item onSelect={() => props.ctx.actions.onOpen(key())}>{language.t("common.open")}</Menu.Item>
       <Menu.Separator />
       <SessionReadMenuItem server={session().server} session={info()} />
       <Show when={props.ctx.actions.rowMenu}>{(extra) => extra()(props.row, "hideUntilReply")}</Show>
+      <Menu.Separator />
       <Menu.Item onSelect={() => props.ctx.actions.onPin(key(), !props.row.pinned)}>
         {language.t(props.row.pinned ? "sidebar.recent.unpin" : "sidebar.recent.pin")}
       </Menu.Item>
@@ -282,6 +288,13 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
           {language.t("navigation.session.moveToProject")}
         </Menu.Item>
       </Show>
+      <Show when={props.ctx.actions.rowMenu}>{(extra) => extra()(props.row, "archive")}</Show>
+      <Menu.Separator />
+      <Show when={platform.platform === "desktop" && props.ctx.actions.onOpenFolder}>
+        <Menu.Item onSelect={() => props.ctx.actions.onOpenFolder?.(session().directory)}>
+          {language.t("navigation.session.openFolder")}
+        </Menu.Item>
+      </Show>
       <Menu.Item
         disabled={exporter.exporting({ server: session().server, sessionID: info().id })}
         onSelect={() => exporter.export({ server: session().server, sessionID: info().id })}
@@ -291,6 +304,7 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
       <Menu.Item onSelect={() => repository.publish(session().server, info().id, session().title)}>
         {language.t("menu.session.publish")}
       </Menu.Item>
+      <Menu.Separator />
       <Menu.Item
         onSelect={() =>
           dialog.show(() => <SessionInfoDialog session={info()} server={session().server} row={props.row} />)
@@ -298,7 +312,6 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
       >
         {language.t("navigation.session.info")}
       </Menu.Item>
-      <Show when={props.ctx.actions.rowMenu}>{(extra) => extra()(props.row, "archive")}</Show>
       <Menu.Separator />
       <Menu.Item onSelect={rename}>{language.t("common.rename")}</Menu.Item>
       <Menu.Item onSelect={confirmDelete}>{language.t("common.delete")}…</Menu.Item>
