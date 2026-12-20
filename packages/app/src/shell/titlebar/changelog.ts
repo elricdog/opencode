@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.53",
+    date: "2026-12-20",
+    notes: [
+      "Session rows offer Move to project…: the session changes project without copying its files, with a searchable project picker that leaves the current project out",
+    ],
+  },
+  {
     version: "1.12.52",
     date: "2026-12-19",
     notes: [

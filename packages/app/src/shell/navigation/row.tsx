@@ -65,6 +65,8 @@ export type NavigationRowActions = {
   onArchive?: (key: NavigationKey, archived: boolean) => void
   /** Hide until reply; for sidebar multi-select's bulk actions. */
   onHide?: (key: NavigationKey) => void
+  /** Root rows only: moves the session to another project's main checkout, without copying its files. */
+  onMoveToProject?: (key: NavigationKey) => void
   /** For sidebar multi-select's bulk actions. */
   onMarkRead?: (key: NavigationKey, read: boolean) => void
   /** The row menu's Hide until reply and Archive items, each placed in `ROW_ACTIONS` order. */
@@ -275,6 +277,11 @@ export function NavigationSessionRow(props: { ctx: NavigationRowContext; row: Se
           </Menu.SubContent>
         </Menu.Portal>
       </Menu.Sub>
+      <Show when={session().parentID === undefined && props.ctx.actions.onMoveToProject}>
+        <Menu.Item onSelect={() => props.ctx.actions.onMoveToProject?.(key())}>
+          {language.t("navigation.session.moveToProject")}
+        </Menu.Item>
+      </Show>
       <Menu.Item
         disabled={exporter.exporting({ server: session().server, sessionID: info().id })}
         onSelect={() => exporter.export({ server: session().server, sessionID: info().id })}

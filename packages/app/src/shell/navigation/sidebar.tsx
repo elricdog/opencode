@@ -7,6 +7,7 @@ import { Icon } from "@opencode/ui/icon"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Menu } from "@opencode/ui/menu"
 import { Tooltip } from "@opencode/ui/tooltip"
+import { displayName } from "@opencode/ui/project-avatar"
 import { uuid } from "@opencode/util/uuid"
 import { useLanguage } from "@/runtime/i18n/language"
 import { Persistence } from "@/runtime/persistence/schema"
@@ -20,6 +21,7 @@ import { useTabs } from "@/shell/tabs/tabs"
 import { useNewSessionSetup } from "@/new-session/setup"
 import { useProjectImport } from "@/home/projects/import-session"
 import { useRepository } from "@/repository/use-repository"
+import { showToast } from "@/shell/notifications/toast"
 import type { InboxEntry } from "@/shell/titlebar/inbox-model"
 import { usePins } from "@/shell/titlebar/pinned-area"
 import { nextManualGroupColor, nextManualGroupNumber } from "@/shell/titlebar/tab-groups"
@@ -42,6 +44,7 @@ import {
   sidebarSelectionMode,
 } from "@/shell/titlebar/sidebar-selection"
 import { NavigationList } from "./list"
+import { DialogMoveSession } from "./move-session"
 import { NavigationSearchField } from "./navigation-search"
 import { NavigationViewMenu } from "./view-menu"
 import { NavigationRowActionButtons, toggleRowAction } from "./row-actions"
@@ -360,6 +363,58 @@ export function NavigationSessions(props: {
     return { server: server.key, directory: project?.worktree ?? "" }
   }
 
+  // Root rows only (the row menu guards it): the session changes project, its files stay where they are.
+  const moveToProject = (key: NavigationKey) => {
+    const entry = entryOf(key)
+
+    if (!entry) return
+
+    const ctx = entry.ctx
+    const current = ctx.projects.forSession(entry.session)
+    const used = ctx.projects.used()
+    const ids = new Set(used.map((project) => project.id))
+
+    const elsewhere = (project: (typeof used)[number]) =>
+      project.id !== current?.id && project.worktree !== current?.worktree
+
+    // Used projects first, then the rest, as the new-session dialog lists them; the session's own stays out.
+    const projects = [
+      ...used.filter(elsewhere).map((project) => ({ ...project, used: true })),
+      ...ctx.projects
+        .unique()
+        .filter((project) => !ids.has(project.id) && elsewhere(project))
+        .map((project) => ({ ...project, used: false })),
+    ]
+
+    dialog.show(() => (
+      <DialogMoveSession
+        projects={projects}
+        onConfirm={(directory) => {
+          const project = projects.find((item) => item.worktree === directory)
+
+          const moved = language.t("navigation.session.moveToProject.moved", {
+            name: project ? displayName(project) : directory,
+          })
+
+          void ctx.sdk.api.session
+            .move({ sessionID: entry.session.id, directory })
+            .then(() => ctx.data.session.sync(entry.session.id).catch(() => undefined))
+            .then(() => {
+              showToast({ variant: "success", title: moved })
+              props.navigation.announce(moved)
+            })
+            .catch((error) =>
+              showToast({
+                variant: "error",
+                title: language.t("session.location.moveFailed"),
+                description: error instanceof Error ? error.message : language.t("common.requestFailed"),
+              }),
+            )
+        }}
+      />
+    ))
+  }
+
   return (
     <NavigationList
       view={view()}
@@ -460,6 +515,7 @@ export function NavigationSessions(props: {
 
         if (conn) setup.open(conn, directory, undefined, groupId)
       }}
+      onMoveToProject={moveToProject}
       onImportSession={(server, worktree) => {
         const conn = connOf(server)
 
