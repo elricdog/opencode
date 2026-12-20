@@ -68,7 +68,7 @@ export function ToolStateRow(props: ToolStateRowProps) {
           {local.name}
         </span>
         <Show when={local.description}>
-          <span data-slot="tool-state-row-description" dir="auto">
+          <span data-slot="tool-state-row-description" dir="auto" title={local.description}>
             {local.description}
           </span>
         </Show>

@@ -2281,3 +2281,75 @@ test("pastes into the composer from the session view but not into other inputs",
   await expect(page.locator("#elsewhere")).toBeFocused()
   await expect.poll(() => editor.innerText()).toBe("pasted from the timeline")
 })
+
+test("session tools dialog keeps its controls aligned and exposes tool details", async ({ page }) => {
+  const tool = (name: string, description: string) => ({
+    name,
+    description,
+    inputSchema: {},
+    permissionAction: name,
+    placement: "direct" as const,
+    modes: { build: true, plan: true },
+    disabled: false,
+  })
+
+  await openSession(page, {
+    name: "SessionToolsDialog",
+    tools: [
+      tool("read", "Read a file from the workspace"),
+      ...Array.from({ length: 24 }, (_, index) =>
+        tool(`external_${index}`, `External tool ${index}: a longer description for the details dialog`),
+      ),
+    ],
+  })
+
+  await page.locator('[data-action="composer-utilities"]').click()
+  await page.getByRole("menuitem", { name: "Active tools…", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Active tools for this session", exact: true })
+  await expect(dialog).toBeVisible()
+
+  const row = dialog.locator('[data-component="tool-state-row"]').filter({ hasText: "read" })
+  await expect(row).toBeVisible()
+  const description = row.locator('[data-slot="tool-state-row-description"]')
+  await expect(description).toHaveText("Read a file from the workspace")
+  await expect(description).toHaveAttribute("title", "Read a file from the workspace")
+
+  await row.getByRole("button", { name: "Details", exact: true }).click()
+  const details = page.getByRole("dialog", { name: "Tool details", exact: true })
+  await expect(details).toBeVisible()
+  await expect(details.getByText("Read a file from the workspace", { exact: true })).toBeVisible()
+  await details.getByRole("button", { name: "Close", exact: true }).click()
+  await expect(details).toBeHidden()
+
+  const maximize = dialog.getByRole("button", { name: "Maximize", exact: true })
+  const close = dialog.getByRole("button", { name: "Close", exact: true })
+  await expect(maximize).toBeVisible()
+  await expect(close).toBeVisible()
+  const maximizeBox = await maximize.boundingBox()
+  const closeBox = await close.boundingBox()
+
+  if (!maximizeBox || !closeBox) throw new Error("Expected the dialog header controls to have boxes")
+
+  expect(Math.abs(maximizeBox.y - closeBox.y)).toBeLessThanOrEqual(1)
+  expect(maximizeBox.x + maximizeBox.width).toBeLessThanOrEqual(closeBox.x)
+
+  await maximize.click()
+  await expect(maximize).toHaveAttribute("aria-pressed", "true")
+  const thumb = dialog.locator('[data-slot="menu-scroll-thumb"]')
+  await expect(thumb).toHaveCount(1)
+  await expect(thumb).toHaveCSS("opacity", "1")
+  const viewport = dialog.locator('[data-component="menu-scroll"] > [data-scrollable]')
+  await expect
+    .poll(() => viewport.evaluate((element) => element.scrollHeight > element.clientHeight))
+    .toBe(true)
+
+  await maximize.click()
+  await expect(maximize).toHaveAttribute("aria-pressed", "false")
+  await page.setViewportSize({ width: 520, height: 800 })
+  await expect
+    .poll(() => dialog.evaluate((element) => element.scrollWidth > element.clientWidth))
+    .toBe(false)
+
+  await dialog.getByRole("textbox", { name: "Search tools", exact: true }).fill("read")
+  await expect(dialog.locator('[data-component="tool-state-row"]')).toHaveCount(1)
+})

@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.55",
+    date: "2026-12-20",
+    notes: [
+      "The session's Active tools dialog now matches Settings > Tools with aligned header controls, a visible scrollbar, consistent margins, tool descriptions and details, and readable layouts in narrow windows",
+    ],
+  },
+  {
     version: "1.12.54",
     date: "2026-12-20",
     notes: [

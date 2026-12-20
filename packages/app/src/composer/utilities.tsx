@@ -18,13 +18,16 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
-import { toolTree, type ToolRow, type ToolTree } from "@/settings/tools/groups"
+import { TOOL_GROUPS, toolTree, type ToolRow, type ToolTree } from "@/settings/tools/groups"
 import { mcpAvailable, rulesDeny, type ToolPermissionRule } from "@/settings/tools/states"
 import { globalConfigDocuments } from "@/settings/general/controllers"
+import { SettingsList } from "@/settings/list"
+import { DialogToolDetails } from "@/settings/tools/detail-dialog"
 import { useSettings } from "@/settings/model"
 import { useCommand } from "@/shell/commands/command"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
 import { PROMPT_HISTORY_SCOPES } from "./history/scope"
+import "./utilities.css"
 
 type Permissions = NonNullable<SessionInfo["permissions"]>
 
@@ -135,7 +138,9 @@ function DialogSessionTools(props: { sessionID: string }) {
     query: "",
   })
 
-  const [open, setOpen] = createStore<Record<string, boolean>>({})
+  const [open, setOpen] = createStore<Record<string, boolean>>(
+    Object.fromEntries(TOOL_GROUPS.map((group) => [group, true])),
+  )
 
   createEffect(() => {
     // The session's own location decides which MCP servers hold tools, as the server resolves them per step.
@@ -225,18 +230,20 @@ function DialogSessionTools(props: { sessionID: string }) {
   return (
     <Dialog
       class="session-tools-dialog"
-      size={maximized() ? "x-large" : "tall"}
-      fit
+      size={maximized() ? "x-large" : "large"}
       containerClass={maximized() ? "!w-[calc(100vw-32px)]" : undefined}
     >
-      <div class="flex flex-col self-stretch">
+      <div class="flex min-h-0 flex-1 flex-col self-stretch overflow-hidden">
         <DialogHeader>
           <DialogTitleGroup title={language.t("dialog.tools.title")} />
-          <Tooltip value={language.t("dialog.tools.maximize")} placement="bottom-end">
+          <Tooltip
+            value={language.t("dialog.tools.maximize")}
+            placement="bottom-end"
+            class="session-tools-maximize"
+          >
             <IconButton
               variant="ghost-muted"
               size="small"
-              class="ms-auto"
               icon={<Icon name="outline-maximize" />}
               aria-label={language.t("dialog.tools.maximize")}
               aria-pressed={maximized()}
@@ -245,8 +252,8 @@ function DialogSessionTools(props: { sessionID: string }) {
             />
           </Tooltip>
         </DialogHeader>
-        <DialogBody class="flex flex-col gap-4 px-5">
-          <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+        <DialogBody class="session-tools-body flex min-h-0 flex-col gap-4 px-5 py-4">
+          <span class="shrink-0 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
             {language.t("dialog.tools.description")}
           </span>
           <Show
@@ -257,108 +264,125 @@ function DialogSessionTools(props: { sessionID: string }) {
               </span>
             }
           >
-            <TextInput
-              type="text"
-              value={state.query}
-              onInput={(event) => setState({ query: event.currentTarget.value })}
-              placeholder={language.t("dialog.tools.search")}
-              aria-label={language.t("dialog.tools.search")}
-            />
-            <div class="flex items-center justify-end gap-2">
-              <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(true)}>
-                {language.t("dialog.tools.expandAll")}
-              </Button>
-              <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(false)}>
-                {language.t("dialog.tools.collapseAll")}
-              </Button>
-            </div>
-            <Show
-              when={visibleTree().length > 0}
-              fallback={
-                <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted py-4 text-center">
-                  {language.t("dialog.tools.noMatches")}
-                </span>
-              }
-            >
-              <MenuScroll
-                class={maximized()
-                  ? "max-h-[calc(100vh-240px)] min-h-0 rounded-[6px] border border-v2-border-border-base"
-                  : "max-h-[46vh] min-h-0 rounded-[6px] border border-v2-border-border-base"}
-              >
-                <div class="flex flex-col gap-1 p-2" data-slot="menu-scroll-content">
-                  <For each={visibleTree()}>
-                    {([group, rows]) => {
-                      // The group switch covers every action of the group; the search only narrows what shows.
-                      const actions = () => (tree().find(([key]) => key === group)?.[1] ?? []).map((row) => row.action)
-                      const on = () => actions().every((action) => !rulesDeny(state.permissions, action))
-
-                      return (
-                        <Collapsible
-                          open={searching() || (open[group] ?? false)}
-                          onOpenChange={(value: boolean) => setOpen(group, value)}
-                        >
-                          <div class="flex items-center gap-2">
-                            <Collapsible.Trigger class="flex min-w-0 flex-1 items-center gap-2 rounded-[4px] px-2 py-1 text-left hover:bg-v2-overlay-simple-overlay-hover">
-                              <Collapsible.Arrow />
-                              <span class="text-[13px] leading-[var(--line-height-compact)] truncate">
-                                {language.t(groupLabels[group] ?? "settings.tools.group.external")}
-                              </span>
-                              <span class="text-[12px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
-                                {rows.length}
-                              </span>
-                            </Collapsible.Trigger>
-                            <Switch
-                              checked={on()}
-                              disabled={state.pending !== ""}
-                              aria-label={language.t(groupLabels[group] ?? "settings.tools.group.external")}
-                              onChange={(checked) => setActions(actions(), checked)}
-                            />
-                          </div>
-                          <Collapsible.Content>
-                            <div class="flex flex-col gap-1 ps-7 pe-2 pb-1">
-                              <For each={rows}>
-                                {(row) => {
-                                  const names = () => row.entries.map((item) => item.name).join(", ")
-                                  const disabled = () => row.entries.some((entry) => entry.disabled)
-                                  const states = () => rowStates(row)
-
-                                  const mcpChip = () => {
-                                    const status = states().status
-
-                                    // Non-MCP tools keep the dash so the column reads the same as the Information window.
-                                    if (status === undefined) return { label: "—", tone: "neutral" as const }
-
-                                    return {
-                                      label: language.t(mcpStatusLabels[status]),
-                                      tone: states().up ? ("active" as const) : ("blocked" as const),
-                                    }
-                                  }
-
-                                  return (
-                                    <ToolStateRow
-                                      name={names()}
-                                      description={disabled() ? language.t("dialog.tools.disabled") : undefined}
-                                      settings={level(states().settings)}
-                                      mcp={mcpChip()}
-                                      session={level(states().session)}
-                                      effective={level(states().effective)}
-                                      switchChecked={states().session}
-                                      switchDisabled={disabled() || state.pending !== ""}
-                                      switchLabel={names()}
-                                      onSwitch={(checked) => setActions([row.action], checked)}
-                                    />
-                                  )
-                                }}
-                              </For>
-                            </div>
-                          </Collapsible.Content>
-                        </Collapsible>
-                      )
-                    }}
-                  </For>
+            <div class="flex min-h-0 flex-1 flex-col gap-4">
+              <div class="flex shrink-0 flex-col gap-3">
+                <TextInput
+                  type="text"
+                  value={state.query}
+                  onInput={(event) => setState({ query: event.currentTarget.value })}
+                  placeholder={language.t("dialog.tools.search")}
+                  aria-label={language.t("dialog.tools.search")}
+                />
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(true)}>
+                    {language.t("dialog.tools.expandAll")}
+                  </Button>
+                  <Button type="button" variant="ghost-muted" size="small" onClick={() => setAll(false)}>
+                    {language.t("dialog.tools.collapseAll")}
+                  </Button>
                 </div>
-              </MenuScroll>
-            </Show>
+              </div>
+              <Show
+                when={visibleTree().length > 0}
+                fallback={
+                  <span class="text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted py-4 text-center">
+                    {language.t("dialog.tools.noMatches")}
+                  </span>
+                }
+              >
+                <MenuScroll class="session-tools-list min-h-0 flex-1" viewportClass="min-h-0 flex-1">
+                  <div class="p-2">
+                    <SettingsList variant="catalog">
+                      <For each={visibleTree()}>
+                        {([group, rows]) => {
+                          // The group switch covers every action of the group; the search only narrows what shows.
+                          const actions = () => (tree().find(([key]) => key === group)?.[1] ?? []).map((row) => row.action)
+                          const on = () => actions().every((action) => !rulesDeny(state.permissions, action))
+
+                          return (
+                            <Collapsible
+                              class="settings-tools-group"
+                              open={searching() || (open[group] ?? false)}
+                              onOpenChange={(value: boolean) => setOpen(group, value)}
+                            >
+                              <div class="flex items-center gap-2">
+                                <Collapsible.Trigger class="settings-tools-group-trigger">
+                                  <Collapsible.Arrow />
+                                  <span class="settings-tools-group-label">
+                                    {language.t(groupLabels[group] ?? "settings.tools.group.external")}
+                                  </span>
+                                  <span class="settings-tools-group-count">{rows.length}</span>
+                                </Collapsible.Trigger>
+                                <Switch
+                                  checked={on()}
+                                  disabled={state.pending !== ""}
+                                  aria-label={language.t(groupLabels[group] ?? "settings.tools.group.external")}
+                                  onChange={(checked) => setActions(actions(), checked)}
+                                />
+                              </div>
+                              <Collapsible.Content>
+                                <div class="flex flex-col pb-2">
+                                  <For each={rows}>
+                                    {(row) => {
+                                      const entry = () => row.entries[0]!
+                                      const names = () => row.entries.map((item) => item.name).join(", ")
+                                      const disabled = () => row.entries.some((item) => item.disabled)
+                                      const states = () => rowStates(row)
+
+                                      const mcpChip = () => {
+                                        const status = states().status
+
+                                        // Non-MCP tools keep the dash so the column reads the same as the Information window.
+                                        if (status === undefined) return { label: "—", tone: "neutral" as const }
+
+                                        return {
+                                          label: language.t(mcpStatusLabels[status]),
+                                          tone: states().up ? ("active" as const) : ("blocked" as const),
+                                        }
+                                      }
+
+                                      return (
+                                        <ToolStateRow
+                                          name={names()}
+                                          description={
+                                            entry().description ||
+                                            (disabled() ? language.t("dialog.tools.disabled") : undefined)
+                                          }
+                                          settings={level(states().settings)}
+                                          mcp={mcpChip()}
+                                          session={level(states().session)}
+                                          effective={level(states().effective)}
+                                          switchChecked={states().session}
+                                          switchDisabled={disabled() || state.pending !== ""}
+                                          switchLabel={names()}
+                                          onSwitch={(checked) => setActions([row.action], checked)}
+                                          actions={
+                                            <Button
+                                              type="button"
+                                              size="small"
+                                              variant="ghost-muted"
+                                              onClick={() =>
+                                                dialog.push(() => <DialogToolDetails entries={row.entries} />)
+                                              }
+                                            >
+                                              {language.t("settings.tools.details")}
+                                            </Button>
+                                          }
+                                        />
+                                      )
+                                    }}
+                                  </For>
+                                </div>
+                              </Collapsible.Content>
+                            </Collapsible>
+                          )
+                        }}
+                      </For>
+                    </SettingsList>
+                  </div>
+                </MenuScroll>
+              </Show>
+            </div>
           </Show>
         </DialogBody>
         <DialogFooter>

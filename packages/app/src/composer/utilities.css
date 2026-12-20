@@ -1,0 +1,77 @@
+[data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].session-tools-dialog {
+  container: session-tools / inline-size;
+  overflow: hidden;
+}
+
+[data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].session-tools-dialog
+  [data-slot="dialog-header"] {
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+}
+
+[data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].session-tools-dialog
+  [data-component="tooltip-v2-trigger"].session-tools-maximize {
+  display: flex;
+  height: 20px;
+  flex-shrink: 0;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+[data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].session-tools-dialog
+  [data-slot="dialog-close-button"] {
+  margin-top: 0;
+  margin-inline-start: 0;
+}
+
+[data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].session-tools-dialog
+  [data-slot="dialog-body"].session-tools-body {
+  overflow: hidden;
+}
+
+.session-tools-list > [data-slot="menu-scroll-thumb"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.session-tools-dialog .settings-tools-group-trigger {
+  width: auto;
+  flex: 1;
+  padding-block: 8px;
+}
+
+.session-tools-dialog [data-component="tool-state-row"] [data-slot="tool-state-row-states"] {
+  flex-wrap: wrap;
+}
+
+@container session-tools (max-width: 620px) {
+  .session-tools-dialog .session-tools-body {
+    padding-inline: 12px;
+  }
+
+  .session-tools-dialog [data-component="settings-list"][data-variant="catalog"] {
+    padding-inline: 12px;
+  }
+
+  .session-tools-dialog [data-component="tool-state-row"] {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .session-tools-dialog [data-component="tool-state-row"] [data-slot="tool-state-row-copy"] {
+    flex: 1 1 100%;
+  }
+
+  .session-tools-dialog [data-component="tool-state-row"] [data-slot="tool-state-row-states"] {
+    flex: 1 1 100%;
+  }
+
+  .session-tools-dialog [data-component="tool-state-row"] > [data-component="switch"] {
+    margin-inline-start: auto;
+  }
+
+  .session-tools-dialog [data-component="tool-state-row"] [data-slot="tool-state-row-actions"] {
+    margin-inline-start: 0;
+  }
+}

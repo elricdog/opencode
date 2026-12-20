@@ -117,6 +117,8 @@ export interface MockServerConfig {
   onFormReply?: (input: { sessionID: string; formID: string; body: unknown }) => void
   // Web search providers (`GET /api/websearch/provider`), none by default.
   websearchProviders?: Resolvable<unknown[]>
+  // Tool catalog (`GET /api/tool`), optionally resolved by the scenario.
+  tools?: Resolvable<unknown[]>
   // MCP servers. A list serves every workspace; a function receives the requested directory.
   mcp?: unknown[] | ((directory: string) => unknown[])
   // Connect/disconnect record the server's new status in that workspace (`connected`/`disabled`); the hook may return
@@ -938,6 +940,11 @@ function mockHandlers(
           }),
         skill: () => Effect.sync(() => ({ location: location(config), data: resolve(config.skills ?? []) })),
         plugin: () => Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
+        tool: (ctx) =>
+          Effect.sync(() => ({
+            location: location(config, requestDirectory(config, ctx.request)),
+            data: resolve(config.tools ?? []),
+          })),
         mcp: (ctx) =>
           Effect.sync(() => {
             const directory = requestDirectory(config, ctx.request)
