@@ -2,7 +2,7 @@ export * as WebSearchServeria from "./serveria.js"
 
 import { Effect, Schema } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
-import { App } from "../../app.js"
+import { ServeriaUserAgent } from "../../serveria/user-agent.js"
 import { WebSearchMcp } from "./mcp.js"
 import { WebSearchProvider } from "./provider.js"
 
@@ -32,7 +32,7 @@ export const Plugin = WebSearchProvider.definePlugin({
         endpoint,
         { query: input.query, max_results: 8, format: "json" },
         {
-          "User-Agent": App.useragent(ctx.app),
+          "User-Agent": ServeriaUserAgent.bound(ctx.app),
           Authorization: `Bearer ${credential.key}`,
         },
         "application/json",

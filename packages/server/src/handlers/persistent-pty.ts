@@ -1,3 +1,4 @@
+import { App } from "@opencode/core/app"
 import { ServerHandoff } from "@opencode/core/codemode/handoff-signal"
 import { ServeriaDocs } from "@opencode/core/docs/serveria"
 import { ServeriaMail } from "@opencode/core/mail/serveria"
@@ -131,8 +132,9 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handle(
         "mail.send",
         Effect.fnUntraced(function* (ctx) {
+          const app = yield* App.Service
           return {
-            data: yield* ServeriaMail.send(ctx.payload).pipe(
+            data: yield* ServeriaMail.send(ctx.payload, app).pipe(
               Effect.mapError((error) =>
                 error instanceof ServeriaMail.MissingKeyError
                   ? new ServiceUnavailableError({

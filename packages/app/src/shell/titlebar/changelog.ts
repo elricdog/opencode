@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.60",
+    date: "2026-12-21",
+    notes: [
+      "Requests to the ServerIA server carry the machine name in their User-Agent — web search, docs, mail, repository and bug-report calls, and inference when its provider points at ServerIA — so the server can attribute them to a computer",
+    ],
+  },
+  {
     version: "1.12.59",
     date: "2026-12-21",
     notes: [

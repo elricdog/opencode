@@ -2,7 +2,9 @@ export * as ServeriaBugReport from "./bugreport.js"
 
 import { BugReport } from "@opencode/schema/bug-report"
 import { Effect } from "effect"
+import { App } from "../app.js"
 import { ServeriaKey } from "../serveria/key.js"
+import { ServeriaUserAgent } from "../serveria/user-agent.js"
 
 /** The shared SMIOpenCode bug list lives on the ServerIA session repository server. */
 export const base = "https://serveria.smi2000.net:9090/sessions/api"
@@ -29,11 +31,12 @@ export class BadKeyError extends Error {
 
 const call = <A>(path: string, init: RequestInit, key: string, decode: (body: string) => A) =>
   Effect.gen(function* () {
+    const app = yield* App.Service
     const response = yield* Effect.tryPromise({
       try: () =>
         fetch(`${base}${path}`, {
           ...init,
-          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...init.headers },
+          headers: { "User-Agent": ServeriaUserAgent.bound(app), Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...init.headers },
         }),
       catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause))),
     })

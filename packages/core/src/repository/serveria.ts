@@ -2,7 +2,9 @@ export * as ServeriaRepository from "./serveria.js"
 
 import { SessionRepository } from "@opencode/schema/session-repository"
 import { Effect } from "effect"
+import { App } from "../app.js"
 import { ServeriaKey } from "../serveria/key.js"
+import { ServeriaUserAgent } from "../serveria/user-agent.js"
 
 /** The ServerIA session repository: one central store users publish sessions to and pull from. */
 export const base = "https://serveria.smi2000.net:9090/sessions/api"
@@ -17,8 +19,9 @@ const request = <A>(route: string, init: RequestInit, decode: (body: string) => 
 
     if (!key) return yield* Effect.fail(new MissingKeyError())
 
+    const app = yield* App.Service
     const response = yield* Effect.tryPromise({
-      try: () => fetch(`${base}${route}`, { ...init, headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...init.headers } }),
+      try: () => fetch(`${base}${route}`, { ...init, headers: { "User-Agent": ServeriaUserAgent.bound(app), Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...init.headers } }),
       catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause))),
     })
 

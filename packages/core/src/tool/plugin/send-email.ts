@@ -27,6 +27,8 @@ export const Plugin = {
   id: "opencode.tool.send-email",
   effect: Effect.fn("SendEmailTool.Plugin")(function* (ctx: Context) {
     const permission = yield* Permission.Service
+    // The executor runs with no environment, so the app identity is captured here at construction.
+    const app = ctx.app
 
     yield* ctx.tool.transform((editor) =>
       editor.add({
@@ -46,7 +48,7 @@ export const Plugin = {
               ...Permission.invocation(context),
             })
 
-            const result = yield* Schema.decodeUnknownEffect(Output)(yield* ServeriaMail.send(input))
+            const result = yield* Schema.decodeUnknownEffect(Output)(yield* ServeriaMail.send(input, app))
 
             return {
               output: result,

@@ -2,7 +2,9 @@ export * as ServeriaDocs from "./serveria.js"
 
 import { Docs } from "@opencode/schema/docs"
 import { Effect, Option } from "effect"
+import { App } from "../app.js"
 import { ServeriaKey } from "../serveria/key.js"
+import { ServeriaUserAgent } from "../serveria/user-agent.js"
 
 /** The ServerIA docs API: one POST extracts the text, tables and images of a document. */
 export const endpoint = "https://serveria.smi2000.net:9090/docs/api/extract"
@@ -20,11 +22,12 @@ export const extract = Effect.fn("ServeriaDocs.extract")(function* (input: Docs.
 
   if (!key) return yield* Effect.fail(new MissingKeyError())
 
+  const app = yield* App.Service
   const response = yield* Effect.tryPromise({
     try: () =>
       fetch(endpoint, {
         method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        headers: { "User-Agent": ServeriaUserAgent.bound(app), Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify(input),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       }),

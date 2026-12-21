@@ -2,7 +2,9 @@ export * as ServeriaMail from "./serveria.js"
 
 import { Mail } from "@opencode/schema/mail"
 import { Effect } from "effect"
+import { App } from "../app.js"
 import { ServeriaKey } from "../serveria/key.js"
+import { ServeriaUserAgent } from "../serveria/user-agent.js"
 
 /** The ServerIA mail gateway: one POST and the message goes out through SMI2000 SMTP. */
 export const endpoint = "https://serveria.smi2000.net:9090/mail/api/send"
@@ -20,7 +22,7 @@ export class MissingKeyError extends Error {
   }
 }
 
-export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input) {
+export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input, app: App.Info) {
   const key = yield* ServeriaKey.resolve()
 
   if (!key) return yield* Effect.fail(new MissingKeyError())
@@ -29,7 +31,7 @@ export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input)
     try: () =>
       fetch(endpoint, {
         method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        headers: { "User-Agent": ServeriaUserAgent.bound(app), Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           to: input.to,
           cc: input.cc,

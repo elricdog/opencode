@@ -32,6 +32,7 @@ import { Cause, Context, Effect, Layer, Option, Result, Stream } from "effect"
 import { HttpClientRequest, HttpClientResponse } from "effect/http"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { App } from "../app.js"
+import { ServeriaUserAgent } from "../serveria/user-agent.js"
 import { Flag } from "../flag.js"
 import { Instructions } from "../instructions/index.js"
 import { Mime } from "../mime.js"
@@ -523,7 +524,11 @@ export const layer = Layer.effect(
             "x-session-affinity": affinity,
             "X-Session-Id": affinity,
             ...(session.parentID ? { "x-parent-session-id": session.parentID } : {}),
-            "User-Agent": App.useragent(app),
+            // Only ServerIA-bound requests carry the machine name; other providers keep the app identity.
+            "User-Agent": ServeriaUserAgent.forUrl(
+              app,
+              typeof model.model.api.baseURL === "string" ? model.model.api.baseURL : undefined,
+            ),
             "x-opencode-project": session.projectID,
             "x-opencode-session": affinity,
             "x-opencode-client": app.name,
