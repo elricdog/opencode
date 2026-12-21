@@ -1,5 +1,5 @@
 import { BrowserWindow } from "electron"
-import { rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { Effect, Option, Schema } from "effect"
 import { StorageRpcs } from "../../shared/ipc-rpc"
@@ -24,8 +24,12 @@ function writeServeriaKeyFile(stored: string | undefined) {
 
   const file = path.join(configDirectory(), "serveria-api-key")
 
-  if (key) writeFileSync(file, key, "utf8")
-  else rmSync(file, { force: true })
+  if (key) {
+    // A fresh machine may not have the config directory yet; the service creates it at spawn, the
+    // first settings save can precede that.
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, key, "utf8")
+  } else rmSync(file, { force: true })
 }
 
 export const storageHandlers = StorageRpcs.toLayer(
@@ -39,7 +43,10 @@ export const storageHandlers = StorageRpcs.toLayer(
         Effect.sync(() => {
           const revision = storage.state.update(name, insert, remove)
 
-          if (name === "Settings") writeServeriaKeyFile(insert["settings.v3"])
+          // The renderer persists settings in the `default.dat` namespace (the desktop platform
+          // storage default); watching any other name would never fire and the key file would stay
+          // missing while the service reports no key.
+          if (name === "default.dat") writeServeriaKeyFile(insert["settings.v3"])
 
           // Other windows hold their own copy of this namespace; tell them what moved. A reloading
           // window's new document is another copy too: an unloading document's flush reaches it.

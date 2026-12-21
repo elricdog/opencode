@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.57",
+    date: "2026-12-21",
+    notes: [
+      "The ServerIA API key saved in Settings never reached the background service - the desktop watched a storage namespace that does not exist, so the key file was never written and bug reports failed with a missing-key error on every machine; the sync now watches the namespace settings live in and creates the config directory before the first write",
+    ],
+  },
+  {
     version: "1.12.56",
     date: "2026-12-21",
     notes: [

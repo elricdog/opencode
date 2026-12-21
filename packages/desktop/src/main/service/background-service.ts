@@ -149,7 +149,9 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
   const file = serviceFile(reuse)
   // The prod channel roots config, state and data under userData in configure(); the spawn inherits it.
   const env = yield* ServiceOptions.env(file ?? client.fallback())
-  const stored = yield* Effect.sync(() => storage.state.items("Settings").items["settings.v3"])
+  // Settings live in the `default.dat` namespace under `settings.v3`, the name the renderer's
+  // platform storage persists them with; `items("Settings")` would always come back empty.
+  const stored = yield* Effect.sync(() => storage.state.items("default.dat").items["settings.v3"])
   const settingsKey = serveriaKey(stored)
 
   // The key file is the service's fallback for spawns that predate the settings key, so it must
@@ -158,6 +160,9 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
     const fs = yield* FileSystem.FileSystem
     const p = yield* Path.Path
     const keyFile = p.join(ServiceOptions.configDirectory(), "serveria-api-key")
+
+    yield* fs.makeDirectory(p.dirname(keyFile), { recursive: true })
+
     const current = yield* fs.readFileString(keyFile).pipe(Effect.option)
 
     if (Option.getOrUndefined(current) !== settingsKey) yield* fs.writeFileString(keyFile, settingsKey)
