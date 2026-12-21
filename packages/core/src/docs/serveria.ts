@@ -52,18 +52,18 @@ export const extract = Effect.fn("ServeriaDocs.extract")(function* (input: Docs.
   })
 
   // The image host answers without CORS headers, so the bytes travel through this server, not the browser.
-  const images = yield* Effect.forEach(result.images ?? [], (image) => inlineImage(image, result.id, key), {
+  const images = yield* Effect.forEach(result.images ?? [], (image) => inlineImage(image, result.id, key, app), {
     concurrency: "unbounded",
   })
 
   return { ...result, images }
 })
 
-const inlineImage = Effect.fnUntraced(function* (image: Docs.ExtractedImage, docID: string, key: string) {
+const inlineImage = Effect.fnUntraced(function* (image: Docs.ExtractedImage, docID: string, key: string, app: App.Info) {
   const bytes = yield* Effect.tryPromise({
     try: async () => {
       const response = await fetch(`${imageEndpoint}/${docID}/${image.file}`, {
-        headers: { Authorization: `Bearer ${key}` },
+        headers: { "User-Agent": ServeriaUserAgent.bound(app), Authorization: `Bearer ${key}` },
         signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
       })
 
