@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test"
 import { setupTimeline } from "../utils/timeline"
 
+test("draws the chat thumb twice as thick as the shared pill", async ({ page }) => {
+  await setupTimeline(page, { seedHistory: true })
+  const thumb = page.locator('[data-slot="session-timeline-visible"] .scroll-view__thumb')
+  await expect(thumb).toHaveCount(1)
+  // The shared pill is 4px; the chat panel doubles it, so the measurement is the contract.
+  const width = await thumb.evaluate((element) => getComputedStyle(element, "::after").width)
+  expect(width).toBe("8px")
+})
+
 for (const reducedMotion of [false, true]) {
   test(`suppresses the scrollbar from toggle press until timeline interaction (reduced motion: ${reducedMotion})`, async ({
     page,

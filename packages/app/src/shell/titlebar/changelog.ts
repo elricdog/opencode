@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.58",
+    date: "2026-12-21",
+    notes: [
+      "The chat's scrollbar thumb draws twice as thick, so it is easier to see and grab while reading a session",
+    ],
+  },
+  {
     version: "1.12.57",
     date: "2026-12-21",
     notes: [

@@ -258,6 +258,11 @@ html[data-os="macos"] {
     visibility: hidden;
   }
 
+  /* The chat's thumb is the session's primary scroll affordance, so it draws twice as thick as the shared 4px pill. */
+  [data-slot="session-chat-panel"] .scroll-view__thumb[data-orientation="vertical"]::after {
+    width: 8px;
+  }
+
   /* The timeline scrolls on under the composer region, passing behind its floating pill, and fades out as it reaches
      the region's opaque card. A mask fades the content itself, so the edge works over any theme's background;
      smoothstep stops avoid a visible horizon. */
