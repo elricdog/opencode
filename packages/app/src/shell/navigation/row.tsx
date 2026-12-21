@@ -28,6 +28,7 @@ import { DraftTabItem, TabNavItem } from "@/shell/titlebar/tab-nav"
 import { sessionTabTitle } from "@/shell/titlebar/tab-title"
 import { beginDrag, dragState } from "./drag"
 import { useDoubleTap } from "./double-tap"
+import type { NavigationContextUsage } from "./context-usage"
 import { SessionInfoDialog } from "./session-info"
 import type {
   DraftKey,
@@ -95,6 +96,8 @@ export type NavigationRowContext = {
   /** Deletes, then moves focus to the row that takes its place. */
   remove: (key: NavigationKey) => void
   focusRow: (key: RowKey) => void
+  /** The session's context occupancy for the Context item; undefined until it loads or when it has none. */
+  contextUsage?: (sessionID: string) => NavigationContextUsage | undefined
 }
 
 /** Every row's link, compact and detailed: keyboard navigation, roving focus and ⌘1–9 reveal find rows by these. */
@@ -672,6 +675,14 @@ function RowLines(props: {
 
     if (item === "subagents") return running() > 0
 
+    if (item === "context") {
+      const usage = props.ctx.contextUsage?.(session().id)
+
+      return usage !== undefined && usage.measured > 0
+    }
+
+    if (item === "model") return !!props.info.model
+
     return true
   }
 
@@ -721,6 +732,17 @@ function RowLines(props: {
       day: "numeric",
       year: new Date(at).getFullYear() === new Date().getFullYear() ? undefined : "numeric",
     }).format(at)
+
+  // The Context item's value reads short: 128000 becomes "128K", as the chat's ring labels it.
+  const compact = createMemo(() =>
+    new Intl.NumberFormat(language.intl(), { notation: "compact", maximumFractionDigits: 1 }),
+  )
+
+  const modelName = (ref: NonNullable<SessionInfo["model"]>) => {
+    const catalog = global.serverCtx(session().server)?.data.location.model.list({ directory: session().directory })
+
+    return catalog?.find((item) => item.providerID === ref.providerID && item.id === ref.id)?.name
+  }
 
   const age = () => {
     const seconds = Math.max(0, Math.floor((props.ctx.now - session().activity) / 1000))
@@ -855,6 +877,74 @@ function RowLines(props: {
           form="name"
           class="grow"
         />
+      )
+
+    if (item === "context") {
+      const usage = props.ctx.contextUsage?.(session().id)
+
+      return (
+        <Show when={usage}>
+          {(value) => {
+            const percent = value().limit > 0 ? value().percent : undefined
+
+            return (
+              <Tooltip
+                placement="top"
+                value={
+                  percent !== undefined
+                    ? language.t("navigation.row.context.tooltip", {
+                        used: compact().format(value().measured),
+                        limit: compact().format(value().limit),
+                        percent,
+                      })
+                    : language.t("navigation.row.context.tooltip.used", { used: compact().format(value().measured) })
+                }
+              >
+                <span data-slot="navigation-row-context" class="flex shrink-0 items-center gap-1">
+                  <Show when={value().limit > 0}>
+                    <svg viewBox="0 0 16 16" class="size-4 -rotate-90" aria-hidden="true">
+                      <circle
+                        cx="8"
+                        cy="8"
+                        r="6"
+                        fill="none"
+                        stroke-width="2"
+                        stroke="var(--v2-icon-icon-muted)"
+                        opacity="0.35"
+                      />
+                      <circle
+                        cx="8"
+                        cy="8"
+                        r="6"
+                        fill="none"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke="var(--v2-icon-icon-accent)"
+                        stroke-dasharray={`${((value().percent ?? 0) / 100) * 37.7} 37.7`}
+                      />
+                    </svg>
+                  </Show>
+                  <span class="text-[12px] tabular-nums text-v2-text-text-faint">
+                    {compact().format(value().measured)}
+                  </span>
+                </span>
+              </Tooltip>
+            )
+          }}
+        </Show>
+      )
+    }
+
+    if (item === "model")
+      return (
+        <Show when={props.info.model}>
+          {(ref) => (
+            <span data-slot="navigation-row-model" class="min-w-0 max-w-[45%] shrink truncate">
+              {modelName(ref()) ?? `${ref().providerID}/${ref().id}`}
+              <Show when={ref().variant}> · {ref().variant}</Show>
+            </span>
+          )}
+        </Show>
       )
 
     if (item === "subagents")

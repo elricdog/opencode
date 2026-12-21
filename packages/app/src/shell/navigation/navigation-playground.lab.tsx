@@ -491,6 +491,8 @@ const ITEM_LABELS = {
   created: "Created",
   lastRun: "Last run",
   path: "Workspace path",
+  context: "Context",
+  model: "Model",
 } as const
 
 const LANE_LABELS = { line1: "Line 1", line2: "Line 2", line3: "Line 3", hidden: "Hidden" } as const

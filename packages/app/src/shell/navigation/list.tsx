@@ -56,6 +56,7 @@ import {
 } from "./row"
 import { beginDrag, dragState } from "./drag"
 import { useDoubleTap } from "./double-tap"
+import type { NavigationContextUsage } from "./context-usage"
 import { shownLayout } from "./row-layout"
 import "@/shell/titlebar/tab-groups.css"
 import "@/shell/titlebar/titlebar.css"
@@ -81,6 +82,8 @@ export type NavigationListProps = NavigationRowActions & {
   actions?: JSX.Element
   /** Under the actions, such as an inline search field. */
   search?: JSX.Element
+  /** The session's context occupancy for Custom rows' Context item. */
+  contextUsage?: (sessionID: string) => NavigationContextUsage | undefined
 } & NavigationGroupActions
 
 /** The group header menu; each item shows only when its handler is given. */
@@ -257,6 +260,7 @@ export function NavigationList(props: NavigationListProps) {
 
   const ctx: NavigationRowContext = {
     actions: props,
+    contextUsage: props.contextUsage,
     get groups() {
       return props.groups
     },

@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.59",
+    date: "2026-12-21",
+    notes: [
+      "Custom row layouts gain two items: Context, a ring with the session's current context usage against its window, and Model, the last model used with its reasoning variant",
+    ],
+  },
+  {
     version: "1.12.58",
     date: "2026-12-21",
     notes: [

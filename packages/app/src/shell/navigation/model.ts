@@ -81,6 +81,8 @@ export const ROW_ITEMS = [
   "created",
   "lastRun",
   "path",
+  "context",
+  "model",
 ] as const
 
 export type RowItem = (typeof ROW_ITEMS)[number]
@@ -118,7 +120,7 @@ export const DEFAULT_ROW_LAYOUT: RowLayout = {
   line1: ["title", "time"],
   line2: ["projectName", "worktree", "branch"],
   line3: ["server"],
-  hidden: ["subagents", "created", "lastRun", "path"],
+  hidden: ["subagents", "created", "lastRun", "path", "context", "model"],
   forms: { branch: "name", worktree: "icon", server: "name", projectName: "name" },
 }
 

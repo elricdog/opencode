@@ -46,6 +46,7 @@ import {
 } from "@/shell/titlebar/sidebar-selection"
 import { NavigationList } from "./list"
 import { DialogMoveSession } from "./move-session"
+import { createNavigationContextUsage } from "./context-usage"
 import { NavigationSearchField } from "./navigation-search"
 import { NavigationViewMenu } from "./view-menu"
 import { NavigationRowActionButtons, toggleRowAction } from "./row-actions"
@@ -140,6 +141,7 @@ export function NavigationSessions(props: {
   const projectActions = createProjectSessionActions()
   const source = props.navigation.source
   const entryOf = props.navigation.entryOf
+  const contextUsage = createNavigationContextUsage()
 
   const projectOf = (server: ServerConnection.Key, projectID: string) =>
     global
@@ -184,17 +186,22 @@ export function NavigationSessions(props: {
   createEffect(() => {
     const layout = shownLayout(settings.navigation.get())
 
-    if (!layout || !layoutLines(layout).some((line) => line.includes("branch"))) return
+    if (!layout) return
 
-    source.inbox.loadBranches(
-      view().sections.flatMap((section) =>
-        section.rows.flatMap((row) => {
-          const entry = row.kind === "session" ? entryOf(row.session.key) : undefined
+    const lines = layoutLines(layout)
 
-          return entry ? [entry] : []
-        }),
-      ),
+    const entries = view().sections.flatMap((section) =>
+      section.rows.flatMap((row) => {
+        const entry = row.kind === "session" ? entryOf(row.session.key) : undefined
+
+        return entry ? [entry] : []
+      }),
     )
+
+    if (lines.some((line) => line.includes("branch"))) source.inbox.loadBranches(entries)
+
+    // The Context item's occupancy loads the same way: only for rendered rows, cached until a step moves it.
+    if (lines.some((line) => line.includes("context"))) contextUsage.load(entries)
   })
 
   const refOf = (key: NavigationKey) => {
@@ -464,6 +471,7 @@ export function NavigationSessions(props: {
         </>
       }
       search={<NavigationSearchField query={query()} onQuery={setQuery} />}
+      contextUsage={contextUsage.value}
       onOpen={open}
       onToggleSection={(id) => setState("collapsed", id, !state.collapsed[id])}
       onShowMore={(id) => {

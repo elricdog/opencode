@@ -49,7 +49,7 @@ describe("row layout", () => {
     const next = hideItem(base(), "time")
 
     expect(next.line1).toEqual(["title"])
-    expect(next.hidden).toEqual(["subagents", "created", "lastRun", "path", "time"])
+    expect(next.hidden).toEqual(["subagents", "created", "lastRun", "path", "context", "model", "time"])
   })
 
   test("Title can't be hidden", () => {
@@ -121,7 +121,17 @@ describe("row layout", () => {
 
     expect(next.line1).toEqual(["time", "title"])
     expect(next.line2).toEqual(["branch"])
-    expect(next.hidden).toEqual(["projectName", "worktree", "server", "subagents", "created", "lastRun", "path"])
+    expect(next.hidden).toEqual([
+      "projectName",
+      "worktree",
+      "server",
+      "subagents",
+      "created",
+      "lastRun",
+      "path",
+      "context",
+      "model",
+    ])
     expect(next.forms).toEqual({ branch: "icon", worktree: "icon", server: "name", projectName: "name" })
     expect([...items(next)].sort()).toEqual([...ROW_ITEMS].sort())
   })
