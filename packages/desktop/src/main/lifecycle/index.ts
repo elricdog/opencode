@@ -29,6 +29,8 @@ import { Shutdown } from "./shutdown"
 
 export interface Interface {
   readonly relaunch: () => void
+  /** A full stop the user asked for: the app quits and the background service comes down with it. */
+  readonly exit: () => void
   readonly deepLinks: DeepLinks.Interface
   /** Where the app stands between running and exiting. */
   readonly state: () => State
@@ -89,6 +91,7 @@ const runtime = Layer.effect(
     })
 
     const relaunch = () => driver.dispatch({ type: "exit.requested", mode: "relaunch" })
+    const exit = () => driver.dispatch({ type: "exit.requested", mode: "quit", full: true })
 
     const windows = yield* mainWindows({
       appState: driver.state,
@@ -246,6 +249,7 @@ const runtime = Layer.effect(
 
     return Service.of({
       relaunch,
+      exit,
       deepLinks,
       state: driver.state,
       restart: driver.restart,

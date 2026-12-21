@@ -87,6 +87,10 @@ export const dict = {
   "voice.failure.dropped": "The call disconnected.",
   "voice.failure.connection": "Couldn’t connect the call.",
   ...DESKTOP_NATIVE_ENGLISH,
+  "desktop.exit.confirm.title": "Exit SMIOpenCode?",
+  "desktop.exit.confirm.description":
+    "This closes the app and its background server. Running sessions, terminals and tasks stop with it.",
+  "desktop.exit.confirm.action": "Exit",
   "session.location.unavailable": "Session location unavailable",
   "session.location.description": "Choose another directory to continue this session.",
   "session.location.choose": "Choose directory",

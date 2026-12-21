@@ -26,8 +26,8 @@ export type State =
   | { readonly status: "handing-off"; readonly attempt: number; readonly keep: Scope; readonly reply: Reply }
   /** The handoff failed: the stopped plugins start again before the caller hears of `error`. */
   | { readonly status: "resuming"; readonly attempt: number; readonly error: unknown; readonly reply: Reply }
-  /** Every plugin is stopping before the app quits or relaunches. */
-  | { readonly status: "stopping"; readonly attempt: number; readonly exit: ExitMode }
+  /** Every plugin is stopping before the app quits or relaunches. `full` also takes the background service down. */
+  | { readonly status: "stopping"; readonly attempt: number; readonly exit: ExitMode; readonly full: boolean }
   | { readonly status: "quitting" }
 
 export type Event =
@@ -36,8 +36,8 @@ export type Event =
   | { readonly type: "handoff.succeeded"; readonly attempt: number }
   | { readonly type: "handoff.failed"; readonly attempt: number; readonly error: unknown }
   | { readonly type: "plugins.resumed"; readonly attempt: number }
-  /** A relaunch from the app, or a quit signal from the OS. */
-  | { readonly type: "exit.requested"; readonly mode: ExitMode }
+  /** A relaunch from the app, or a quit signal from the OS. `full` marks the quit the user asked for as a full stop. */
+  | { readonly type: "exit.requested"; readonly mode: ExitMode; readonly full?: boolean }
   /** Windows logoff or shutdown (`session-end` on each window); Electron emits no `before-quit` for it. */
   | { readonly type: "session.ending" }
   | { readonly type: "before.quit" }
@@ -65,18 +65,18 @@ export function initialState(): State {
 export function transition(state: State, event: Event): Transition {
   if (event.type === "restart.requested") return restartRequested(state, event)
 
-  if (event.type === "exit.requested") return exitRequested(state, event.mode)
+  if (event.type === "exit.requested") return exitRequested(state, event.mode, event.full ?? false)
 
   // The OS ends the session whatever the app asked for, so a pending relaunch becomes a quit.
   if (event.type === "session.ending")
     return state.status === "stopping" && state.exit === "relaunch"
       ? { state: { ...state, exit: "quit" }, commands: [] }
-      : exitRequested(state, "quit")
+      : exitRequested(state, "quit", false)
 
   // A quit that starts while the handoff runs is the handoff's own (quitAndInstall quits before its promise settles),
   // and the plugins it must not wait for are already stopped.
   if (event.type === "before.quit")
-    return state.status === "handing-off" ? unchanged(state) : exitRequested(state, "quit")
+    return state.status === "handing-off" ? unchanged(state) : exitRequested(state, "quit", false)
 
   if (event.type === "will.quit") return willQuit(state)
 
@@ -106,6 +106,10 @@ export const quitsWhenAllWindowsClosed = (state: State, platform: NodeJS.Platfor
 /** A stop for a quit, not for a relaunch or a restart handoff: the only one that may take the background service down. */
 export const endsApp = (state: State) => state.status === "stopping" && state.exit === "quit"
 
+/** Whether a stop takes the background service down: a quit that ends the app, forced full or with keep-running off. */
+export const stopsService = (state: State, keepRunning: boolean) =>
+  state.status === "stopping" && state.exit === "quit" && (state.full || !keepRunning)
+
 function restartRequested(state: State, event: Extract<Event, { type: "restart.requested" }>): Transition {
   if (state.status === "running")
     return {
@@ -124,18 +128,21 @@ function restartRequested(state: State, event: Extract<Event, { type: "restart.r
   return unchanged(state, [{ type: "reject", reply: event.reply, reason: { kind } }])
 }
 
-function exitRequested(state: State, mode: ExitMode): Transition {
+function exitRequested(state: State, mode: ExitMode, full: boolean): Transition {
   if (state.status === "quitting") return unchanged(state)
 
   // A relaunch asked for while stopping still relaunches, whatever quits it.
   if (state.status === "stopping") {
     const exit = state.exit === "relaunch" ? "relaunch" : mode
 
-    return exit === state.exit ? unchanged(state) : { state: { ...state, exit }, commands: [] }
+    if (exit !== state.exit) return { state: { ...state, exit }, commands: [] }
+
+    // A full stop asked for while an ordinary quit stops: the service comes down with it.
+    return full && !state.full ? { state: { ...state, full: true }, commands: [] } : unchanged(state)
   }
 
   return {
-    state: { status: "stopping", attempt: state.attempt + 1, exit: mode },
+    state: { status: "stopping", attempt: state.attempt + 1, exit: mode, full },
     commands: [...superseded(state), { type: "stop-plugins", attempt: state.attempt + 1 }],
   }
 }

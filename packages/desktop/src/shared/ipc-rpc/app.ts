@@ -78,6 +78,9 @@ export const AppSetNativeTranslations = Rpc.make("AppSetNativeTranslations", {
 
 export const AppRelaunch = Rpc.make("AppRelaunch")
 
+/** A full stop the user confirmed: the app quits and the background service comes down with it. */
+export const AppExit = Rpc.make("AppExit")
+
 export const AppMachineName = Rpc.make("AppMachineName", { success: Schema.String })
 
 export const AppRpcs = RpcGroup.make(
@@ -100,5 +103,6 @@ export const AppRpcs = RpcGroup.make(
   AppRecordFatalRendererError,
   AppSetNativeTranslations,
   AppRelaunch,
+  AppExit,
   AppMachineName,
 )

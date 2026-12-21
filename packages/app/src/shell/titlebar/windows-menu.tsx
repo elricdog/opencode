@@ -74,6 +74,8 @@ export function WindowsAppMenu(props: {
     { type: "item", labelKey: "desktop.menu.checkForUpdates", command: "updater.check" },
     { type: "item", labelKey: "desktop.menu.changelog", command: "changelog.open" },
     { type: "info", kind: "version" },
+    { type: "separator" },
+    { type: "item", labelKey: "desktop.menu.exit", command: "app.exit" },
   ]
 
   const submenu = (id: string) => DESKTOP_MENU.find((menu) => menu.id === id)!

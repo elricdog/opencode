@@ -71,6 +71,7 @@ export const appHandlers = AppRpcs.toLayer(
           setNativeTranslations(bundle)
         }),
       AppRelaunch: () => Effect.sync(lifecycle.relaunch),
+      AppExit: () => Effect.sync(lifecycle.exit),
       AppMachineName: () => Effect.sync(() => os.hostname()),
     })
   }),

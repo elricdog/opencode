@@ -8,6 +8,7 @@ import {
   preventsQuit,
   quitsWhenAllWindowsClosed,
   restoresWindows,
+  stopsService,
   transition,
   type Event,
   type Reply,
@@ -167,11 +168,11 @@ describe("app lifecycle machine", () => {
   ] satisfies { phase: string; events: Event[]; reason: unknown; stale: Event }[]
 
   const quits = [
-    { quit: { type: "exit.requested", mode: "quit" }, state: { status: "stopping", attempt: 2, exit: "quit" } },
+    { quit: { type: "exit.requested", mode: "quit" }, state: { status: "stopping", attempt: 2, exit: "quit", full: false } },
     { quit: { type: "will.quit" }, state: { status: "quitting" } },
-    { quit: { type: "before.quit" }, state: { status: "stopping", attempt: 2, exit: "quit" } },
+    { quit: { type: "before.quit" }, state: { status: "stopping", attempt: 2, exit: "quit", full: false } },
     // Windows logoff or shutdown: a handoff that fails late must not make the app look running again.
-    { quit: { type: "session.ending" }, state: { status: "stopping", attempt: 2, exit: "quit" } },
+    { quit: { type: "session.ending" }, state: { status: "stopping", attempt: 2, exit: "quit", full: false } },
   ] satisfies { quit: Event; state: State }[]
 
   test.each(phases.flatMap((phase) => quits.map((quit) => ({ ...phase, ...quit, name: quit.quit.type }))))(
@@ -203,7 +204,7 @@ describe("app lifecycle machine", () => {
   test("Windows ending the session stops every plugin once, however many windows report it", () => {
     const first = transition(initialState(), { type: "session.ending" })
 
-    expect(first.state).toEqual({ status: "stopping", attempt: 1, exit: "quit" })
+    expect(first.state).toEqual({ status: "stopping", attempt: 1, exit: "quit", full: false })
     expect(first.commands).toEqual([{ type: "stop-plugins", attempt: 1 }])
     expect(isQuitting(first.state)).toBe(true)
     expect(restoresWindows(first.state)).toBe(false)
@@ -220,7 +221,7 @@ describe("app lifecycle machine", () => {
   test("Windows ending the session turns a pending relaunch into a quit", () => {
     const result = replay([{ type: "exit.requested", mode: "relaunch" }, { type: "session.ending" }])
 
-    expect(result.state).toEqual({ status: "stopping", attempt: 1, exit: "quit" })
+    expect(result.state).toEqual({ status: "stopping", attempt: 1, exit: "quit", full: false })
     expect(result.commands).toEqual([{ type: "stop-plugins", attempt: 1 }])
     expect(transition(result.state, { type: "plugins.stopped", attempt: 1 }).commands).toEqual([
       { type: "exit", mode: "quit" },
@@ -300,7 +301,7 @@ describe("app lifecycle machine", () => {
 
   test.each([
     { state: initialState(), darwin: false, win32: true },
-    { state: { status: "stopping", attempt: 1, exit: "quit" }, darwin: true, win32: true },
+    { state: { status: "stopping", attempt: 1, exit: "quit", full: false }, darwin: true, win32: true },
     { state: { status: "quitting" }, darwin: true, win32: true },
   ] satisfies { state: State; darwin: boolean; win32: boolean }[])(
     "closing the last window quits on macOS only once a quit started ($state.status)",
@@ -325,4 +326,30 @@ describe("app lifecycle machine", () => {
       expect(endsApp(replay(row.events).state)).toBe(row.ends)
     },
   )
+
+  test("a full exit takes the background service down whatever the keep-running setting says", () => {
+    const full = replay([{ type: "exit.requested", mode: "quit", full: true }]).state
+
+    expect(full).toEqual({ status: "stopping", attempt: 1, exit: "quit", full: true })
+    expect(stopsService(full, true)).toBe(true)
+    expect(stopsService(full, false)).toBe(true)
+
+    const plain = replay([{ type: "before.quit" }]).state
+
+    expect(stopsService(plain, true)).toBe(false)
+    expect(stopsService(plain, false)).toBe(true)
+
+    const relaunch = replay([{ type: "exit.requested", mode: "relaunch" }]).state
+
+    expect(stopsService(relaunch, false)).toBe(false)
+  })
+
+  test("a full stop asked for while an ordinary quit stops keeps the same stop", () => {
+    const stopping = replay([{ type: "before.quit" }]).state
+    const joined = transition(stopping, { type: "exit.requested", mode: "quit", full: true })
+
+    expect(joined.state).toEqual({ status: "stopping", attempt: 1, exit: "quit", full: true })
+    expect(joined.commands).toEqual([])
+    expect(stopsService(joined.state, true)).toBe(true)
+  })
 })

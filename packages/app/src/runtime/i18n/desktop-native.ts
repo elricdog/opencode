@@ -293,6 +293,7 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.changelog": "Changelog",
   "desktop.menu.versionInfo": "SMIOpenCode {{version}} · built {{date}}",
   "desktop.menu.versionOnly": "SMIOpenCode {{version}}",
+  "desktop.menu.exit": "Exit",
   "desktop.menu.ariaLabel": "OpenCode menu",
 
   "desktop.cli.installed.title": "CLI Installed",

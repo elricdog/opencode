@@ -45,6 +45,11 @@ export const dict = {
   "desktop.menu.about": "Quant a",
   "desktop.menu.checkForUpdates": "Comprova les actualitzacions...",
   "desktop.menu.changelog": "Registre de canvis",
+  "desktop.menu.exit": "Surt",
+  "desktop.exit.confirm.title": "Voleu sortir de SMIOpenCode?",
+  "desktop.exit.confirm.description":
+    "Això tanca l'aplicació i el servidor en segon pla. Les sessions, els terminals i les tasques en curs s'aturaran.",
+  "desktop.exit.confirm.action": "Surt",
   "desktop.menu.versionInfo": "SMIOpenCode {{version}} · generat el {{date}}",
   "desktop.menu.versionOnly": "SMIOpenCode {{version}}",
   "desktop.menu.ariaLabel": "menú OpenCode.",

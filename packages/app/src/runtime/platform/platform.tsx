@@ -173,6 +173,9 @@ type PlatformBase = {
   /** Keep the background service running after the app quits, or stop it on quit (desktop only) */
   setKeepServiceRunning?(enabled: boolean): Promise<void>
 
+  /** Full stop (desktop only): quits the app and takes the background service down with it */
+  exit?(): Promise<void>
+
   /** Run a desktop-only menu action from the app chrome */
   runDesktopMenuAction?(action: DesktopMenuAction): Promise<void> | void
 

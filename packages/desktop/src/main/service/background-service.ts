@@ -5,7 +5,7 @@ import { SidecarChanged } from "../../shared/ipc-rpc/events"
 import { CHANNEL } from "../constants"
 import { emitIpcEvent } from "../ipc-events"
 import { ApplicationLifecycle } from "../lifecycle"
-import { endsApp } from "../lifecycle/machine"
+import { stopsService } from "../lifecycle/machine"
 import { Shutdown } from "../lifecycle/shutdown"
 import { getRendererWindows } from "../windows"
 import { DesktopStorage } from "../storage"
@@ -51,11 +51,11 @@ export const layer = Layer.effect(
       },
     })
 
-    // The service outlives the app unless the user turned that off. A relaunch or an update handoff keeps it either
-    // way: the next app adopts it, or replaces it when its version differs.
+    // The service outlives the app unless the user turned that off or the quit is a full stop. A relaunch or an update
+    // handoff keeps it either way: the next app adopts it, or replaces it when its version differs.
     const remove = yield* shutdown.add({
       stop: Effect.suspend(() =>
-        endsApp(lifecycle.state()) && !getKeepServiceRunning()
+        stopsService(lifecycle.state(), getKeepServiceRunning())
           ? machine.dispose.pipe(Effect.andThen(stop()), Effect.provide(context))
           : Effect.void,
       ),

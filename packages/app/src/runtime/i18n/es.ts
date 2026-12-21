@@ -913,6 +913,11 @@ export const dict = {
   "desktop.menu.about": "Acerca de",
   "desktop.menu.checkForUpdates": "Comprobar actualizaciones...",
   "desktop.menu.changelog": "Registro de cambios",
+  "desktop.menu.exit": "Salir",
+  "desktop.exit.confirm.title": "¿Salir de SMIOpenCode?",
+  "desktop.exit.confirm.description":
+    "Esto cierra la aplicación y su servidor en segundo plano. Las sesiones, las terminales y las tareas en curso se detendrán.",
+  "desktop.exit.confirm.action": "Salir",
   "desktop.menu.versionInfo": "SMIOpenCode {{version}} · compilado el {{date}}",
   "desktop.menu.versionOnly": "SMIOpenCode {{version}}",
   "desktop.cli.installed.title": "CLI instalada",

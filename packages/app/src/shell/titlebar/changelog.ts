@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.56",
+    date: "2026-12-21",
+    notes: [
+      "The Windows app menu gains Exit at its root: a confirmation asks before the app quits and the background server comes down with it, whatever the keep-running setting says",
+    ],
+  },
+  {
     version: "1.12.55",
     date: "2026-12-20",
     notes: [
