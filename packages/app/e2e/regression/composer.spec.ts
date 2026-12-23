@@ -2353,3 +2353,40 @@ test("session tools dialog keeps its controls aligned and exposes tool details",
   await dialog.getByRole("textbox", { name: "Search tools", exact: true }).fill("read")
   await expect(dialog.locator('[data-component="tool-state-row"]')).toHaveCount(1)
 })
+
+test("saved prompts insert into the composer and manage from the manager dialog", async ({ page }) => {
+  const view = await openSession(page, { name: "SavedPrompts" })
+
+  // The empty library offers the manager.
+  await page.locator('[data-action="composer-prompts"]').click()
+  await expect(page.getByText("No saved prompts yet")).toBeVisible()
+  await page.getByRole("menuitem", { name: "Prompts Manager…" }).click()
+
+  const dialog = page.getByRole("dialog", { name: "Saved prompts" })
+  await expect(dialog).toBeVisible()
+
+  // A folder under the root, then a prompt inside it.
+  await dialog.locator('[data-action="saved-prompts-new-folder"]').click()
+  const nameDialog = page.getByRole("dialog", { name: "New folder" })
+  await nameDialog.getByRole("textbox", { name: "Folder name" }).fill("Work")
+  await nameDialog.getByRole("button", { name: "Save" }).click()
+  await expect(nameDialog).toBeHidden()
+
+  await dialog.locator('[data-action="saved-prompts-new-prompt"]').click()
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Review code")
+  await dialog.getByRole("textbox", { name: "Prompt text" }).fill("Please review this code carefully.")
+  await dialog.getByRole("button", { name: "Save" }).click()
+
+  // The manager closes; the dropdown now groups the prompt under its folder path.
+  await dialog.getByRole("button", { name: "Close" }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.locator('[data-action="composer-prompts"]').click()
+  const menu = page.getByRole("menu")
+  await expect(menu.getByText("Work")).toBeVisible()
+  await menu.getByRole("menuitem", { name: "Review code" }).click()
+  await expect(menu).toHaveCount(0)
+
+  // The prompt's text lands in the composer at the caret.
+  await expect(view.editor).toContainText("Please review this code carefully.")
+})

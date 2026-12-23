@@ -7,6 +7,7 @@ export type RoleFeature = { key: string; group: RoleFeatureGroup }
 /** Every surface a role can hide, grouped for the catalog. `label` is the i18n suffix under `settings.roles.feature.`. */
 export const ROLE_FEATURES: RoleFeature[] = [
   { key: "composer.utilities", group: "composer" },
+  { key: "composer.prompts", group: "composer" },
   { key: "composer.refine", group: "composer" },
   { key: "composer.notepad", group: "composer" },
   { key: "composer.dictation", group: "composer" },

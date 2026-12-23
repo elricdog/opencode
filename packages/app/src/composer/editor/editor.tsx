@@ -51,6 +51,7 @@ import type {
 } from "../types"
 import type { ComposerEditorModel, ComposerSelectControl } from "./interaction"
 import { isAttachment, promptLength } from "../prompt-parts"
+import { ComposerSavedPrompts } from "../saved-prompts/menu"
 import {
   activeSuggestionOptionID,
   editorMatchesPrompt,
@@ -572,6 +573,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
                 onShell={props.controller.openShell}
               />
               <DictationControl controller={props.controller} disabled={view.draftOnly || mode() === "shell"} />
+              <ComposerSavedPrompts controller={props.controller} disabled={view.draftOnly || mode() === "shell"} />
               {props.utilities}
             </div>
           </Show>

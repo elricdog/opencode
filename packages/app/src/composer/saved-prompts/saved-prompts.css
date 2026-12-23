@@ -1,0 +1,115 @@
+/* The saved prompts menu and its manager dialog. */
+
+.saved-prompts-menu {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.saved-prompts-empty {
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-faint);
+}
+
+[data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].saved-prompts-dialog {
+  container: saved-prompts / inline-size;
+  overflow: hidden;
+}
+
+/* The dialog body's own flex-column rule out-specifies a bare class, so the grid rides the dialog chain like utilities.css does. */
+[data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].saved-prompts-dialog
+  [data-slot="dialog-body"].saved-prompts-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.5fr);
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.saved-prompts-tree-pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--v2-border-border-muted);
+}
+
+.saved-prompts-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+
+.saved-prompts-folder-row,
+.saved-prompts-prompt-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-base);
+  text-align: start;
+  cursor: pointer;
+}
+
+.saved-prompts-folder-row:hover,
+.saved-prompts-prompt-row:hover {
+  background-color: var(--v2-overlay-simple-overlay-hover);
+}
+
+.saved-prompts-folder-row[data-selected="true"],
+.saved-prompts-prompt-row[data-selected="true"] {
+  background-color: var(--v2-overlay-simple-overlay-pressed);
+}
+
+.saved-prompts-detail-pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.saved-prompts-detail-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.saved-prompts-editor {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--v2-border-border-muted);
+}
+
+.saved-prompts-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Narrow windows stack the panes instead of squeezing them side by side. */
+@container saved-prompts (max-width: 560px) {
+  [data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].saved-prompts-dialog
+    [data-slot="dialog-body"].saved-prompts-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 38%) minmax(0, 1fr);
+  }
+
+  .saved-prompts-tree-pane {
+    border-inline-end: none;
+    border-bottom: 1px solid var(--v2-border-border-muted);
+  }
+}

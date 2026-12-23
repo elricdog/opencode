@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.66",
+    date: "2026-12-23",
+    notes: [
+      "A Saved prompts button beside Utilities opens the prompt library: entries insert their text into the composer at the caret, grouped under their folder path, and Prompts Manager… manages folders and prompts with create, rename, delete and move",
+    ],
+  },
+  {
     version: "1.12.65",
     date: "2026-12-23",
     notes: [
