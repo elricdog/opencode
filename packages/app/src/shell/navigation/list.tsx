@@ -407,7 +407,7 @@ export function NavigationList(props: NavigationListProps) {
             <Show when={props.defaultTarget?.()}>
               {(target) => (
                 <>
-                  <Menu.Item onSelect={() => props.onNewSessionHere?.(target().server, target().directory)}>
+                  <Menu.Item data-description onSelect={() => props.onNewSessionHere?.(target().server, target().directory)}>
                     <span class="flex min-w-0 flex-col">
                       <span>{language.t("command.session.new")}</span>
                       <span class="text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
@@ -1029,7 +1029,7 @@ function GroupMenuItems(props: { group: NavigationGroup; actions: NavigationGrou
             <Show when={props.actions.onRenameGroup || props.actions.onRecolorGroup}>
               <Menu.Separator />
             </Show>
-            <Menu.Item onSelect={() => ungroup()(props.group.id)}>
+            <Menu.Item data-description onSelect={() => ungroup()(props.group.id)}>
               <span class="flex min-w-0 flex-col">
                 <span>{language.t("navigation.tabGroup.ungroup")}</span>
                 <span class="text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint">
