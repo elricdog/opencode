@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.63",
+    date: "2026-12-23",
+    notes: [
+      "General subagents can use the in-app browser from their first step: the browser tools and skill load without a permission rejection, so parallel agents no longer have to launch their own Edge or Chrome instances",
+    ],
+  },
+  {
     version: "1.12.62",
     date: "2026-12-23",
     notes: [
