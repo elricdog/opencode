@@ -157,6 +157,10 @@ export function createModel(ctx: SetupContext<typeof definition>) {
   const visiblePane = () => panes().find((handle) => handle.visible())
   // The I/O handles the machine's effects drive. They are never read as state.
   const drives = new Map<string, Drive>()
+  // Synthesized child keys to the listed root's key they run behind. The host's list carries open tabs only, so a
+  // background subagent is absent from it; presence reads this map to keep such a child listed while its root's tab
+  // is, and unlisted with it when that tab goes.
+  const familyChildren = new Map<string, string>()
   const registrations = new Map<string, Binding>()
   const registerTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -567,6 +571,8 @@ export function createModel(ctx: SetupContext<typeof definition>) {
   const detach = (sessionKey: string) => {
     cancel(revealTimers, sessionKey)
     cancel(heldTimers, sessionKey)
+    cancel(attachStarts, sessionKey)
+    familyChildren.delete(sessionKey)
     const drive = drives.get(sessionKey)
     drives.delete(sessionKey)
     drive?.dispose()
@@ -667,8 +673,18 @@ export function createModel(ctx: SetupContext<typeof definition>) {
       }))
       createKeyed(() => ref.server.data.session.status(ref.id) !== "running", () => dispatch({ type: "execution.ended", sessionKey }))
 
-      createKeyed(() => sessions.list().some(item => item.key === sessionKey && item.server.compatible) ? "listed" : "absent",
-        value => dispatch({ type:"session.presence", sessionKey, listed:value === "listed" }))
+      // A synthesized child is absent from the host's list; its root's tab listing keeps it listed, so the machine
+      // registers it instead of suspending it as unlisted, which no wake would ever lift.
+      createKeyed(
+        () => {
+          const list = sessions.list()
+          const parent = familyChildren.get(sessionKey)
+
+          return (list.some((item) => item.key === sessionKey && item.server.compatible) ||
+            (parent !== undefined && list.some((item) => item.key === parent && item.server.compatible))) ? "listed" : "absent"
+        },
+        (value) => dispatch({ type: "session.presence", sessionKey, listed: value === "listed" }),
+      )
 
       // The server finished creating the session.
       createKeyed(
@@ -827,9 +843,14 @@ export function createModel(ctx: SetupContext<typeof definition>) {
       for (const id of ref.server.data.session.family(ref.id)) {
         const key = `${ref.server.id}\n${id}`
 
-        if (!targets.has(key)) targets.set(key, childRef(ref, id))
+        if (!targets.has(key)) {
+          targets.set(key, childRef(ref, id))
+          familyChildren.set(key, ref.key)
+        }
       }
     }
+
+    for (const child of Array.from(familyChildren.keys())) if (!targets.has(child)) familyChildren.delete(child)
 
     return Array.from(targets.values())
   }
