@@ -110,7 +110,10 @@ export const register = Effect.fn("BrowserTools.register")(function* (
     const located = path === undefined ? undefined : yield* BrowserFiles.locate(path, ctx.location.directory, absolute => BrowserFiles.authorize(ctx, tool, "read", [absolute]))
     if (located && "invalid" in located) return yield* new Tool.Error({ metadata: { code: "invalid_path" }, message: "This path is not a valid workspace filename on the server." })
     if (!located || "outside" in located)
-      return yield* new Tool.Error({ metadata: { code: "outside_workspace" }, message: `${call} cannot show a file outside this session's workspace. Choose a file inside the workspace.` })
+      return yield* new Tool.Error({
+        metadata: { code: "outside_workspace" },
+        message: `${call} cannot show a file outside this session's workspace. Serve the folder over HTTP instead — start a static server on localhost with shell — and open it with ${call}({ url }), or choose a file inside the workspace.`,
+      })
     if (located.directory)
       return yield* new Tool.Error({
         metadata: { code: "is_directory" },

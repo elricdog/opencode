@@ -75,6 +75,12 @@ export const Plugin = define({
         item.permissions.push(
           { action: "question", resource: "*", effect: "deny" },
           { action: "subagent", resource: "*", effect: "deny" },
+          // The in-app browser belongs to the subagent's toolkit from its first step, and the desktop attaches a
+          // running child on its own; until that attachment lands the calls answer [browser.not_attached] and retry
+          // once it does. The browser plugin hides these by default; naming the action keeps them visible. The skill
+          // ID is the one opencode.browser registers ("browser"), which core cannot import from there.
+          { action: "browser", resource: "*", effect: "allow" },
+          { action: "skill", resource: "browser", effect: "allow" },
         )
       })
 

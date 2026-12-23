@@ -223,4 +223,23 @@ describe("Agent", () => {
       )
     }),
   )
+
+  it.effect("gives the general subagent the in-app browser from its first step", () =>
+    Effect.gen(function* () {
+      const agent = yield* Agent.Service
+      yield* AgentPlugin.Plugin.effect(
+        host({
+          agent: agentHost(agent),
+        }),
+      )
+
+      const info = yield* agent.get(Agent.ID.make("general"))
+      expect(info).toBeDefined()
+      expect(Permission.evaluate("browser", "tabs.open", info?.permissions ?? []).effect).toBe("allow")
+      expect(Permission.evaluate("skill", "browser", info?.permissions ?? []).effect).toBe("allow")
+      // The primary agent keeps the hide-until-attached default: no browser rule of its own.
+      const build = yield* agent.get(Agent.defaultID)
+      expect(build?.permissions.some((rule) => rule.action === "browser")).toBe(false)
+    }),
+  )
 })

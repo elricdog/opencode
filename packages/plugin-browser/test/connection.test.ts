@@ -7,6 +7,7 @@ import type { Permission } from "@opencode/schema/permission"
 import { Tool } from "@opencode/schema/tool"
 import { Effect, Fiber, Schedule, Stream } from "effect"
 import { BrowserConnection } from "../src/connection.js"
+import { BrowserMachine } from "../src/machine.js"
 import { Browser } from "../src/rpc.js"
 import { BrowserTools } from "../src/tools.js"
 import { BrowserTunnelHost } from "../src/tunnel-host.js"
@@ -122,6 +123,7 @@ function plugin(input: {
     sessions,
     storage,
     asserts,
+    agents,
     invoke: (name: string, input: object) => rpc.handlers![name](input, call),
     commands: () => controls.filter((control) => control.type === "command").length,
     evaluate: (event: PermissionEvaluation) => Effect.forEach(hooks, (hook) => hook(event), { discard: true }).pipe(Effect.as(event)),
@@ -263,6 +265,46 @@ describe("the evaluate hook", () => {
     )
 
     expect([evaluated.effect, evaluated.message]).toEqual(["deny", "Blocked by policy"])
+  })
+})
+
+// The hide-until-attached deny is the default, not an override: an agent that settles an access with a rule naming
+// its action keeps it (a subagent definition can grant the browser from its first step); a blanket wildcard does not.
+describe("the agent transform", () => {
+  const accessDenies = (fake: ReturnType<typeof plugin>, id: string) =>
+    fake.agents
+      .find((agent) => agent.id === id)!
+      .permissions.filter(
+        (rule) => rule.effect === "deny" && BrowserMachine.ACCESS.some((access) => access.action === rule.action && access.resource === rule.resource),
+      )
+      .map((rule) => `${rule.action}:${rule.resource}`)
+
+  const made = async (input: Parameters<typeof plugin>[0]) => {
+    const fake = plugin(input)
+    await Effect.runPromise(BrowserConnection.make(fake.context).pipe(Effect.scoped))
+    return fake
+  }
+
+  test("an agent without explicit rules hides both accesses", async () => {
+    expect(accessDenies(await made({ directory: "/workspace" }), "build")).toEqual(["browser:*", "skill:browser"])
+  })
+
+  test("a blanket allow keeps the hide", async () => {
+    const fake = await made({ directory: "/workspace", agents: { build: [{ action: "*", resource: "*", effect: "allow" }] } })
+    expect(accessDenies(fake, "build")).toEqual(["browser:*", "skill:browser"])
+  })
+
+  test("an explicit browser allow lifts only its own hide", async () => {
+    const fake = await made({ directory: "/workspace", agents: { build: [{ action: "browser", resource: "*", effect: "allow" }] } })
+    expect(accessDenies(fake, "build")).toEqual(["skill:browser"])
+  })
+
+  test("the general subagent's explicit allows lift both hides", async () => {
+    const fake = await made({
+      directory: "/workspace",
+      agents: { general: [{ action: "*", resource: "*", effect: "allow" }, { action: "browser", resource: "*", effect: "allow" }, { action: "skill", resource: "browser", effect: "allow" }] },
+    })
+    expect(accessDenies(fake, "general")).toEqual([])
   })
 })
 

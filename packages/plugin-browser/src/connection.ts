@@ -87,12 +87,16 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
 
   // Each agent's rules from config and its definition, which an attachment's grant must not override.
   const configured = new Map<string, readonly Permission.Rule[]>()
-  // Appended after config, so every agent hides the browser tools and their skill until an attachment allows them.
+  // Appended after config, so every agent hides the browser tools and their skill until an attachment allows them —
+  // unless the agent already settles that very access with a rule naming its action: hiding is the default, not an
+  // override of an explicit allow or ask (a subagent definition can grant the browser from its first step). A
+  // blanket `{ action: "*" }` rule settles nothing on its own, so it never lifts the hide.
   yield* ctx.agent.transform((editor) => {
     configured.clear()
     editor.list().forEach((agent) => {
       configured.set(agent.id, [...agent.permissions])
-      agent.permissions.push(...BrowserMachine.ACCESS.map((rule) => ({ ...rule, effect: "deny" as const })))
+      const hidden = BrowserMachine.ACCESS.filter((access) => !explicitlySettled(agent.permissions, access))
+      agent.permissions.push(...hidden.map((rule) => ({ ...rule, effect: "deny" as const })))
     })
   })
   const rulesFor = (session: Pick<Session.Info, "agent" | "permissions">, agent: string | undefined) => [
@@ -594,6 +598,13 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
     }),
   }
 })
+
+/** Whether the agent's own rules settle this access with an explicit allow or ask: the last matching rule names the
+ * action itself, so a blanket wildcard never lifts the plugin's hide-until-attached deny. */
+function explicitlySettled(rules: readonly Permission.Rule[], access: { readonly action: string; readonly resource: string }) {
+  const winner = BrowserMachine.selectRule(rules, access.action, access.resource)
+  return winner !== undefined && winner.action !== "*" && (winner.effect === "allow" || winner.effect === "ask")
+}
 
 /** The refusal for the first operation the rules deny, or undefined when they deny none. */
 function denial(rules: readonly Permission.Rule[], operations: readonly string[]) {
