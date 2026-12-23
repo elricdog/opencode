@@ -48,7 +48,16 @@ export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input,
     catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause))),
   })
 
-  if (!response.ok) return yield* Effect.fail(new Error(`ServerIA mail failed (${response.status}): ${response.statusText}`))
+  // The gateway names the real cause in its body (SMTP rejection, size limit); dropping it behind the status line
+  // leaves the tool message and every log with nothing to act on.
+  if (!response.ok) {
+    const detail = yield* Effect.tryPromise({
+      try: () => response.text().then((body) => body.slice(0, 300)),
+      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause))),
+    })
+
+    return yield* Effect.fail(new Error(`ServerIA mail failed (${response.status}): ${detail || response.statusText}`))
+  }
 
   return yield* Effect.tryPromise({
     try: () => response.json() as Promise<Mail.Result>,
