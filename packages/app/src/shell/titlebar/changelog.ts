@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.65",
+    date: "2026-12-23",
+    notes: [
+      "Browser attachments for parallel subagents no longer contend: each session's auto-attach starts staggered and its retries wait a per-session offset, so four agents attaching at once land instead of retrying in lockstep",
+      "The browser skill matches the runtime: every wait takes a tabID (plain pauses included) and screenshot documents its png format; webp, which only some capture paths honoured, is gone",
+    ],
+  },
+  {
     version: "1.12.64",
     date: "2026-12-23",
     notes: [
