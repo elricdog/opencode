@@ -176,6 +176,9 @@ type PlatformBase = {
   /** Full stop (desktop only): quits the app and takes the background service down with it */
   exit?(): Promise<void>
 
+  /** Open the folder holding the global JSON config in the system file manager (desktop only) */
+  openConfigLocation?(): Promise<void>
+
   /** Run a desktop-only menu action from the app chrome */
   runDesktopMenuAction?(action: DesktopMenuAction): Promise<void> | void
 

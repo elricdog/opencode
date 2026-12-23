@@ -9,6 +9,8 @@ export const exportLogsCommand = { id: "logs.export" }
 
 export const exitCommand = { id: "app.exit" }
 
+export const openConfigLocationCommand = { id: "app.openConfigLocation" }
+
 export function DesktopCommands() {
   const command = useCommand()
   const language = useLanguage()
@@ -43,6 +45,14 @@ export function DesktopCommands() {
               onConfirm={() => void platform.exit?.()}
             />
           )),
+      })
+
+    if (platform.openConfigLocation)
+      commands.push({
+        ...openConfigLocationCommand,
+        title: language.t("desktop.menu.openConfigLocation"),
+        category: language.t("command.category.settings"),
+        onSelect: () => void platform.openConfigLocation?.(),
       })
 
     return commands

@@ -61,6 +61,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     getKeepServiceRunning: () => api.getKeepServiceRunning(),
     setKeepServiceRunning: (enabled) => api.setKeepServiceRunning(enabled),
     exit: () => api.exit(),
+    openConfigLocation: () => api.openConfigLocation(),
     onDeepLinks: createDeepLinks(api),
     onDragCancel: (callback) => {
       window.addEventListener(DragCancelEvent, callback)

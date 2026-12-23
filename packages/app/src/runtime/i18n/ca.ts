@@ -46,6 +46,7 @@ export const dict = {
   "desktop.menu.checkForUpdates": "Comprova les actualitzacions...",
   "desktop.menu.changelog": "Registre de canvis",
   "desktop.menu.exit": "Surt",
+  "desktop.menu.openConfigLocation": "Obrir Ubicació JSON Config",
   "desktop.exit.confirm.title": "Voleu sortir de SMIOpenCode?",
   "desktop.exit.confirm.description":
     "Això tanca l'aplicació i el servidor en segon pla. Les sessions, els terminals i les tasques en curs s'aturaran.",

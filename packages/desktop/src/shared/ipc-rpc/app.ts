@@ -81,6 +81,9 @@ export const AppRelaunch = Rpc.make("AppRelaunch")
 /** A full stop the user confirmed: the app quits and the background service comes down with it. */
 export const AppExit = Rpc.make("AppExit")
 
+/** Opens the folder holding the global JSON config (opencode.jsonc) in the system file manager. */
+export const AppOpenConfigLocation = Rpc.make("AppOpenConfigLocation")
+
 export const AppMachineName = Rpc.make("AppMachineName", { success: Schema.String })
 
 export const AppRpcs = RpcGroup.make(
@@ -104,5 +107,6 @@ export const AppRpcs = RpcGroup.make(
   AppSetNativeTranslations,
   AppRelaunch,
   AppExit,
+  AppOpenConfigLocation,
   AppMachineName,
 )

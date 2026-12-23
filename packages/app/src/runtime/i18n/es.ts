@@ -914,6 +914,7 @@ export const dict = {
   "desktop.menu.checkForUpdates": "Comprobar actualizaciones...",
   "desktop.menu.changelog": "Registro de cambios",
   "desktop.menu.exit": "Salir",
+  "desktop.menu.openConfigLocation": "Abrir Ubicación JSON de Configuración",
   "desktop.exit.confirm.title": "¿Salir de SMIOpenCode?",
   "desktop.exit.confirm.description":
     "Esto cierra la aplicación y su servidor en segundo plano. Las sesiones, las terminales y las tareas en curso se detendrán.",

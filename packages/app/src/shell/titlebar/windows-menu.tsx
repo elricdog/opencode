@@ -65,6 +65,7 @@ export function WindowsAppMenu(props: {
   // menus own their actions.
   const rootItems: DesktopMenuEntry[] = [
     { type: "item", labelKey: "desktop.menu.settings", command: "settings.open" },
+    { type: "item", labelKey: "desktop.menu.openConfigLocation", command: "app.openConfigLocation" },
     { type: "separator" },
   ]
 

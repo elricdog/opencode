@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.62",
+    date: "2026-12-23",
+    notes: [
+      "The Windows app menu offers Open JSON Config Location right below Settings, opening the folder that holds opencode.jsonc in the system file manager",
+    ],
+  },
+  {
     version: "1.12.61",
     date: "2026-12-21",
     notes: [

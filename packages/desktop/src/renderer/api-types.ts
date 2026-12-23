@@ -99,6 +99,7 @@ export type ElectronAPI = {
   getKeepServiceRunning(): Promise<boolean>
   setKeepServiceRunning(enabled: boolean): Promise<void>
   exit(): Promise<void>
+  openConfigLocation(): Promise<void>
   recordFatalRendererError(error: FatalRendererError): Promise<void>
   setNativeTranslations(bundle: DesktopNativeBundle): Promise<void>
 }
