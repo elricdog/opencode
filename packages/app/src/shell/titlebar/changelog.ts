@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.64",
+    date: "2026-12-23",
+    notes: [
+      "The in-app browser attaches to running subagent sessions on its own, so parallel agents can open tabs and read console and network without anyone opening their session; a not-attached error now says to wait a few seconds and retry",
+    ],
+  },
+  {
     version: "1.12.63",
     date: "2026-12-23",
     notes: [
