@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.67",
+    date: "2026-12-23",
+    notes: [
+      "Browser auto-attach says why it did not attach: a window whose subagent sessions never gain a browser leaves the blocking gate in its renderer log instead of failing silently",
+      "The browser model chunk retries itself up to three times with a short backoff before the panel asks for a retry, so a load that lost a race with an update heals on its own",
+    ],
+  },
+  {
     version: "1.12.66",
     date: "2026-12-23",
     notes: [

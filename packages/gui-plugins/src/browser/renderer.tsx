@@ -135,8 +135,15 @@ const setup: Plugin.Setup<typeof definition> = (ctx) => {
     next.effects.forEach((effect) => loadModel(effect.attempt))
   }
 
-  // A chunk that fails or never loads, such as after an update replaced the app's files, ends in `failed`.
+  // A chunk that fails or never loads, such as after an update replaced the app's files, ends in `failed`. The panel
+  // offers a retry; the first few failures also retry themselves with a short backoff, so a load that lost a race with
+  // an update or a cold disk heals without anyone opening the panel. Each outcome reaches the console: the renderer log
+  // is where a window whose browser never appears leaves evidence.
+  const MODEL_LOAD_ATTEMPTS = 3
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+
   const loadModel = (attempt: number) => {
+    clearTimeout(retryTimer)
     const deadline = Promise.withResolvers<never>()
     const timer = setTimeout(() => deadline.reject(new Error(ctx.t("model.timedOut"))), BROWSER_MODEL_LOAD_TIMEOUT_MS)
 
@@ -149,19 +156,23 @@ const setup: Plugin.Setup<typeof definition> = (ctx) => {
             if (ctx.signal.aborted || !isLoadingBrowserModel(untrack(modelState), attempt)) return
             const created = runWithOwner(owner, () => module.createModel(ctx))!
 
+            console.info("[browser] model loaded on attempt", attempt)
             dispatchModel({ type: "load.succeeded", attempt, model: created })
           },
-          (cause: unknown) =>
-            dispatchModel({
-              type: "load.failed",
-              attempt,
-              error: cause instanceof Error ? cause.message : String(cause),
-            }),
+          (cause: unknown) => {
+            const error = cause instanceof Error ? cause.message : String(cause)
+
+            console.error("[browser] model load failed on attempt", attempt, error)
+            dispatchModel({ type: "load.failed", attempt, error })
+
+            if (!ctx.signal.aborted && attempt < MODEL_LOAD_ATTEMPTS) retryTimer = setTimeout(() => dispatchModel({ type: "retry.requested" }), attempt * 1_000)
+          },
         )
         .finally(() => loads.delete(attempt)),
     )
   }
 
+  onCleanup(() => clearTimeout(retryTimer))
   onCleanup(() => dispatchModel({ type: "disposed" }))
 
   // A strip tab drawn from the saved state can be closed or selected while the model's chunk still loads: the model

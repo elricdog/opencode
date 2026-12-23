@@ -818,7 +818,7 @@ export function createModel(ctx: SetupContext<typeof definition>) {
     },
   })
 
-  const unopened = () => {
+  const unopenedTargets = () => {
     const targets = new Map<string, SessionRef>()
 
     for (const ref of sessions.list()) {
@@ -831,8 +831,10 @@ export function createModel(ctx: SetupContext<typeof definition>) {
       }
     }
 
-    return Array.from(targets.values()).filter((ref) => attachesUnopened(ref, online()))
+    return Array.from(targets.values())
   }
+
+  const unopened = () => unopenedTargets().filter((ref) => attachesUnopened(ref, online()))
 
   // One burst wakes its sessions together, and registrations started in the same tick contend for main and the server:
   // the ones that lose fail, then retry after an identical delay and contend again. Each start after the first waits
@@ -841,11 +843,33 @@ export function createModel(ctx: SetupContext<typeof definition>) {
   const ATTACH_STAGGER_MS = 600
 
   createKeyed(
-    () => unopened().map((ref) => ref.key).join("\n"),
+    () => JSON.stringify(unopenedTargets().map((ref) => [ref.id, ref.server.data.session.status(ref.id), unheld(ref)])),
     () => {
       attachStarts.forEach((_timer, sessionKey) => cancel(attachStarts, sessionKey))
 
-      unopened().forEach((ref, index) => {
+      const targets = unopened()
+
+      // Nothing attaches while candidates exist: name the gate that holds each one. A window whose sessions never
+      // gain a browser leaves this in its renderer log instead of failing silently.
+      if (targets.length === 0) {
+        console.warn(
+          "[browser] no auto-attach",
+          JSON.stringify(
+            unopenedTargets().map((ref) => ({
+              id: ref.id.slice(-6),
+              status: ref.server.data.session.status(ref.id),
+              located: !!ref.location,
+              unheld: unheld(ref),
+            })),
+          ),
+        )
+
+        return
+      }
+
+      console.info("[browser] auto-attach", targets.map((ref) => ref.id.slice(-6)).join(", "))
+
+      targets.forEach((ref, index) => {
         if (index === 0) return attach(ref)
 
         schedule(attachStarts, ref.key, index * ATTACH_STAGGER_MS, () => {
