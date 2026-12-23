@@ -11,12 +11,12 @@ export function attachable(session: SessionRef, online: boolean) {
 }
 
 /**
- * Whether a session that runs in one of this window's tabs attaches although nobody has opened it there. An agent
- * lists the browser tools only once a desktop attached to its session, and after the app starts only the session on
- * screen attaches: one the server resumed, or that an automation, a finished job or a subagent woke, would run every
- * step without them until someone opened its tab. A session that holds the browser grant has a pane already, this
- * window's or another's, and keeps it: a window that only lists a tab must not take the pane from the one that shows
- * it. Details this window has not loaded say nothing about a grant, so the session waits for them.
+ * Whether a session that runs although nobody opened it in this window attaches: a tab-listed session (one the server
+ * resumed, or that an automation, a finished job or a subagent woke) and the subagent children enumerated from their
+ * roots' family index. An agent lists the browser tools only once a desktop attached to its session; without this it
+ * would run every step without them until someone opened its tab. A session that holds the browser grant has a pane
+ * already, this window's or another's, and keeps it: a window that only lists a tab must not take the pane from the one
+ * that shows it. Details this window has not loaded say nothing about a grant, so the session waits for them.
  */
 export function attachesUnopened(session: SessionRef, online: boolean) {
   if (!attachable(session, online)) return false

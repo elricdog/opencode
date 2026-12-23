@@ -655,7 +655,7 @@ export function selectConnection(
       ok: false,
       error: new Tool.Error({
         message:
-          "No browser is attached to this session. It attaches when the session is open in the OpenCode desktop app. No action ran. Continue without the browser; retry only after it attaches.",
+          "No browser is attached to this session. It attaches when the OpenCode desktop app opens it; a running subagent session attaches on its own within a few seconds of starting, so wait about 5 seconds and call tabs.list again before giving up. No action ran.",
       }),
     }
 

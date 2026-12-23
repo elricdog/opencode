@@ -801,7 +801,38 @@ export function createModel(ctx: SetupContext<typeof definition>) {
 
   // A session that runs in a tab nobody has opened since the app started attaches as the routed one does. Keyed by the
   // sessions it applies to, so each attaches once when it starts to run, and a later run wakes its attachment itself.
-  const unopened = () => sessions.list().filter((ref) => attachesUnopened(ref, online()))
+  // Subagent children run behind their root's tab without owning one, so the family index enumerates them: a synthesized
+  // ref mirrors the host's routed-child refs (same server, the root's tab), and a running child attaches like an
+  // unopened tab session would. An already-listed key (the routed child) wins over its synthesized twin.
+  const childRef = (parent: SessionRef, id: string): SessionRef => ({
+    key: `${parent.server.id}\n${id}`,
+    id,
+    tab: parent.tab,
+    server: parent.server,
+    get pending() {
+      return parent.server.data.session.creating(id)
+    },
+    get location() {
+      return parent.server.data.session.get(id)?.location
+    },
+  })
+
+  const unopened = () => {
+    const targets = new Map<string, SessionRef>()
+
+    for (const ref of sessions.list()) {
+      targets.set(ref.key, ref)
+
+      for (const id of ref.server.data.session.family(ref.id)) {
+        const key = `${ref.server.id}\n${id}`
+
+        if (!targets.has(key)) targets.set(key, childRef(ref, id))
+      }
+    }
+
+    return Array.from(targets.values()).filter((ref) => attachesUnopened(ref, online()))
+  }
+
   createKeyed(
     () => unopened().map((ref) => ref.key).join("\n"),
     () => unopened().forEach(attach),
