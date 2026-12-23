@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.72",
+    date: "2026-12-23",
+    notes: ["The Statistics button in the sidebar footer now draws its bar-chart icon instead of printing the plugin's icon name as text"],
+  },
+  {
     version: "1.12.71",
     date: "2026-12-23",
     notes: ["A Statistics button beside the version pill and a side-panel entry open the ServerIA statistics page in the integrated browser, following the session's custom OpenAI endpoint"],
