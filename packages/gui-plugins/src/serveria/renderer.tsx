@@ -1,3 +1,4 @@
+import { Icon } from "@opencode/ui/icon"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { MenuItem, type Plugin } from "@opencode/plugin/gui"
@@ -62,7 +63,13 @@ const setup: Plugin.Setup<typeof Serveria> = (ctx) => {
     at: "sidebar.footer",
     render: () => (
       <Tooltip value={ctx.t("description")} placement="top">
-        <IconButton icon={ctx.icons.stats} size="small" variant="ghost-muted" label={ctx.t("title")} onClick={open} />
+        <IconButton
+          icon={<Icon name={ctx.icons.stats} />}
+          size="small"
+          variant="ghost-muted"
+          label={ctx.t("title")}
+          onClick={open}
+        />
       </Tooltip>
     ),
   })
