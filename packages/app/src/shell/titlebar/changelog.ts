@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.70",
+    date: "2026-12-23",
+    notes: [
+      "Background subagents keep their in-app browser for real: a child enumerated from its root's family was marked absent from the window's tab list and suspended as unlisted, so its attachment never registered until someone opened it; the root's open tab now keeps it listed while it runs",
+    ],
+  },
+  {
     version: "1.12.69",
     date: "2026-12-23",
     notes: [
