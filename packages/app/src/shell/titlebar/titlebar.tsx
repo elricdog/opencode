@@ -56,7 +56,6 @@ import { SidebarAction, useSidebarHomeLabel } from "./sidebar-action"
 import { useSettingsDialog } from "@/settings/command"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/plugin/titlebar-items"
 import { UpdateCountdown } from "@/shell/updates/UpdateCountdown"
-import { PluginSlot } from "@/runtime/plugin/render"
 import { TitlebarWindowControls } from "./titlebar-window-controls"
 import type { RouteTabSync } from "./route-sync"
 import { useNewSessionSetup } from "@/new-session/setup"
@@ -1163,7 +1162,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; routeS
                                         <TitlebarItems items={titlebarItems} vertical />
                                       </Show>
                                       <UpdateCountdown />
-                                      <PluginSlot at="sidebar.footer" input={{}} />
                                     </div>
                                   </Portal>
                                 )}

@@ -6,6 +6,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { createSessionInbox } from "@/shell/titlebar/inbox-model"
 import { showToast } from "@/shell/notifications/toast"
 import { createCopyFeedback, writeClipboard } from "@opencode/session-ui/copy"
+import { PluginSlot } from "@/runtime/plugin/render"
 import { Icon } from "@opencode/ui/icon"
 import {
   initialUpdateCountdown,
@@ -173,6 +174,7 @@ export function UpdateCountdown() {
             <Icon name="check" size="small" />
           </Show>
         </button>
+        <PluginSlot at="sidebar.footer" input={{}} />
       </div>
     </Show>
   )
