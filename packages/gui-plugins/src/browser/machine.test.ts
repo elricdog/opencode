@@ -6,6 +6,8 @@ import {
   HELD_REQUEST_TTL_MS,
   PENDING_RETRIES,
   REGISTER_TIMEOUT_MS,
+  RETRY_BASE_MS,
+  retrySpread,
   sessionSupported,
   sessionError,
   sessionOpenable,
@@ -454,7 +456,7 @@ describe("browser pane machine", () => {
     const start = ready()
     const closed = transition(start, paneState(start, null, "browser.pane.registration.closed"))
     expect(phase(closed.state)).toMatchObject({ status: "backoff", attempts: 1 })
-    expect(closed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 }))
+    expect(closed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 + retrySpread(key) }))
     const retry = attempt(closed.state)
 
     const clicked = replay([command(), command()], closed.state)
@@ -476,7 +478,7 @@ describe("browser pane machine", () => {
       closed: false,
     })
 
-    expect(failed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 }))
+    expect(failed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 + retrySpread(key) }))
 
     const accepted = replay(
       [{ type: "retry.due", sessionKey: key, attempt: attempt(failed.state) }],
@@ -488,7 +490,7 @@ describe("browser pane machine", () => {
     expect(types(taken.effects)).toEqual(["cancel-register-timeout"])
 
     const closed = transition(taken.state, paneState(taken.state, null, "browser.pane.registration.closed"))
-    expect(closed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 }))
+    expect(closed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 + retrySpread(key) }))
   })
 
   test("failures in a row before main takes a binding double the backoff", () => {
@@ -505,8 +507,14 @@ describe("browser pane machine", () => {
     const once = transition(first, fail(first)).state
     const again = transition(once, { type: "retry.due", sessionKey: key, attempt: attempt(once) }).state
     expect(transition(again, fail(again)).effects).toContainEqual(
-      expect.objectContaining({ type: "schedule-retry", delayMs: 2_000 }),
+      expect.objectContaining({ type: "schedule-retry", delayMs: 2_000 + retrySpread(key) }),
     )
+  })
+
+  test("the retry spread is deterministic per key and stays under the base delay", () => {
+    expect(retrySpread(key)).toBe(retrySpread(key))
+    expect(retrySpread(key)).toBeGreaterThanOrEqual(0)
+    expect(retrySpread(key)).toBeLessThan(RETRY_BASE_MS)
   })
 
   test("a replaced binding after an idle suspension is no longer suspended and stays blocked", () => {
@@ -867,7 +875,7 @@ describe("browser pane machine", () => {
     const timed = transition(start, { type: "register.timed-out", sessionKey: key, attempt: registering })
     expect(phase(timed.state)).toMatchObject({ status: "backoff", attempts: 1 })
     expect(timed.effects).toContainEqual({ type: "close-registration", sessionKey: key, attempt: registering })
-    expect(timed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 }))
+    expect(timed.effects).toContainEqual(expect.objectContaining({ type: "schedule-retry", delayMs: 1_000 + retrySpread(key) }))
 
     const replaced = transition(start, paneState(start, null, "browser.pane.replaced")).state
     expect(transition(replaced, { type: "register.timed-out", sessionKey: key, attempt: registering }).state).toBe(

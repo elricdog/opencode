@@ -13,6 +13,15 @@ export const RETRY_MAX_MS = 30_000
  */
 export const PENDING_RETRIES = 4
 
+/**
+ * A per-session offset, under `RETRY_BASE_MS`, added to every retry delay of `key`. Sessions one burst woke fail their
+ * registrations together, and identical delays would have them retry in lockstep and contend again, round after round.
+ * The key's hash breaks that sync: deterministic, so the transition stays pure and testable.
+ */
+export function retrySpread(key: string) {
+  return [...key].reduce((hash, char) => (hash * 33 + char.charCodeAt(0)) % 1_000_003, 5381) % RETRY_BASE_MS
+}
+
 /** The pane's main-process Ipc: running in a generation, starting or restarting, or gone. */
 export type Ipc =
   | { readonly status: "active"; readonly generation: number }
@@ -1347,7 +1356,7 @@ function backoff(state: Open, key: string, attachment: Attachment, phase: Bound)
         type: "schedule-retry",
         sessionKey: key,
         attempt,
-        delayMs: Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** prior),
+        delayMs: Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** prior + retrySpread(key)),
       },
     ],
     attempt,

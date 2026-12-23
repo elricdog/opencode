@@ -162,6 +162,7 @@ export function createModel(ctx: SetupContext<typeof definition>) {
   const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const revealTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const heldTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  const attachStarts = new Map<string, ReturnType<typeof setTimeout>>()
   const listeners = new Map<string, (event: PaneEvent) => void>()
   const inspectors = new Map<string, Set<(event: InspectEvent) => void>>()
   // Each tab's last recorded page, so a state that repeats it does not write the history again.
@@ -833,9 +834,25 @@ export function createModel(ctx: SetupContext<typeof definition>) {
     return Array.from(targets.values()).filter((ref) => attachesUnopened(ref, online()))
   }
 
+  // One burst wakes its sessions together, and registrations started in the same tick contend for main and the server:
+  // the ones that lose fail, then retry after an identical delay and contend again. Each start after the first waits
+  // its index's share of a short stagger; a stale timer re-checks the session before attaching, so one that left the
+  // set meanwhile (granted elsewhere, gone idle) never attaches from it.
+  const ATTACH_STAGGER_MS = 600
+
   createKeyed(
     () => unopened().map((ref) => ref.key).join("\n"),
-    () => unopened().forEach(attach),
+    () => {
+      attachStarts.forEach((_timer, sessionKey) => cancel(attachStarts, sessionKey))
+
+      unopened().forEach((ref, index) => {
+        if (index === 0) return attach(ref)
+
+        schedule(attachStarts, ref.key, index * ATTACH_STAGGER_MS, () => {
+          if (attachesUnopened(ref, online())) attach(ref)
+        })
+      })
+    },
   )
 
   // A prompt is about to go to the session. Its first step lists the browser tools only if the server already holds

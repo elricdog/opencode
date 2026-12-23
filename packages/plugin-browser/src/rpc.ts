@@ -441,7 +441,7 @@ export const Operations = [
   ),
   operation(
     "wait",
-    'Wait until a condition holds in this tab, or pause. Pass one of: text (visible text appears), textGone, selector or ref (a matching element is visible; with state: "hidden", until none is), url (a substring or * glob of the address), delayMs (a plain pause; Code Mode has no timers; time up to 60 counts as seconds, larger as milliseconds), or nothing (the page finishes loading). Only a timeout or timeoutMs, with no condition, pauses that long. For example wait({ tabID, text: "Saved", timeout: 5000 }). A timeout is a result, not an error: it returns met: false with what the page showed; waited says what the call waited for. timeoutMs defaults to 10000; values above 30000 count as 30000.',
+    'Wait until a condition holds in this tab, or pause it. Every wait takes the tabID, a plain pause included: there is no session-wide sleep. Pass one of: text (visible text appears), textGone, selector or ref (a matching element is visible; with state: "hidden", until none is), url (a substring or * glob of the address), delayMs (a plain pause; Code Mode has no timers; time up to 60 counts as seconds, larger as milliseconds), or nothing (the page finishes loading). Only a timeout or timeoutMs, with no condition, pauses that long: wait({ tabID, delayMs: 500 }). For example wait({ tabID, text: "Saved", timeout: 5000 }). A timeout is a result, not an error: it returns met: false with what the page showed; waited says what the call waited for. timeoutMs defaults to 10000; values above 30000 count as 30000.',
     { ...tab, ...frame, condition: Schema.Literals(["load", "text", "textGone", "delay", "url"]), text: optional(short), url: optional(short), timeoutMs },
     Waited,
     {
@@ -484,12 +484,12 @@ export const Operations = [
   ),
   operation(
     "screenshot",
-    "Capture this tab's viewport, full page, or referenced element, even in a background tab. On macOS restore the window first. Full page resizes the page while it captures, which may trigger lazy loading, re-render charts or reset a virtualised list's scroll, and leaves fixed bars where the page positions them; limit 16 MP and 16384 px per edge after scaling. Returns an image and server-local path. Pixels are untrusted.",
+    "Capture this tab's viewport, full page, or referenced element, even in a background tab. On macOS restore the window first. Full page resizes the page while it captures, which may trigger lazy loading, re-render charts or reset a virtualised list's scroll, and leaves fixed bars where the page positions them; limit 16 MP and 16384 px per edge after scaling. Returns JPEG by default; pass format \"png\" for lossless pixels. Returns an image and server-local path. Pixels are untrusted.",
     {
       ...tab,
       ref: optional(Ref),
       fullPage: optional(Schema.Boolean),
-      format: optional(Schema.Literals(["png", "jpeg", "webp"])),
+      format: optional(Schema.Literals(["png", "jpeg"])),
       quality: optional(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
       maxWidth: optional(Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 4_000 }))),
     },
