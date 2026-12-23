@@ -184,6 +184,9 @@ const generalSchema = Persistence.struct({
   lockPassword: Persistence.optional(Schema.String),
   // The ServerIA key the background service reads for the session repository, mail and docs.
   serveriaApiKey: Persistence.optional(Schema.String),
+  // Read-only LAN diagnostics endpoint (Settings › Experimental): on by default, port defaults to 3085.
+  remoteDebug: Persistence.optional(Schema.Boolean),
+  remoteDebugPort: Persistence.optional(Schema.Number),
   // When the "do not ask again" checkbox last ran out, so the lock stays quiet until then.
   lockSnoozedUntil: Persistence.optional(Schema.Number),
 })
@@ -704,6 +707,16 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         serveriaApiKey: withFallback(() => store.general?.serveriaApiKey, ""),
         setServeriaApiKey(value: string) {
           setStore("general", "serveriaApiKey", value.trim())
+        },
+        remoteDebug: withFallback(() => store.general?.remoteDebug, true),
+        setRemoteDebug(value: boolean) {
+          setStore("general", "remoteDebug", value)
+        },
+        remoteDebugPort: withFallback(() => store.general?.remoteDebugPort, 3085),
+        setRemoteDebugPort(value: number) {
+          const port = Math.trunc(value)
+
+          if (Number.isFinite(port)) setStore("general", "remoteDebugPort", port)
         },
       },
       roles: {

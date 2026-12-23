@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.68",
+    date: "2026-12-23",
+    notes: [
+      "Settings › Experimental gains Remote debug, on by default: a read-only endpoint on the local network serves this instance's info, log tails and recent errors at a configurable port, and the remote_debug tool lets a session on another machine fetch them to help debug it",
+    ],
+  },
+  {
     version: "1.12.67",
     date: "2026-12-23",
     notes: [

@@ -1,6 +1,9 @@
-import { Show, type Component } from "solid-js"
+import { Show, createSignal, onMount, type Component } from "solid-js"
 import { Switch } from "@opencode/ui/switch"
 import { Select } from "@opencode/ui/select"
+import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
+import { TextInput } from "@opencode/ui/text-input"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { SettingsList } from "@/settings/list"
@@ -76,6 +79,15 @@ export const SettingsExperimental: Component = () => {
   const platform = usePlatform()
   const mcpApps = createMcpAppsController()
   const sidebarMultiSelect = createSidebarMultiSelectController()
+
+  // The remote debug URL names this machine so the prompt guidance carries a copyable endpoint.
+  const [machineName, setMachineName] = createSignal("")
+
+  onMount(() => {
+    void platform.machineName?.().then(setMachineName)
+  })
+
+  const remoteDebugUrl = () => `http://${machineName() || "localhost"}:${settings.general.remoteDebugPort()}`
 
   const customizedSubagents = createCustomizedSubagents()
 
@@ -274,6 +286,37 @@ export const SettingsExperimental: Component = () => {
                 >
                   {language.t("settings.experimental.row.modelRoles.title")}
                 </Switch>
+              </div>
+            </SettingsRow>
+            <SettingsRow
+              title={language.t("settings.experimental.row.remoteDebug.title")}
+              description={language.t("settings.experimental.row.remoteDebug.description", { url: remoteDebugUrl() })}
+            >
+              <div data-action="settings-remote-debug" class="flex flex-col gap-2">
+                <Switch checked={settings.general.remoteDebug()} onChange={settings.general.setRemoteDebug} hideLabel>
+                  {language.t("settings.experimental.row.remoteDebug.title")}
+                </Switch>
+                <Show when={settings.general.remoteDebug()}>
+                  <div class="flex items-center gap-2">
+                    <div class="w-24 shrink-0">
+                      <TextInput
+                        type="number"
+                        value={String(settings.general.remoteDebugPort())}
+                        onInput={(event) => settings.general.setRemoteDebugPort(Number.parseInt(event.currentTarget.value, 10))}
+                        aria-label={language.t("settings.experimental.row.remoteDebug.port.title")}
+                      />
+                    </div>
+                    <code class="text-11-regular text-v2-text-text-muted truncate">{remoteDebugUrl()}</code>
+                    <IconButton
+                      type="button"
+                      variant="ghost-muted"
+                      size="small"
+                      icon={<Icon name="copy" />}
+                      aria-label={language.t("settings.experimental.row.remoteDebug.url.copy")}
+                      onClick={() => void (platform.writeClipboardText?.(remoteDebugUrl()) ?? navigator.clipboard.writeText(remoteDebugUrl()))}
+                    />
+                  </div>
+                </Show>
               </div>
             </SettingsRow>
           </SettingsList>

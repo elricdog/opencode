@@ -6,6 +6,7 @@ import { StorageRpcs } from "../../shared/ipc-rpc"
 import { StorageChanged } from "../../shared/ipc-rpc/events"
 import { emitIpcEvent } from "../ipc-events"
 import { IpcPortHandoff } from "../ipc-transport"
+import { applyDebugRemote, stopDebugRemote } from "../native/debug-remote"
 import { configDirectory } from "../service/service-options"
 import { DesktopStorage } from "../storage"
 
@@ -37,6 +38,10 @@ export const storageHandlers = StorageRpcs.toLayer(
     const storage = yield* DesktopStorage.Service
     const handoff = yield* IpcPortHandoff
 
+    // The remote debug listener follows the same settings blob as the key file, from startup on.
+    applyDebugRemote(storage.state.items("default.dat").items["settings.v3"])
+    yield* Effect.addFinalizer(() => Effect.sync(stopDebugRemote))
+
     return StorageRpcs.of({
       StorageItems: ({ name }) => Effect.sync(() => storage.state.items(name)),
       StorageUpdate: ({ name, insert, remove }, context) =>
@@ -46,7 +51,10 @@ export const storageHandlers = StorageRpcs.toLayer(
           // The renderer persists settings in the `default.dat` namespace (the desktop platform
           // storage default); watching any other name would never fire and the key file would stay
           // missing while the service reports no key.
-          if (name === "default.dat") writeServeriaKeyFile(insert["settings.v3"])
+          if (name === "default.dat") {
+            writeServeriaKeyFile(insert["settings.v3"])
+            applyDebugRemote(insert["settings.v3"])
+          }
 
           // Other windows hold their own copy of this namespace; tell them what moved. A reloading
           // window's new document is another copy too: an unloading document's flush reaches it.

@@ -104,6 +104,7 @@ import { CodeModeAgentsPlugin } from "../tool/plugin/codemode-agents.js"
 import { CodeModeAgents } from "../codemode/agents.js"
 import { CodeModeRepl } from "../codemode/repl.js"
 import { SendEmailTool } from "../tool/plugin/send-email.js"
+import { RemoteDebugTool } from "../tool/plugin/remote-debug.js"
 import { TodoTool } from "../tool/plugin/todo.js"
 import { Tool } from "../tool.js"
 import { ToolOutput } from "../tool-output.js"
@@ -259,6 +260,7 @@ const pre = [
   CrossSessionTools.Plugin,
   SessionInterruptTool.Plugin,
   SendEmailTool.Plugin,
+  RemoteDebugTool.Plugin,
   SessionSearchTools.Plugin,
   ShellTool.Plugin,
   SkillTool.Plugin,

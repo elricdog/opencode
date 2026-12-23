@@ -1509,6 +1509,11 @@ export const dict = {
   "settings.experimental.row.sidebarMultiSelect.overridden": "OPENCODE_FLAGS o la configuració d'un projecte estableix la selecció múltiple a la barra lateral, per la qual cosa aquesta configuració no té efecte.",
   "settings.experimental.row.modelRoles.title": "Rols de models",
   "settings.experimental.row.modelRoles.description": "Assigneu models específics a subagents i tasques en segon pla en una pàgina de Rols dedicada",
+  "settings.experimental.row.remoteDebug.title": "Depuració remota",
+  "settings.experimental.row.remoteDebug.description":
+    "Serveix els registres, l'estat i els errors recents d'aquesta instància de només lectura a la xarxa local perquè una altra màquina amb el SMIOpenCode us pugui ajudar a depurar-la. Des d'una sessió d'aquella altra màquina, demaneu alguna cosa com: «Feu servir l'eina remote_debug contra {{url}}: primer info, després els registres amb file=service i els diagòstics, i analitzeu els errors recents».",
+  "settings.experimental.row.remoteDebug.port.title": "Port",
+  "settings.experimental.row.remoteDebug.url.copy": "Copia l'URL",
   "settings.experimental.row.tabGroups.title": "Grups de pestanyes",
   "settings.experimental.row.tabGroups.description": "Agrupeu les pestanyes de sessió en pestanyes laterals amb cerca de sessions en línia",
   "settings.experimental.sidebarOrganize.consolidated": "Consolidat",

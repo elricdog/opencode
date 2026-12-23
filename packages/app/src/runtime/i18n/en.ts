@@ -1401,6 +1401,11 @@ export const dict = {
   "settings.experimental.row.modelRoles.title": "Model roles",
   "settings.experimental.row.modelRoles.description":
     "Assign specific models to subagents and background tasks on a dedicated Roles page",
+  "settings.experimental.row.remoteDebug.title": "Remote debug",
+  "settings.experimental.row.remoteDebug.description":
+    "Serves this instance's logs, status and recent errors read-only on the local network so another SMIOpenCode machine can help debug it. From a session on that other machine, ask something like: \"Use the remote_debug tool against {{url}} — fetch info, then logs with file=service, then diagnostics, and analyse the recent errors\".",
+  "settings.experimental.row.remoteDebug.port.title": "Port",
+  "settings.experimental.row.remoteDebug.url.copy": "Copy URL",
   "settings.experimental.row.tabGroups.title": "Tab groups",
   "settings.experimental.row.tabGroups.description": "Group session tabs in side tabs with inline session search",
   "settings.experimental.row.sidebarOrganize.title": "Organize vertical sidebar",
