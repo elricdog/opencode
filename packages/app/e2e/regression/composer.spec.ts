@@ -2390,3 +2390,31 @@ test("saved prompts insert into the composer and manage from the manager dialog"
   // The prompt's text lands in the composer at the caret.
   await expect(view.editor).toContainText("Please review this code carefully.")
 })
+
+test("saved prompts reorder within their folder from the manager", async ({ page }) => {
+  const view = await openSession(page, { name: "SavedPromptsOrder" })
+
+  await page.locator('[data-action="composer-prompts"]').click()
+  await page.getByRole("menuitem", { name: "Prompts Manager…" }).click()
+
+  const dialog = page.getByRole("dialog", { name: "Saved prompts" })
+  await expect(dialog).toBeVisible()
+
+  for (const title of ["Alpha", "Beta", "Gamma"]) {
+    await dialog.locator('[data-action="saved-prompts-new-prompt"]').click()
+    await dialog.getByRole("textbox", { name: "Title" }).fill(title)
+    await dialog.getByRole("button", { name: "Save" }).click()
+  }
+
+  // Gamma sits last; one move up swaps it with Beta.
+  const gammaRow = dialog.locator('[data-slot="saved-prompts-prompt-list"] > div').filter({ hasText: "Gamma" })
+  await expect(gammaRow.getByRole("button", { name: "Move down" })).toBeDisabled()
+  await gammaRow.getByRole("button", { name: "Move up" }).click()
+
+  await dialog.getByRole("button", { name: "Close" }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.locator('[data-action="composer-prompts"]').click()
+  const menu = page.getByRole("menu")
+  await expect(menu.locator('[role="menuitem"]')).toHaveText(["Alpha", "Gamma", "Beta", "Prompts Manager…"])
+})

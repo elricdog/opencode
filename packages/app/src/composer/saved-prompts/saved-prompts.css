@@ -1,6 +1,9 @@
 /* The saved prompts menu and its manager dialog. */
 
-.saved-prompts-menu {
+.saved-prompts-menu-scroll {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
   max-height: 400px;
   overflow-y: auto;
 }
@@ -47,16 +50,31 @@
   display: flex;
   width: 100%;
   align-items: center;
+  border-radius: 6px;
+}
+
+.saved-prompts-row-select {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
   gap: 6px;
   padding: 6px 8px;
   border: none;
-  border-radius: 6px;
   background: transparent;
   font-size: 13px;
   line-height: var(--line-height-compact);
   color: var(--v2-text-text-base);
   text-align: start;
   cursor: pointer;
+}
+
+.saved-prompts-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding-inline-end: 4px;
 }
 
 .saved-prompts-folder-row:hover,
@@ -67,6 +85,11 @@
 .saved-prompts-folder-row[data-selected="true"],
 .saved-prompts-prompt-row[data-selected="true"] {
   background-color: var(--v2-overlay-simple-overlay-pressed);
+}
+
+/* Submenu panels of the tree dropdown: no height cap, a scrolling panel clips and restacks Kobalte's nested poppers. */
+.saved-prompts-menu-sub {
+  min-width: 180px;
 }
 
 .saved-prompts-detail-pane {

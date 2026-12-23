@@ -11,7 +11,7 @@ import { Tooltip } from "@opencode/ui/tooltip"
 import { useDialog, useDialogLayer } from "@opencode/ui/context/dialog"
 import { MenuScroll } from "@opencode/ui/menu-scroll"
 import { useLanguage } from "@/runtime/i18n/language"
-import { folderPath, folderRows, useSavedPrompts } from "./store"
+import { folderPath, folderRows, promptSiblingIds, useSavedPrompts } from "./store"
 
 /** The saved prompts manager: the folder tree on one side, the selected folder's prompts and their editor on the other. */
 export function DialogSavedPromptsManager() {
@@ -27,11 +27,7 @@ export function DialogSavedPromptsManager() {
   const selectedPath = () =>
     view.folderId === "" ? language.t("composer.prompts.root") : folderPath(store.folders(), view.folderId)
 
-  const folderPrompts = createMemo(() =>
-    Object.entries(store.prompts())
-      .filter(([, entry]) => (entry.folderId ?? "") === view.folderId)
-      .map(([id, entry]) => ({ id, entry })),
-  )
+  const folderPrompts = createMemo(() => promptSiblingIds(store.prompts(), store.folders(), view.folderId).map((id) => ({ id, entry: store.prompts()[id] })))
 
   const selectedPrompt = createMemo(() => (view.promptId === "" ? undefined : store.prompts()[view.promptId]))
 
@@ -149,27 +145,26 @@ export function DialogSavedPromptsManager() {
           </div>
           <MenuScroll class="saved-prompts-tree min-h-0 flex-1" viewportClass="min-h-0 flex-1">
             <div class="p-1" data-slot="saved-prompts-folder-list">
-              <button
-                type="button"
-                class="saved-prompts-folder-row"
-                data-selected={view.folderId === "" ? "true" : undefined}
-                onClick={() => setView({ folderId: "", promptId: "" })}
-              >
-                <Icon name="folder" />
-                <span class="truncate">{language.t("composer.prompts.root")}</span>
-              </button>
+              <div class="saved-prompts-folder-row" data-selected={view.folderId === "" ? "true" : undefined}>
+                <button type="button" class="saved-prompts-row-select" onClick={() => setView({ folderId: "", promptId: "" })}>
+                  <Icon name="folder" />
+                  <span class="truncate">{language.t("composer.prompts.root")}</span>
+                </button>
+              </div>
               <For each={rows()}>
                 {(row) => (
-                  <button
-                    type="button"
-                    class="saved-prompts-folder-row"
-                    data-selected={view.folderId === row.id ? "true" : undefined}
-                    style={{ "padding-inline-start": `${8 + row.depth * 16}px` }}
-                    onClick={() => setView({ folderId: row.id, promptId: "" })}
-                  >
-                    <Icon name="folder" />
-                    <span class="truncate">{row.name}</span>
-                  </button>
+                  <div class="saved-prompts-folder-row" data-selected={view.folderId === row.id ? "true" : undefined}>
+                    <button
+                      type="button"
+                      class="saved-prompts-row-select"
+                      style={{ "padding-inline-start": `${8 + row.depth * 16}px` }}
+                      onClick={() => setView({ folderId: row.id, promptId: "" })}
+                    >
+                      <Icon name="folder" />
+                      <span class="truncate">{row.name}</span>
+                    </button>
+                    <OrderActions index={row.index} count={row.count} onMove={(delta) => store.moveFolderInTree(row.id, delta)} />
+                  </div>
                 )}
               </For>
             </div>
@@ -198,17 +193,15 @@ export function DialogSavedPromptsManager() {
           <MenuScroll class="saved-prompts-list min-h-0 flex-1" viewportClass="min-h-0 flex-1">
             <div class="p-1" data-slot="saved-prompts-prompt-list">
               <For each={folderPrompts()}>
-                {(row) => (
-                  <button
-                    type="button"
-                    class="saved-prompts-prompt-row"
-                    data-selected={view.promptId === row.id ? "true" : undefined}
-                    onClick={() => setView("promptId", row.id)}
-                  >
-                    <span class="truncate">
-                      {row.entry.title !== "" ? row.entry.title : language.t("dialog.savedPrompts.untitled")}
-                    </span>
-                  </button>
+                {(row, index) => (
+                  <div class="saved-prompts-prompt-row" data-selected={view.promptId === row.id ? "true" : undefined}>
+                    <button type="button" class="saved-prompts-row-select" onClick={() => setView("promptId", row.id)}>
+                      <span class="truncate">
+                        {row.entry.title !== "" ? row.entry.title : language.t("dialog.savedPrompts.untitled")}
+                      </span>
+                    </button>
+                    <OrderActions index={index()} count={folderPrompts().length} onMove={(delta) => store.movePromptInFolder(row.id, delta)} />
+                  </div>
                 )}
               </For>
               <Show when={folderPrompts().length === 0}>
@@ -271,6 +264,34 @@ export function DialogSavedPromptsManager() {
         </div>
       </DialogBody>
     </Dialog>
+  )
+}
+
+/** Up and down for one sibling row; each edge disables its button. */
+function OrderActions(props: { index: number; count: number; onMove: (delta: -1 | 1) => void }) {
+  const language = useLanguage()
+
+  return (
+    <span class="saved-prompts-row-actions">
+      <IconButton
+        type="button"
+        variant="ghost-muted"
+        size="small"
+        icon={<Icon name="chevron-down" class="rotate-180" />}
+        aria-label={language.t("dialog.savedPrompts.moveUp")}
+        disabled={props.index === 0}
+        onClick={() => props.onMove(-1)}
+      />
+      <IconButton
+        type="button"
+        variant="ghost-muted"
+        size="small"
+        icon={<Icon name="chevron-down" />}
+        aria-label={language.t("dialog.savedPrompts.moveDown")}
+        disabled={props.index === props.count - 1}
+        onClick={() => props.onMove(1)}
+      />
+    </span>
   )
 }
 

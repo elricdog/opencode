@@ -597,6 +597,8 @@ export const dict = {
   "dialog.savedPrompts.promptTitle": "Title",
   "dialog.savedPrompts.promptText": "Prompt text",
   "dialog.savedPrompts.moveTo": "Move to…",
+  "dialog.savedPrompts.moveUp": "Move up",
+  "dialog.savedPrompts.moveDown": "Move down",
   "dialog.savedPrompts.deleteFolder.title": "Delete folder?",
   "dialog.savedPrompts.deleteFolder.confirm": "Delete “{{name}}”? Its folders and prompts move up one level.",
   "dialog.savedPrompts.deletePrompt.title": "Delete prompt?",

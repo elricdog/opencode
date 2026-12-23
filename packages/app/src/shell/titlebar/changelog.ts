@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.69",
+    date: "2026-12-23",
+    notes: [
+      "The saved prompts dropdown grows a tree of submenus past ten prompts - root entries stay at the first level and folders open as submenus down their structure - and the manager gains up and down ordering for prompts within a folder and for folders within their parent",
+    ],
+  },
+  {
     version: "1.12.68",
     date: "2026-12-23",
     notes: [

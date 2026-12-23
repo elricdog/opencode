@@ -4,9 +4,20 @@ import { uuid } from "@opencode/util/uuid"
 import { Persistence } from "@/runtime/persistence/schema"
 import { Persist, persisted } from "@/runtime/persistence/storage"
 import { usePlatform, type Platform } from "@/runtime/platform/platform"
-import { deleteFolderFrom, type SavedFolderEntry, type SavedPromptEntry } from "./tree"
+import {
+  deleteFolderFrom,
+  folderParentKey,
+  folderSiblingIds,
+  promptFolderKey,
+  promptSiblingIds,
+  shiftedSiblingIds,
+  withFolderOrder,
+  withPromptOrder,
+  type SavedFolderEntry,
+  type SavedPromptEntry,
+} from "./tree"
 
-export { folderAncestors, folderPath, promptGroups, folderRows } from "./tree"
+export { folderAncestors, folderPath, promptGroups, promptSiblingIds, folderSiblingIds, shiftedSiblingIds, withFolderOrder, withPromptOrder, folderRows } from "./tree"
 
 export type { FolderRow, PromptGroup, SavedFolderEntry, SavedPromptEntry } from "./tree"
 
@@ -15,6 +26,7 @@ export const SavedPromptsSchema = Persistence.struct({
     Persistence.struct({
       name: Schema.String,
       parentId: Persistence.optional(Schema.String),
+      order: Persistence.optional(Schema.Number),
     }),
   ),
   prompts: Persistence.record(
@@ -22,6 +34,7 @@ export const SavedPromptsSchema = Persistence.struct({
       title: Schema.String,
       text: Schema.String,
       folderId: Persistence.optional(Schema.String),
+      order: Persistence.optional(Schema.Number),
     }),
   ),
 })
@@ -98,6 +111,29 @@ function open(platform: Platform) {
       if (entry === undefined) return
       const { folderId: _dropped, ...rest } = entry
       setStore("prompts", { ...store.prompts, [id]: folderId === undefined ? rest : { ...rest, folderId } })
+    },
+
+    // Both moves rewrite the whole sibling group with sequential orders, so display order has one source.
+    movePromptInFolder(id: string, delta: -1 | 1) {
+      const entry = store.prompts[id]
+
+      if (entry === undefined) return
+      const ids = promptSiblingIds(store.prompts, store.folders, promptFolderKey(entry, store.folders))
+      const next = shiftedSiblingIds(ids, id, delta)
+
+      if (next === null) return
+      setStore("prompts", withPromptOrder(next, store.prompts))
+    },
+
+    moveFolderInTree(id: string, delta: -1 | 1) {
+      const entry = store.folders[id]
+
+      if (entry === undefined) return
+      const ids = folderSiblingIds(store.folders, folderParentKey(entry, store.folders))
+      const next = shiftedSiblingIds(ids, id, delta)
+
+      if (next === null) return
+      setStore("folders", withFolderOrder(next, store.folders))
     },
   }
 }

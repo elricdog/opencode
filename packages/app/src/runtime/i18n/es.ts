@@ -2301,6 +2301,8 @@ export const dict = {
   "dialog.savedPrompts.promptTitle": "Título",
   "dialog.savedPrompts.promptText": "Texto del prompt",
   "dialog.savedPrompts.moveTo": "Mover a…",
+  "dialog.savedPrompts.moveUp": "Subir",
+  "dialog.savedPrompts.moveDown": "Bajar",
   "dialog.savedPrompts.deleteFolder.title": "¿Eliminar la carpeta?",
   "dialog.savedPrompts.deleteFolder.confirm": "¿Eliminar «{{name}}»? Sus carpetas y prompts suben un nivel.",
   "dialog.savedPrompts.deletePrompt.title": "¿Eliminar el prompt?",

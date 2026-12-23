@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test"
-import { deleteFolderFrom, folderAncestors, folderPath, folderRows, promptGroups } from "./tree"
+import {
+  deleteFolderFrom,
+  folderAncestors,
+  folderPath,
+  folderRows,
+  promptGroups,
+  shiftedSiblingIds,
+  withFolderOrder,
+  withPromptOrder,
+} from "./tree"
 
 const folders = {
   work: { name: "Work" },
@@ -54,13 +63,13 @@ test("a prompt whose folder is gone groups at the root", () => {
   expect(groups[0]?.prompts.map((row) => row.id)).toEqual(["orphan"])
 })
 
-test("folderRows walks the tree depth-first with depths and child flags", () => {
+test("folderRows walks the tree depth-first with depths, child flags and sibling positions", () => {
   const rows = folderRows(folders)
 
   expect(rows).toEqual([
-    { id: "work", name: "Work", depth: 0, hasChildren: true },
-    { id: "templates", name: "Templates", depth: 1, hasChildren: false },
-    { id: "personal", name: "Personal", depth: 0, hasChildren: false },
+    { id: "work", name: "Work", depth: 0, hasChildren: true, index: 0, count: 2 },
+    { id: "templates", name: "Templates", depth: 1, hasChildren: false, index: 0, count: 1 },
+    { id: "personal", name: "Personal", depth: 0, hasChildren: false, index: 1, count: 2 },
   ])
 })
 
@@ -69,4 +78,30 @@ test("a folder cycle stops the walk instead of looping forever", () => {
 
   expect(folderRows(cyclic)).toEqual([])
   expect(folderAncestors(cyclic, "a")).toEqual(["b"])
+})
+
+test("explicit orders sort siblings and groups follow the sorted tree", () => {
+  const ordered = withFolderOrder(["b", "a"], { a: { name: "A" }, b: { name: "B" } })
+
+  expect(folderRows(ordered).map((row) => row.id)).toEqual(["b", "a"])
+})
+
+test("shiftedSiblingIds moves within the sequence and refuses the edges", () => {
+  expect(shiftedSiblingIds(["a", "b", "c"], "c", -1)).toEqual(["a", "c", "b"])
+  expect(shiftedSiblingIds(["a", "b", "c"], "a", 1)).toEqual(["b", "a", "c"])
+  expect(shiftedSiblingIds(["a", "b"], "a", -1)).toBeNull()
+  expect(shiftedSiblingIds(["a", "b"], "b", 1)).toBeNull()
+})
+
+test("the order rewrites cover the whole sibling group and leave others alone", () => {
+  expect(withFolderOrder(["x", "y"], { x: { name: "X" }, y: { name: "Y" }, z: { name: "Z" } })).toEqual({
+    x: { name: "X", order: 0 },
+    y: { name: "Y", order: 1 },
+    z: { name: "Z" },
+  })
+
+  expect(withPromptOrder(["x", "y"], { x: { title: "", text: "" }, y: { title: "", text: "" } })).toEqual({
+    x: { title: "", text: "", order: 0 },
+    y: { title: "", text: "", order: 1 },
+  })
 })

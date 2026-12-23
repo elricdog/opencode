@@ -1,6 +1,6 @@
-export type SavedFolderEntry = { name: string; parentId?: string }
+export type SavedFolderEntry = { name: string; parentId?: string; order?: number }
 
-export type SavedPromptEntry = { title: string; text: string; folderId?: string }
+export type SavedPromptEntry = { title: string; text: string; folderId?: string; order?: number }
 
 /** The folder ids from the root down to `id`, excluding it: the path a group label shows. A cycle stops at the first repeat. */
 export function folderAncestors(folders: Record<string, SavedFolderEntry>, id: string): string[] {
@@ -25,6 +25,78 @@ export function folderPath(folders: Record<string, SavedFolderEntry>, id: string
       return name === "" ? [] : [name]
     })
     .join(" / ")
+}
+
+/** The folder a prompt really sits in: a dangling folderId reads as the root. */
+export function promptFolderKey(entry: SavedPromptEntry, folders: Record<string, SavedFolderEntry>): string {
+  return entry.folderId !== undefined && folders[entry.folderId] !== undefined ? entry.folderId : ""
+}
+
+/** The parent a folder really sits under: a dangling parentId reads as the root. */
+export function folderParentKey(entry: SavedFolderEntry, folders: Record<string, SavedFolderEntry>): string {
+  return entry.parentId !== undefined && folders[entry.parentId] !== undefined ? entry.parentId : ""
+}
+
+/** Display order of entries without an explicit `order`: record position breaks ties stably. */
+function byOrder<T extends { order?: number }>(ids: readonly string[], records: Record<string, T>): string[] {
+  return [...ids].sort((a, b) => (records[a]?.order ?? 0) - (records[b]?.order ?? 0))
+}
+
+/** The prompt ids in `folderKey` ("" for the root), in display order. */
+export function promptSiblingIds(
+  prompts: Record<string, SavedPromptEntry>,
+  folders: Record<string, SavedFolderEntry>,
+  folderKey: string,
+): string[] {
+  const ids = Object.entries(prompts)
+    .filter(([, entry]) => promptFolderKey(entry, folders) === folderKey)
+    .map(([id]) => id)
+
+  return byOrder(ids, prompts)
+}
+
+/** The folder ids under `parentKey` ("" for the root), in display order. */
+export function folderSiblingIds(folders: Record<string, SavedFolderEntry>, parentKey: string): string[] {
+  const ids = Object.entries(folders)
+    .filter(([, entry]) => folderParentKey(entry, folders) === parentKey)
+    .map(([id]) => id)
+
+  return byOrder(ids, folders)
+}
+
+/** The new sibling sequence after moving `movedId` by `delta`, or null when it already sits at that edge. */
+export function shiftedSiblingIds(ids: readonly string[], movedId: string, delta: -1 | 1): string[] | null {
+  const from = ids.indexOf(movedId)
+  const to = from + delta
+
+  if (from < 0 || to < 0 || to >= ids.length) return null
+
+  const next = [...ids]
+  next.splice(from, 1)
+  next.splice(to, 0, movedId)
+
+  return next
+}
+
+/** Sequential orders for a sibling sequence: every move rewrites the whole group, so one source of truth stays. */
+export function withFolderOrder(ids: readonly string[], folders: Record<string, SavedFolderEntry>) {
+  const next = { ...folders }
+
+  ids.forEach((id, index) => {
+    next[id] = { ...next[id], order: index }
+  })
+
+  return next
+}
+
+export function withPromptOrder(ids: readonly string[], prompts: Record<string, SavedPromptEntry>) {
+  const next = { ...prompts }
+
+  ids.forEach((id, index) => {
+    next[id] = { ...next[id], order: index }
+  })
+
+  return next
 }
 
 export type FolderPrompts = { folders: Record<string, SavedFolderEntry>; prompts: Record<string, SavedPromptEntry> }
@@ -54,62 +126,41 @@ export type PromptGroup = {
   prompts: readonly { id: string; entry: SavedPromptEntry }[]
 }
 
-/** Root prompts first, then one group per folder that holds prompts, in record order. A prompt whose folder is gone lands at the root. */
+/** Root prompts first, then one group per folder that holds prompts in tree order. */
 export function promptGroups(
   folders: Record<string, SavedFolderEntry>,
   prompts: Record<string, SavedPromptEntry>,
 ): PromptGroup[] {
-  const root: { id: string; entry: SavedPromptEntry }[] = []
-  const byFolder = new Map<string, { id: string; entry: SavedPromptEntry }[]>()
-
-  for (const [id, entry] of Object.entries(prompts)) {
-    const folderId = entry.folderId !== undefined && folders[entry.folderId] !== undefined ? entry.folderId : undefined
-
-    if (folderId === undefined) root.push({ id, entry })
-    else {
-      const rows = byFolder.get(folderId) ?? []
-      rows.push({ id, entry })
-      byFolder.set(folderId, rows)
-    }
-  }
-
   const groups: PromptGroup[] = []
+  const root = promptSiblingIds(prompts, folders, "").map((id) => ({ id, entry: prompts[id] }))
 
   if (root.length > 0) groups.push({ folderId: undefined, path: "", prompts: root })
 
-  for (const [folderId, rows] of byFolder) {
-    groups.push({ folderId, path: folderPath(folders, folderId), prompts: rows })
+  for (const row of folderRows(folders)) {
+    const rows = promptSiblingIds(prompts, folders, row.id).map((id) => ({ id, entry: prompts[id] }))
+
+    if (rows.length > 0) groups.push({ folderId: row.id, path: folderPath(folders, row.id), prompts: rows })
   }
 
   return groups
 }
 
-export type FolderRow = { id: string; name: string; depth: number; hasChildren: boolean }
+export type FolderRow = { id: string; name: string; depth: number; hasChildren: boolean; index: number; count: number }
 
-/** The root pseudo-row plus every folder depth-first in record order, for the manager's tree. */
+/** Every folder depth-first in display order, for the manager's tree. */
 export function folderRows(folders: Record<string, SavedFolderEntry>): FolderRow[] {
-  const childrenOf = new Map<string | undefined, string[]>()
-
-  for (const [id, entry] of Object.entries(folders)) {
-    const parentId = entry.parentId !== undefined && folders[entry.parentId] !== undefined ? entry.parentId : undefined
-    const siblings = childrenOf.get(parentId) ?? []
-    siblings.push(id)
-    childrenOf.set(parentId, siblings)
-  }
-
   const rows: FolderRow[] = []
 
-  const walk = (parentId: string | undefined, depth: number) => {
-    for (const id of childrenOf.get(parentId) ?? []) {
-      const entry = folders[id]
+  const walk = (parentKey: string, depth: number) => {
+    const ids = folderSiblingIds(folders, parentKey)
 
-      if (entry === undefined) continue
-      rows.push({ id, name: entry.name, depth, hasChildren: (childrenOf.get(id)?.length ?? 0) > 0 })
+    ids.forEach((id, index) => {
+      rows.push({ id, name: folders[id]?.name ?? "", depth, hasChildren: folderSiblingIds(folders, id).length > 0, index, count: ids.length })
       walk(id, depth + 1)
-    }
+    })
   }
 
-  walk(undefined, 0)
+  walk("", 0)
 
   return rows
 }
