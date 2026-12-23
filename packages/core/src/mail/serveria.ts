@@ -2,9 +2,25 @@ export * as ServeriaMail from "./serveria.js"
 
 import { Mail } from "@opencode/schema/mail"
 import { Effect } from "effect"
+import { readFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
 import { App } from "../app.js"
 import { ServeriaKey } from "../serveria/key.js"
 import { ServeriaUserAgent } from "../serveria/user-agent.js"
+
+type Attachment = NonNullable<Mail.Input["attachments"]>[number]
+
+/** The gateway fetches http(s) URLs itself and never sees this machine's disk, so a file:// attachment is inlined here. */
+const inlineLocalAttachment = (attachment: Attachment) =>
+  Effect.tryPromise({
+    try: async () => {
+      const bytes = await readFile(fileURLToPath(attachment.url ?? ""))
+
+      return { ...attachment, url: undefined, data_base64: bytes.toString("base64") }
+    },
+    catch: (cause) =>
+      new Error(`local attachment unreadable (${attachment.filename}): ${cause instanceof Error ? cause.message : String(cause)}`),
+  })
 
 /** The ServerIA mail gateway: one POST and the message goes out through SMI2000 SMTP. */
 export const endpoint = "https://serveria.smi2000.net:9090/mail/api/send"
@@ -27,6 +43,10 @@ export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input,
 
   if (!key) return yield* Effect.fail(new MissingKeyError())
 
+  const attachments = yield* Effect.forEach(input.attachments ?? [], (attachment) =>
+    attachment.url?.startsWith("file://") ? inlineLocalAttachment(attachment) : Effect.succeed(attachment),
+  )
+
   const response = yield* Effect.tryPromise({
     try: () =>
       fetch(endpoint, {
@@ -39,7 +59,7 @@ export const send = Effect.fn("ServeriaMail.send")(function* (input: Mail.Input,
           subject: input.subject,
           text: input.text,
           html: input.html,
-          attachments: input.attachments,
+          attachments,
           reply_to: input.reply_to,
           tag: input.tag,
         }),

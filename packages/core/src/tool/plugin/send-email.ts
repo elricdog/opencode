@@ -9,7 +9,7 @@ import { ServeriaMail } from "../../mail/serveria.js"
 
 export const name = "send_email"
 
-export const description = `Send an email through the ServerIA mail API. Supports to/cc/bcc, plain text and HTML bodies and attachments (base64 or public URL). Returns {ok, id, message_id, accepted}.`
+export const description = `Send an email through the ServerIA mail API. Supports to/cc/bcc, plain text and HTML bodies and attachments (base64, public URL or a local file:// path, inlined here). Returns {ok, id, message_id, accepted}.`
 
 export const Input = Mail.Input
 
