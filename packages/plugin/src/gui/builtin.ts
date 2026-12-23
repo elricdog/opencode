@@ -165,6 +165,8 @@ export interface BuiltinSlotMap extends SlotMap {
   readonly "session.panel.new": NewTabSlotInput
   /** In the side panel's New tab view, under its launchers and above the recently closed tabs. */
   readonly "session.panel.new.list": NewTabSlotInput
+  /** The inner sidebar's footer, after the version pill and its copy action. */
+  readonly "sidebar.footer": Record<string, never>
 }
 
 /** What the slots of the side panel's New tab view pass to `render`. */
