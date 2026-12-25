@@ -300,31 +300,43 @@ function SessionQueueRow(props: { queue: SessionQueueView; id: string; row: Queu
               </Show>
             </div>
           </div>
-          <Show when={entry().model}>
-            {(model) => (
-              <Tooltip
-                placement="top"
-                value={
-                  <div class="flex flex-col gap-0.5">
-                    <span>
-                      {language.t("session.queue.model")}: {model().modelID}
-                    </span>
-                    <span>
-                      {language.t("session.queue.reasoning")}: {model().variant ?? language.t("session.queue.default")}
-                    </span>
-                  </div>
-                }
-              >
-                <IconButton
-                  data-action="session-queue-info"
-                  type="button"
-                  class="shrink-0 rounded-sm"
-                  variant="ghost-muted"
-                  icon={<Icon name="info-filled" />}
-                  aria-label={language.t("session.queue.info")}
-                />
-              </Tooltip>
-            )}
+          <Show when={entry().model || entry().agent}>
+            <Tooltip
+              placement="top"
+              value={
+                <div class="flex flex-col gap-0.5">
+                  <Show when={entry().agent}>
+                    {(agent) => (
+                      <span>
+                        {language.t("session.queue.agent")}: {agent()}
+                      </span>
+                    )}
+                  </Show>
+                  <Show when={entry().model}>
+                    {(model) => (
+                      <>
+                        <span>
+                          {language.t("session.queue.model")}: {model().modelID}
+                        </span>
+                        <span>
+                          {language.t("session.queue.reasoning")}:{" "}
+                          {model().variant ?? language.t("session.queue.default")}
+                        </span>
+                      </>
+                    )}
+                  </Show>
+                </div>
+              }
+            >
+              <IconButton
+                data-action="session-queue-info"
+                type="button"
+                class="shrink-0 rounded-sm"
+                variant="ghost-muted"
+                icon={<Icon name="info-filled" />}
+                aria-label={language.t("session.queue.info")}
+              />
+            </Tooltip>
           </Show>
           <div
             data-slot="session-queue-actions"

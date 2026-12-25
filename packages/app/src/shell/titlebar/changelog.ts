@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.75",
+    date: "2026-12-25",
+    notes: [
+      "A queued prompt's info button now also shows the agent (Build or Planning) that was selected when it was queued, alongside its model and reasoning",
+    ],
+  },
+  {
     version: "1.12.74",
     date: "2026-12-23",
     notes: ["A menu item whose label carries a description line grows to fit it, so the Ungroup hint no longer overlaps the item below it"],

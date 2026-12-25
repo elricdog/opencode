@@ -264,6 +264,22 @@ test("Alt+Enter queues a follow-up first without steering, regardless of the fol
   await expect(page.getByRole("tooltip")).toContainText("Queue first")
 })
 
+test("the queue info button shows the agent recorded when the prompt was queued", async ({ page }) => {
+  const mock = createQueueMock(["Queued with plan"])
+  mock.rows[0].payload.metadata = {
+    agent: "plan",
+    model: { providerID: "opencode", modelID: "queue-model", variant: "high" },
+  }
+  const view = await openQueue(page, mock)
+
+  const info = view.rows.locator('[data-action="session-queue-info"]')
+  await expect(info).toHaveCount(1)
+  await info.hover()
+  await expect(page.getByRole("tooltip")).toContainText("Agent: plan")
+  await expect(page.getByRole("tooltip")).toContainText("Model: queue-model")
+  await expect(page.getByRole("tooltip")).toContainText("Reasoning: high")
+})
+
 for (const behavior of ["queue"] as const) {
   test(`an empty Mod+Enter steers only the first queued prompt (${behavior} preference)`, async ({ page }) => {
     const mock = createQueueMock(["Follow-up A", "Follow-up B", "Follow-up C"])

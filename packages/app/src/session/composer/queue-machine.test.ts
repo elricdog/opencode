@@ -333,6 +333,26 @@ describe("optimistic rows", () => {
       transitionQueue(result.state, { type: "edit.start", id: "inb_1", reverted: false, draft: draft("") }).state,
     ).toBe(result.state)
   })
+
+  test("rows carry the agent and model recorded at admission", () => {
+    const queued: QueuedPrompt = {
+      ...item("inb_1"),
+      payload: {
+        text: "inb_1 text",
+        metadata: { agent: "plan", model: { providerID: "provider-1", modelID: "model-1", variant: "high" } },
+      },
+    }
+
+    const rows = selectQueueRows(createQueueState([queued, two]))
+
+    expect(rows[0]).toMatchObject({
+      agent: "plan",
+      model: { providerID: "provider-1", modelID: "model-1", variant: "high" },
+    })
+    // A prompt admitted without metadata carries neither.
+    expect(rows[1]).not.toHaveProperty("agent")
+    expect(rows[1]).not.toHaveProperty("model")
+  })
 })
 
 describe("stale results", () => {
