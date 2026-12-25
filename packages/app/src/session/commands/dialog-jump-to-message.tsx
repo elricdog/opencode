@@ -1,12 +1,10 @@
-import type { SessionMessageUser } from "@opencode/client/promise"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { createEffect, createMemo, createSignal, onCleanup } from "solid-js"
-import { readPromptPresentation } from "@/composer/comment-note"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
 import { useData } from "@/runtime/server/current"
 import type { SessionCommandContext } from "./use-session-commands"
-import { parseVoiceDelegation } from "../timeline/voice-delegation"
+import { promptPreview } from "../prompt-preview"
 import { JumpToMessage, type JumpPrompt } from "./jump-to-message"
 import {
   selectJumpHistory,
@@ -17,37 +15,6 @@ import {
   type JumpToMessageEffect,
   type JumpToMessageEvent,
 } from "./jump-to-message-machine"
-
-function prompt(message: SessionMessageUser, attachment: string): JumpPrompt {
-  const presentation = readPromptPresentation(message.metadata)
-
-  const text = presentation?.displayText ?? message.text
-
-  const voice = parseVoiceDelegation(text)
-
-  const labels = [
-    voice?.framing ?? voice?.instruction ?? text,
-    ...(presentation?.attachments ?? []).map((file) => file.name),
-    ...(message.files ?? []).filter((file) => !file.mention).map((file) => file.name || attachment),
-    ...(message.agents ?? []).filter((agent) => !agent.mention).map((agent) => `@${agent.name}`),
-    ...(message.skills ?? []).filter((skill) => !skill.mention).map((skill) => skill.name),
-    ...(presentation?.comments ?? []).map((comment) => {
-      if (comment.comment) return comment.comment
-
-      if (comment.type === "quote") return comment.text
-
-      if (comment.type === "note") return comment.subject
-
-      return comment.path
-    }),
-  ]
-
-  return {
-    id: message.id,
-    text: labels.filter(Boolean).join("\n"),
-    created: message.time.created,
-  }
-}
 
 export function DialogJumpToMessage(props: {
   session: SessionCommandContext["session"]
@@ -124,7 +91,7 @@ export function DialogJumpToMessage(props: {
       signal.throwIfAborted()
 
       for (const message of page.data) {
-        if (message.type === "user") rows.push(prompt(message, language.t("common.attachment")))
+        if (message.type === "user") rows.push(promptPreview(message, language.t("common.attachment")))
       }
 
       cursor = page.cursor.next ?? undefined
@@ -162,7 +129,7 @@ export function DialogJumpToMessage(props: {
     const reverted = data.session.get(id)?.revert?.messageID
 
     for (const message of props.session.history.visibleUserMessages()) {
-      all.set(message.id, prompt(message, language.t("common.attachment")))
+      all.set(message.id, promptPreview(message, language.t("common.attachment")))
     }
 
     const pending = new Set(data.session.input.list(id))

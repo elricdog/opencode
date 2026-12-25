@@ -165,6 +165,13 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
   },
   {
     tab: "experimental",
+    label: "settings.experimental.row.promptRail.title",
+    target: "settings-prompt-rail",
+    description: "settings.experimental.row.promptRail.description",
+    keywords: "prompt rail dots navigation jump session prompts timeline",
+  },
+  {
+    tab: "experimental",
     label: "settings.experimental.row.newCodeModeTimeline.title",
     target: "settings-new-code-mode-timeline",
     description: "settings.experimental.row.newCodeModeTimeline.description",

@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.76",
+    date: "2026-12-25",
+    notes: ["A dot per sent prompt runs down the right edge of the session: hover a dot to preview the prompt and click it to jump to it"],
+  },
+  {
     version: "1.12.75",
     date: "2026-12-25",
     notes: [

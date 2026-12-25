@@ -44,6 +44,7 @@ import { createTimelineQuote, TimelineQuote } from "./timeline/quote"
 import { createTimelineQuoteHighlight } from "./timeline/quote-highlight"
 import { ActiveSessionComposerRegion, createActiveSessionRegion } from "./composer/region"
 import { SessionIdentityHeader, SessionLocation } from "./session-identity-header"
+import { SessionPromptNav } from "./prompt-nav/prompt-nav"
 import { SessionHeaderDrag, windowDragEnabled } from "./header/drag-area"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useServer } from "@/runtime/server/current"
@@ -454,6 +455,13 @@ function SessionScreenContent(props: {
             <Show when={messagesReady() && session.identity.params.id}>{timelineView()}</Show>
           </Match>
         </Switch>
+        <Show when={isDesktop() && messagesReady() && session.identity.params.id && settings.general.promptRail()}>
+          <SessionPromptNav
+            messages={session.history.visibleUserMessages}
+            activeID={timeline.activePromptID}
+            onJump={(id) => timeline.actions.jumpToMessage(id)}
+          />
+        </Show>
       </div>
 
       {/* The composer region overflows this zero-height row upward, over a timeline that scrolls on underneath it. It

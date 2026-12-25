@@ -761,6 +761,8 @@ export const dict = {
   "dialog.jump.openFailed": "Couldn’t open that message. Try again.",
   "dialog.jump.empty": "No sent prompts yet",
   "dialog.jump.noMatches": "No matching prompts",
+  "session.promptNav.label": "Session prompts",
+  "session.promptNav.goToPrompt": "Go to prompt: {{prompt}}",
 
   "dialog.directory.action.selectFile": "Select file",
   "dialog.directory.action.selectFolder": "Select folder",
@@ -1377,6 +1379,9 @@ export const dict = {
   "settings.tools.group.opencode": "OpenCode",
   "settings.tools.group.external": "External",
   "settings.experimental.description": "Try experimental features",
+  "settings.experimental.row.promptRail.title": "Prompt rail",
+  "settings.experimental.row.promptRail.description":
+    "One dot per sent prompt down the right edge of the session; hover to preview it and click to jump to it",
   "settings.experimental.row.newTimeline.title": "New timeline",
   "settings.experimental.row.newTimeline.description":
     "A redesigned session timeline that groups what the agent did, with one status line below the turn",
