@@ -131,10 +131,12 @@ function summary(run: Contract.Run, startedAt: number, finishedAt: number): Cont
   }
 }
 
-function syntheticPrompt(tokens: number) {
-  // Tokenizers differ, so the requested context size is deliberately approximate.
-  const sentence = "Stress test context for measuring provider prefill and decode throughput. "
-  return sentence.repeat(Math.max(1, Math.ceil((tokens * 4) / sentence.length))).slice(0, tokens * 4)
+function syntheticPrompt(tokens: number, context: string) {
+  // Tokenizers differ, so the requested context size is deliberately approximate. Keep the complete first sentence
+  // so even a tiny context retains a unique prefix that invalidates provider and engine caches.
+  const sentence = `Stress test context ${context} for measuring provider prefill and decode throughput. `
+  const length = Math.max(sentence.length, tokens * 4)
+  return sentence.repeat(Math.max(1, Math.ceil(length / sentence.length))).slice(0, length)
 }
 
 export const layer = Layer.effect(
@@ -198,11 +200,12 @@ export const layer = Layer.effect(
       id: string,
       resolved: Resolved,
       config: Contract.Config,
-      prompt: string,
+      context: string,
       cycle: number,
       slot: number,
     ) {
       const started = yield* Clock.currentTimeMillis
+      const prompt = syntheticPrompt(config.contextTokens, context)
       let firstToken: number | undefined
       let usage:
         | { readonly inputTokens?: number; readonly outputTokens?: number; readonly reasoningTokens?: number }
@@ -211,6 +214,7 @@ export const layer = Layer.effect(
         .stream({
           model: resolved.model,
           prompt,
+          affinity: context,
           ...(config.reasoning === undefined ? {} : { native: { reasoningEffort: config.reasoning } }),
           ...(config.maxOutputTokens === undefined ? {} : { maxTokens: config.maxOutputTokens }),
           ...(config.temperature === undefined ? {} : { temperature: config.temperature }),
@@ -321,11 +325,11 @@ export const layer = Layer.effect(
         // A run borrows its Location until its terminal result has been finalized. Scope.use releases the
         // borrow after finalization, so the idle sweep cannot evict an active test (or interrupt its cleanup).
         yield* lifecycle.retain
-        const prompt = syntheticPrompt(config.contextTokens)
         for (let cycle = 0; cycle < config.cycles; cycle++) {
           yield* Effect.forEach(
             Array.from({ length: config.slots }, (_, slot) => ({ cycle: cycle + 1, slot: slot + 1 })),
-            ({ cycle, slot }) => request(id, resolved, config, prompt, cycle, slot),
+            ({ cycle, slot }) =>
+              request(id, resolved, config, `${id}:cycle=${cycle}:slot=${slot}`, cycle, slot),
             { concurrency: config.slots, discard: true },
           )
           const current = yield* Ref.get(active)

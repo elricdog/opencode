@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.78",
+    date: "2026-12-29",
+    notes: [
+      "Stress Test settings now persist per server, and each slot and cycle uses an isolated context and cache affinity for more accurate prefill measurements",
+    ],
+  },
+  {
     version: "1.12.77",
     date: "2026-12-29",
     notes: [

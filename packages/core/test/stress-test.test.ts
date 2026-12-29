@@ -232,6 +232,34 @@ describe("StressTest", () => {
     }),
   )
 
+  it.effect("uses a distinct context and cache affinity for every slot and cycle", () =>
+    Effect.gen(function* () {
+      const stress = yield* StressTest.Service
+      const llm = yield* TestLLM.Test
+      yield* llm.always(TestLLM.text("ok", "ok"))
+      const run = yield* stress.start(config({ slots: 2, cycles: 2, contextTokens: 1 }))
+      yield* finished(stress, run.id)
+
+      const requests = yield* llm.requests()
+      const expected = [
+        `${run.id}:cycle=1:slot=1`,
+        `${run.id}:cycle=1:slot=2`,
+        `${run.id}:cycle=2:slot=1`,
+        `${run.id}:cycle=2:slot=2`,
+      ]
+
+      expect(requests.map((request) => request.affinity)).toEqual(expect.arrayContaining(expected))
+      expect(new Set(requests.map((request) => request.affinity)).size).toBe(4)
+      expect(new Set(requests.map((request) => JSON.stringify(request.messages))).size).toBe(4)
+
+      for (const affinity of expected) {
+        const request = requests.find((item) => item.affinity === affinity)
+        expect(request).toBeDefined()
+        expect(JSON.stringify(request?.messages)).toContain(affinity)
+      }
+    }),
+  )
+
   it.effect("retains completed requests when cancellation interrupts a round", () =>
     Effect.gen(function* () {
       const stress = yield* StressTest.Service

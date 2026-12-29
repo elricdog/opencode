@@ -10,12 +10,13 @@ import { Select } from "@opencode/ui/select"
 import { Spinner } from "@opencode/ui/spinner"
 import { TextInput } from "@opencode/ui/text-input"
 import { createEffect, createMemo, For, Index, type Accessor, type JSX, on, onMount, Show, untrack } from "solid-js"
-import { createStore } from "solid-js/store"
 import { useModels } from "@/providers/models/models"
 import { useServer } from "@/runtime/server/current"
 import { useLanguage } from "@/runtime/i18n/language"
 import { formatRequestError } from "@/runtime/server/errors"
-import { stressTestConfig, type StressTestForm } from "./config"
+import { Persist, persisted } from "@/runtime/persistence/storage"
+import { stressTestConfig } from "./config"
+import { DEFAULT_STRESS_TEST_FORM, StressTestFormSchema } from "./persistence"
 import {
   stressTestCanStart,
   stressTestCurrentRun,
@@ -264,17 +265,11 @@ export function SettingsStressTest(props: { headerAction?: JSX.Element }) {
   const stressTest = server.ctx.stressTest
   const state = stressTest.state
 
-  const [form, setForm] = createStore<StressTestForm>({
-    providerID: "",
-    modelID: "",
-    variant: "default",
-    slots: "4",
-    contextTokens: "1024",
-    cycles: "1",
-    reasoning: "",
-    maxOutputTokens: "",
-    temperature: "",
-  })
+  const [form, setForm, , formReady] = persisted(
+    Persist.serverGlobal(server.ctx.sdk.scope, "settings-v2.stress-test"),
+    StressTestFormSchema,
+    { ...DEFAULT_STRESS_TEST_FORM },
+  )
 
   const providerIDs = createMemo(() => [...new Set(models.list().map((item) => item.provider.id))])
 
@@ -292,7 +287,11 @@ export function SettingsStressTest(props: { headerAction?: JSX.Element }) {
   const config = createMemo(() => stressTestConfig(form))
 
   const canStart = () =>
-    stressTestCanStart(state()) && !!config() && models.catalogReady() && models.list().length > 0
+    stressTestCanStart(state()) &&
+    formReady() &&
+    !!config() &&
+    models.catalogReady() &&
+    models.list().length > 0
 
   const catalogFailure = createMemo(() => {
     const catalog = models.catalogState()
@@ -307,8 +306,10 @@ export function SettingsStressTest(props: { headerAction?: JSX.Element }) {
 
   createEffect(
     on(
-      () => models.list(),
-      (items) => {
+      () => ({ items: models.list(), ready: formReady() }),
+      ({ items, ready }) => {
+        if (!ready) return
+
         const current = untrack(() => form)
         const providerID = items.find((item) => item.provider.id === current.providerID)?.provider.id ?? items[0]?.provider.id ?? ""
         const providerItems = items.filter((item) => item.provider.id === providerID)
