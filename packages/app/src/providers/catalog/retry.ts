@@ -1,4 +1,5 @@
-import { ClientError, isLocationNotFoundError, isServiceUnavailableError } from "@opencode/client"
+import { isLocationNotFoundError, isServiceUnavailableError } from "@opencode/client"
+import { isRetryableServerError } from "@/runtime/server/errors"
 
 const firstDelayMs = 500
 
@@ -13,22 +14,7 @@ export function isRetryableCatalogError(error: unknown) {
 
   if (isServiceUnavailableError(error)) return true
 
-  if (error instanceof ClientError) {
-    if (error.reason === "Transport") return true
-
-    if (error.reason !== "UnexpectedStatus") return false
-
-    // SAFETY: the client sets an UnexpectedStatus cause to `{ status: response.status }`.
-    const cause = error.cause as { status: number }
-
-    return cause.status >= 500
-  }
-
-  if (!(error instanceof Error)) return false
-
-  if (error.name === "TimeoutError" || error instanceof TypeError) return true
-
-  return /network|fetch|econnreset|econnrefused|enotfound|etimedout/i.test(error.message)
+  return isRetryableServerError(error)
 }
 
 /**

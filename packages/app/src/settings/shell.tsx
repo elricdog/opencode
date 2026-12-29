@@ -12,6 +12,7 @@ import { LocationProvider } from "@/workspaces/location"
 import { SettingsGeneral } from "./general/general"
 import { SettingsAppearance } from "./appearance/appearance"
 import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
+import { SettingsStressTest } from "./stress-test/stress-test"
 import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
 import { SettingsProviders } from "./providers/providers"
@@ -70,10 +71,12 @@ const serverPages = {
   extensions: { title: "settings.tab.extensions", description: "settings.extensions.description" },
   projects: { title: "settings.projects.title", description: "settings.projects.description" },
   workspaces: { title: "settings.tab.workspaces", description: "settings.workspaces.description" },
+  stressTest: { title: "settings.tab.stressTest", description: "settings.stressTest.description" },
 } as const
 
 const experimentalTab = [
   { value: "experimental", icon: pageIcons.experimental, label: "settings.tab.experimental" },
+  { value: "stressTest", icon: pageIcons.stressTest, label: "settings.tab.stressTest" },
 ] as const
 
 const aboutTab = [{ value: "about", icon: pageIcons.about, label: "settings.tab.about" }] as const
@@ -326,6 +329,32 @@ function RootSettings() {
       <PluginSettingsPages />
       <SettingsPanel value="experimental">
         <SettingsExperimental />
+      </SettingsPanel>
+      <SettingsPanel value="stressTest">
+        <Show
+          when={reachable()}
+          keyed
+          fallback={
+            <Show when={surface.server()}>
+              {(entry) => (
+                <SettingsServerUnavailable
+                  entry={entry()}
+                  title={language.t(serverPages.stressTest.title)}
+                  description={language.t(serverPages.stressTest.description)}
+                  headerAction={<SettingsServerSwitcher />}
+                  onManage={() => surface.openServers(entry().key)}
+                  onServerChange={selectServer}
+                />
+              )}
+            </Show>
+          }
+        >
+          {(server) => (
+            <SettingsServerDataScope server={server}>
+              <SettingsStressTest headerAction={<SettingsServerSwitcher />} />
+            </SettingsServerDataScope>
+          )}
+        </Show>
       </SettingsPanel>
       <SettingsPanel value="about" class="settings-about">
         <SettingsAbout active={surface.view().tab === "about"} />

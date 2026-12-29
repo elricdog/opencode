@@ -47,6 +47,7 @@ import type { SessionInfo } from "@opencode/client/promise"
 import { projectForSession } from "@/shell/layout/helpers"
 import { isProjectDirectory } from "@/workspaces/paths"
 import type { Project } from "@/runtime/server/types"
+import { createStressTestController } from "@/settings/stress-test/controller"
 
 export const { use: useGlobal, provider: GlobalProvider } = createSimpleContext({
   name: "Global",
@@ -227,6 +228,8 @@ function createServerController(
   const currentRoute = useCurrentRoute()
   const connKey = ServerConnection.key(conn)
   const sdk = createServerSdkContext(conn, scope)
+  // The server controller outlives Settings panels and routes; each server keeps its own recoverable run state.
+  const stressTest = createStressTestController({ sdk, language })
 
   const source = createData({
     api: () => sdk.api,
@@ -370,6 +373,7 @@ function createServerController(
   return {
     data,
     sdk,
+    stressTest,
     sync,
     get isLocal() {
       return isLocal()

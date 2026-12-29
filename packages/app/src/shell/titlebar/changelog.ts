@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.77",
+    date: "2026-12-29",
+    notes: [
+      "Settings now includes a Stress Test page for concurrent provider and model requests, live latency and throughput metrics, cancellation, and recent results",
+    ],
+  },
+  {
     version: "1.12.76",
     date: "2026-12-25",
     notes: ["A dot per sent prompt runs down the right edge of the session: hover a dot to preview the prompt and click it to jump to it"],

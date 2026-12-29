@@ -1,3 +1,4 @@
+import { ClientError } from "@opencode/client"
 import { Predicate } from "effect"
 
 export type ConfigInvalidError = {
@@ -44,6 +45,16 @@ export function formatServerError(cause: unknown, translate?: Translator, fallba
   )
     return unwrapped.message
 
+  for (const item of errorChain(cause)) {
+    if (
+      Predicate.isObjectOrArray(item) &&
+      Predicate.hasProperty(item, "message") &&
+      Predicate.isString(item.message) &&
+      item.message
+    )
+      return item.message
+  }
+
   if (cause instanceof Error && cause.message) return cause.message
 
   if (Predicate.isString(cause) && cause) return cause
@@ -54,11 +65,13 @@ export function formatServerError(cause: unknown, translate?: Translator, fallba
 }
 
 function unwrapNamedError(cause: unknown) {
-  if (!(cause instanceof Error) || !Predicate.isObjectOrArray(cause.cause)) return cause
+  const chain = errorChain(cause)
 
-  if (Predicate.hasProperty(cause.cause, "body")) return cause.cause.body
+  for (const item of chain) {
+    if (Predicate.isObjectOrArray(item) && Predicate.hasProperty(item, "body")) return item.body
+  }
 
-  return cause.cause
+  return chain[chain.length - 1] ?? cause
 }
 
 export function isSessionNotFoundError(cause: unknown, sessionID: string) {
@@ -132,4 +145,114 @@ function parseReadableProviderModelNotFoundError(errorInput: ProviderModelNotFou
   }
 
   return [body, tail].join("\n")
+}
+
+export type ServerErrorKind = "abort" | "timeout" | "http" | "transport" | "unknown"
+
+export type ServerErrorInfo = {
+  readonly kind: ServerErrorKind
+  readonly retryable: boolean
+  readonly status?: number
+}
+
+const networkMessage = /network|fetch|econnreset|econnrefused|enotfound|etimedout/i
+
+/** Classifies an SDK or browser failure without discarding its nested HTTP/browser cause. */
+export function serverErrorInfo(cause: unknown): ServerErrorInfo {
+  const chain = errorChain(cause)
+
+  if (chain.some((item) => errorTag(item) === "AbortError")) return { kind: "abort", retryable: false }
+
+  if (chain.some((item) => errorTag(item) === "TimeoutError")) return { kind: "timeout", retryable: true }
+
+  const status = chain.map(errorStatus).find((value): value is number => value !== undefined)
+
+  if (status !== undefined)
+    return { kind: "http", status, retryable: status === 408 || status === 429 || status >= 500 }
+
+  const client = chain.find((item): item is ClientError => item instanceof ClientError)
+
+  if (client) {
+    if (client.reason === "Transport") return { kind: "transport", retryable: true }
+
+    return { kind: "unknown", retryable: false }
+  }
+
+  if (chain.some(isNetworkError)) return { kind: "transport", retryable: true }
+
+  return { kind: "unknown", retryable: false }
+}
+
+export function isRetryableServerError(cause: unknown) {
+  return serverErrorInfo(cause).retryable
+}
+
+export function isRequestAbortError(cause: unknown) {
+  return serverErrorInfo(cause).kind === "abort"
+}
+
+export function isRequestTimeoutError(cause: unknown) {
+  return serverErrorInfo(cause).kind === "timeout"
+}
+
+export function formatRequestError(cause: unknown, translate?: Translator, fallback?: string) {
+  const info = serverErrorInfo(cause)
+
+  if (info.kind === "abort" || info.kind === "timeout")
+    return fallback ?? tr(translate, "common.requestFailed", "Request failed")
+
+  return formatServerError(cause, translate, fallback)
+}
+
+function errorChain(cause: unknown): unknown[] {
+  const chain: unknown[] = []
+  const seen = new Set<unknown>()
+  let current = cause
+
+  while (Predicate.isObjectOrArray(current) && !seen.has(current)) {
+    seen.add(current)
+    chain.push(current)
+
+    if (Predicate.hasProperty(current, "cause")) current = current.cause
+    else if (Predicate.hasProperty(current, "body")) current = current.body
+    else break
+  }
+
+  return chain
+}
+
+function errorTag(cause: unknown): string | undefined {
+  if (!Predicate.isObjectOrArray(cause)) return
+
+  if (Predicate.hasProperty(cause, "_tag") && Predicate.isString(cause._tag)) return cause._tag
+
+  if (Predicate.hasProperty(cause, "name") && Predicate.isString(cause.name)) return cause.name
+}
+
+function errorStatus(cause: unknown): number | undefined {
+  if (!Predicate.isObjectOrArray(cause)) return
+
+  if (Predicate.hasProperty(cause, "status") && Predicate.isNumber(cause.status)) return cause.status
+
+  const tag = errorTag(cause)
+
+  if (tag === "InvalidRequestError" || tag === "RpcError") return 400
+
+  if (tag === "UnauthorizedError") return 401
+
+  if (tag?.endsWith("NotFoundError")) return 404
+
+  if (tag === "ConflictError" || tag === "SessionBusyError") return 409
+
+  if (tag === "ServiceUnavailableError") return 503
+
+  if (tag === "UnknownError" || tag === "RpcInternalError") return 500
+}
+
+function isNetworkError(cause: unknown) {
+  if (cause instanceof TypeError) return true
+
+  if (!(cause instanceof Error)) return false
+
+  return networkMessage.test(cause.message)
 }

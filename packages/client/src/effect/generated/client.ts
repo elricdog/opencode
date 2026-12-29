@@ -377,6 +377,13 @@ import type {
   ExperimentalSpaceUnsubscribeInput,
   ExperimentalSpaceUnsubscribeOutput,
   ExperimentalSpaceResetOutput,
+  ExperimentalStressTestRunInput,
+  ExperimentalStressTestRunOutput,
+  ExperimentalStressTestGetInput,
+  ExperimentalStressTestGetOutput,
+  ExperimentalStressTestCancelInput,
+  ExperimentalStressTestCancelOutput,
+  ExperimentalStressTestHistoryOutput,
   ShellListInput,
   ShellListOutput,
   ShellCreateInput,
@@ -2411,6 +2418,48 @@ const EndpointExperimentalSpaceUnsubscribe =
 const EndpointExperimentalSpaceReset = (raw: RawClient["server.experimental"]) => () =>
   preserveEffect<ExperimentalSpaceResetOutput>()(raw["space.reset"]({}).pipe(Effect.mapError(mapClientError)))
 
+const EndpointExperimentalStressTestRun =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalStressTestRunInput) =>
+    preserveEffect<ExperimentalStressTestRunOutput>()(
+      raw["stressTest.run"]({
+        payload: {
+          model: input["model"],
+          slots: input["slots"],
+          contextTokens: input["contextTokens"],
+          cycles: input["cycles"],
+          reasoning: input["reasoning"],
+          maxOutputTokens: input["maxOutputTokens"],
+          temperature: input["temperature"],
+        },
+      }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalStressTestGet =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalStressTestGetInput) =>
+    preserveEffect<ExperimentalStressTestGetOutput>()(
+      raw["stressTest.get"]({ params: { id: input["id"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalStressTestCancel =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalStressTestCancelInput) =>
+    preserveEffect<ExperimentalStressTestCancelOutput>()(
+      raw["stressTest.cancel"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalStressTestHistory = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalStressTestHistoryOutput>()(
+    raw["stressTest.history"]({}).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
 const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
   persistentPty: {
     read: EndpointExperimentalPersistentPtyRead(raw),
@@ -2505,6 +2554,12 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     subscribe: EndpointExperimentalSpaceSubscribe(raw),
     unsubscribe: EndpointExperimentalSpaceUnsubscribe(raw),
     reset: EndpointExperimentalSpaceReset(raw),
+  },
+  stressTest: {
+    run: EndpointExperimentalStressTestRun(raw),
+    get: EndpointExperimentalStressTestGet(raw),
+    cancel: EndpointExperimentalStressTestCancel(raw),
+    history: EndpointExperimentalStressTestHistory(raw),
   },
 })
 

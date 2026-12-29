@@ -245,6 +245,16 @@ impl Client {
         empty,
         ()
     );
+    endpoint!(" `POST /api/experimental/stress-test/run` (`stressTest.run`)", experimental_stress_test_run, experimental_stress_test_run_call, data, ExperimentalStressTestRunOutput, input: ExperimentalStressTestRunInput);
+    endpoint!(" `GET /api/experimental/stress-test/run/:id` (`stressTest.get`)", experimental_stress_test_get, experimental_stress_test_get_call, data, ExperimentalStressTestGetOutput, input: ExperimentalStressTestGetInput);
+    endpoint!(" `POST /api/experimental/stress-test/run/:id/cancel` (`stressTest.cancel`)", experimental_stress_test_cancel, experimental_stress_test_cancel_call, empty, (), input: ExperimentalStressTestCancelInput);
+    endpoint!(
+        " `GET /api/experimental/stress-test/history` (`stressTest.history`)",
+        experimental_stress_test_history,
+        experimental_stress_test_history_call,
+        data,
+        ExperimentalStressTestHistoryOutput
+    );
     endpoint!(" `GET /api/shell` (`list`)", shell_list, shell_list_call, json, ShellListOutput, input: ShellListInput);
     endpoint!(" `POST /api/shell` (`create`)", shell_create, shell_create_call, json, ShellCreateOutput, input: ShellCreateInput);
     endpoint!(" `GET /api/shell/:id` (`get`)", shell_get, shell_get_call, json, ShellGetOutput, input: ShellGetInput);

@@ -288,6 +288,9 @@ const createModelsController = (directory: Accessor<string | undefined>) => {
 
   return {
     ready: models.ready,
+    catalogReady: providers.ready,
+    catalogState: providers.state,
+    retryCatalog: providers.retry,
     list,
     /** The models offered as entries: every model but the ones that are another model's speed. */
     listed,

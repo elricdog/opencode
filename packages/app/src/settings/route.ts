@@ -16,6 +16,7 @@ export type SettingsRootTab =
   | "extensions"
   | "servers"
   | "experimental"
+  | "stressTest"
   | "about"
 
 declare const pluginTab: unique symbol
@@ -32,6 +33,7 @@ export type SettingsServerTab =
   | "roles"
   | "secrets"
   | "extensions"
+  | "stressTest"
 
 export type SettingsProjectTab = "general" | "workspaces" | "extensions"
 
@@ -72,6 +74,7 @@ const rootTabs: Record<SettingsRootTab, true> = {
   extensions: true,
   servers: true,
   experimental: true,
+  stressTest: true,
   about: true,
 }
 

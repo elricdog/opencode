@@ -447,6 +447,11 @@ export const serverSettings: Entry<SettingsServerTab | "servers">[] = [
   { tab: "secrets", label: "settings.secrets.title", keywords: "env environment api key secret token" },
   { tab: "extensions", label: "settings.tab.extensions" },
   {
+    tab: "stressTest",
+    label: "settings.tab.stressTest",
+    keywords: "stress test load model provider variant reasoning latency throughput tokens",
+  },
+  {
     tab: "extensions",
     subtab: "mcps",
     label: "settings.extensions.tab.mcps",

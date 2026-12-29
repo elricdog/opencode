@@ -109,10 +109,16 @@ test("rotates the HTTP client with the endpoint", async () => {
 
   await transport.api.server.info()
 
+  const revision = transport.revision()
+
   const replacement = transport.update({
     url: "http://127.0.0.1:4200",
     password: "second",
   })
+
+  expect(transport.revision()).toBe(revision + 1)
+  transport.update({ url: "http://127.0.0.1:4200", password: "second" })
+  expect(transport.revision()).toBe(revision + 1)
 
   await transport.api.server.info()
 

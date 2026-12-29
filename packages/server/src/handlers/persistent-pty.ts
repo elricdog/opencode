@@ -5,16 +5,24 @@ import { ServeriaMail } from "@opencode/core/mail/serveria"
 import { ServeriaRepository } from "@opencode/core/repository/serveria"
 import { ServeriaBugReport } from "@opencode/core/repository/bugreport"
 import { PersistentPty } from "@opencode/core/persistent-pty"
+import { StressTest } from "@opencode/core/stress-test"
 import { PtyTicket } from "@opencode/core/pty/ticket"
 import { Session } from "@opencode/core/session"
+import { Location } from "@opencode/core/location"
+import { LocationServiceMap } from "@opencode/core/location-service-map"
+import { Global } from "@opencode/util/global"
+import { AbsolutePath } from "@opencode/schema/schema"
 import { Model } from "@opencode/schema/model"
 import { Provider } from "@opencode/schema/provider"
+import { StressTest as Contract } from "@opencode/schema/stress-test"
 import type { AiRefineMode } from "@opencode/protocol/groups/experimental/ai"
 import {
   ForbiddenError,
   InvalidRequestError,
+  ModelNotFoundError,
   PtyNotFoundError,
   ServiceUnavailableError,
+  StressTestNotFoundError,
 } from "@opencode/protocol/errors"
 import {
   PTY_CONNECT_TICKET_QUERY,
@@ -26,6 +34,7 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Socket } from "effect/socket"
 import { Api } from "../api"
+import { locationErrors } from "../location"
 import { ServerAuth } from "../auth"
 import { CorsConfig, isAllowedRequestOrigin } from "../cors"
 import { authorizedRequest, singleSearchParam } from "../middleware/authorization"
@@ -51,6 +60,30 @@ const bugReportError = (error: unknown) =>
   error instanceof ServeriaBugReport.MissingKeyError
     ? new ServiceUnavailableError({ message: error.message })
     : new InvalidRequestError({ message: error instanceof Error ? error.message : String(error) })
+
+const stressTestStartError = (error: StressTest.StartError) => {
+  switch (error._tag) {
+    case "StressTest.InvalidError":
+      return new InvalidRequestError({
+        message: error.message,
+        ...(error.field === undefined ? {} : { field: error.field }),
+      })
+    case "StressTest.ModelNotFoundError":
+      return new ModelNotFoundError({
+        providerID: error.providerID,
+        modelID: error.modelID,
+        message: error.message,
+      })
+    case "StressTest.UnavailableError":
+      return new ServiceUnavailableError({
+        message: error.message,
+        ...(error.service === undefined ? {} : { service: error.service }),
+      })
+  }
+}
+
+const stressTestNotFoundError = (error: StressTest.NotFoundError) =>
+  new StressTestNotFoundError({ id: error.id, message: error.message })
 
 // One improvement pass per enhanced-prompt mode; each answers with the refined text and nothing else.
 const REFINE_INSTRUCTIONS: Record<AiRefineMode, string> = {
@@ -83,6 +116,11 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
     const browserTunnel = yield* makeBrowserTunnel
     const push = yield* makePush
     const envSecret = yield* makeEnvSecret
+    const global = yield* Global.Service
+    const locations = yield* LocationServiceMap.Service
+    // Like Generate, Stress Test is deliberately bound to the server's base Location. All four endpoints use this
+    // same layer, so live runs remain visible and cancellable without introducing cross-Location run ownership.
+    const services = locations.get(Location.Ref.make({ directory: AbsolutePath.make(global.config) }))
 
     return handlers
       .handleRaw("media.get", (ctx) => mediaGet(ctx.params.hash, ctx.request))
@@ -95,6 +133,55 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handleRaw("browser.tunnel", (ctx) => browserTunnel(ctx.request))
       .handle("job.list", (ctx) => job.list(ctx.query))
       .handle("job.cancel", (ctx) => job.cancel(ctx.params.id))
+      .handle(
+        "stressTest.run",
+        Effect.fn("server.experimental.stressTest.run")(
+          function* (ctx: { readonly payload: Contract.Config }) {
+            const stressTest = yield* StressTest.Service
+            return {
+              data: yield* stressTest.start(ctx.payload).pipe(Effect.mapError(stressTestStartError)),
+            }
+          },
+          Effect.provide(services),
+          locationErrors,
+        ),
+      )
+      .handle(
+        "stressTest.get",
+        Effect.fn("server.experimental.stressTest.get")(
+          function* (ctx: { readonly params: { readonly id: string } }) {
+            const stressTest = yield* StressTest.Service
+            return {
+              data: yield* stressTest.get(ctx.params.id).pipe(Effect.mapError(stressTestNotFoundError)),
+            }
+          },
+          Effect.provide(services),
+          locationErrors,
+        ),
+      )
+      .handle(
+        "stressTest.cancel",
+        Effect.fn("server.experimental.stressTest.cancel")(
+          function* (ctx: { readonly params: { readonly id: string } }) {
+            const stressTest = yield* StressTest.Service
+            yield* stressTest.cancel(ctx.params.id).pipe(Effect.mapError(stressTestNotFoundError))
+            return HttpApiSchema.NoContent.make()
+          },
+          Effect.provide(services),
+          locationErrors,
+        ),
+      )
+      .handle(
+        "stressTest.history",
+        Effect.fn("server.experimental.stressTest.history")(
+          function* () {
+            const stressTest = yield* StressTest.Service
+            return { data: yield* stressTest.history }
+          },
+          Effect.provide(services),
+          locationErrors,
+        ),
+      )
       .handleRaw("machine.link", (ctx) => machineLink(ctx.request))
       .handle("machine.list", () => machine.list())
       .handle("machine.add", (ctx) => machine.add(ctx.payload))
@@ -146,38 +233,70 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
           }
         }),
       )
-      .handle("repository.list", Effect.fnUntraced(function* () {
-        return { data: yield* ServeriaRepository.list().pipe(Effect.mapError(repositoryError)) }
-      }))
-      .handle("repository.get", Effect.fnUntraced(function* (ctx) {
-        return { data: yield* ServeriaRepository.get(ctx.query.id).pipe(Effect.mapError(repositoryError)) }
-      }))
-      .handle("repository.publish", Effect.fnUntraced(function* (ctx) {
-        return { data: yield* ServeriaRepository.publish(ctx.payload).pipe(Effect.mapError(repositoryError)) }
-      }))
-      .handle("repository.delete", Effect.fnUntraced(function* (ctx) {
-        return { data: yield* ServeriaRepository.del(ctx.query.id).pipe(Effect.mapError(repositoryError)) }
-      }))
-      .handle("bugreport.list", Effect.fnUntraced(function* (ctx) {
-        return {
-          data: yield* ServeriaBugReport.list(ctx.query.limit, ctx.query.offset).pipe(Effect.mapError(bugReportError)),
-        }
-      }))
-      .handle("bugreport.publish", Effect.fnUntraced(function* (ctx) {
-        return { data: yield* ServeriaBugReport.publish(ctx.payload).pipe(Effect.mapError(bugReportError)) }
-      }))
-      .handle("bugreport.update", Effect.fnUntraced(function* (ctx) {
-        return { data: yield* ServeriaBugReport.update(ctx.payload).pipe(Effect.mapError(bugReportError)) }
-      }))
-      .handle("bugreport.delete", Effect.fnUntraced(function* (ctx) {
-        return { data: yield* ServeriaBugReport.del(ctx.payload).pipe(Effect.mapError(bugReportError)) }
-      }))
-      .handle("bugreport.verify", Effect.fnUntraced(function* (ctx) {
-        return { data: yield* ServeriaBugReport.verify(ctx.payload.adminKey).pipe(Effect.mapError(bugReportError)) }
-      }))
-      .handle("bugreport.poll", Effect.fnUntraced(function* () {
-        return { data: yield* ServeriaBugReport.poll().pipe(Effect.mapError(bugReportError)) }
-      }))
+      .handle(
+        "repository.list",
+        Effect.fnUntraced(function* () {
+          return { data: yield* ServeriaRepository.list().pipe(Effect.mapError(repositoryError)) }
+        }),
+      )
+      .handle(
+        "repository.get",
+        Effect.fnUntraced(function* (ctx) {
+          return { data: yield* ServeriaRepository.get(ctx.query.id).pipe(Effect.mapError(repositoryError)) }
+        }),
+      )
+      .handle(
+        "repository.publish",
+        Effect.fnUntraced(function* (ctx) {
+          return { data: yield* ServeriaRepository.publish(ctx.payload).pipe(Effect.mapError(repositoryError)) }
+        }),
+      )
+      .handle(
+        "repository.delete",
+        Effect.fnUntraced(function* (ctx) {
+          return { data: yield* ServeriaRepository.del(ctx.query.id).pipe(Effect.mapError(repositoryError)) }
+        }),
+      )
+      .handle(
+        "bugreport.list",
+        Effect.fnUntraced(function* (ctx) {
+          return {
+            data: yield* ServeriaBugReport.list(ctx.query.limit, ctx.query.offset).pipe(
+              Effect.mapError(bugReportError),
+            ),
+          }
+        }),
+      )
+      .handle(
+        "bugreport.publish",
+        Effect.fnUntraced(function* (ctx) {
+          return { data: yield* ServeriaBugReport.publish(ctx.payload).pipe(Effect.mapError(bugReportError)) }
+        }),
+      )
+      .handle(
+        "bugreport.update",
+        Effect.fnUntraced(function* (ctx) {
+          return { data: yield* ServeriaBugReport.update(ctx.payload).pipe(Effect.mapError(bugReportError)) }
+        }),
+      )
+      .handle(
+        "bugreport.delete",
+        Effect.fnUntraced(function* (ctx) {
+          return { data: yield* ServeriaBugReport.del(ctx.payload).pipe(Effect.mapError(bugReportError)) }
+        }),
+      )
+      .handle(
+        "bugreport.verify",
+        Effect.fnUntraced(function* (ctx) {
+          return { data: yield* ServeriaBugReport.verify(ctx.payload.adminKey).pipe(Effect.mapError(bugReportError)) }
+        }),
+      )
+      .handle(
+        "bugreport.poll",
+        Effect.fnUntraced(function* () {
+          return { data: yield* ServeriaBugReport.poll().pipe(Effect.mapError(bugReportError)) }
+        }),
+      )
       .handle(
         "ai.refine",
         Effect.fnUntraced(function* (ctx) {
@@ -193,7 +312,8 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
             : undefined
           const modes = REFINE_MODE_ORDER.filter((mode) => ctx.payload.modes.includes(mode))
 
-          if (modes.length === 0) return yield* Effect.fail(new InvalidRequestError({ message: "No refinement modes selected." }))
+          if (modes.length === 0)
+            return yield* Effect.fail(new InvalidRequestError({ message: "No refinement modes selected." }))
 
           const prompt =
             modes.includes("rephrase-context") && ctx.payload.context
