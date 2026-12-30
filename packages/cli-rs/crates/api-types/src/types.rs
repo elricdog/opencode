@@ -8387,6 +8387,25 @@ pub struct ExperimentalFileWriteOutput {
     pub data: FileSystemWrite,
 }
 
+/// Input of `Client::experimental_file_mkdir`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalFileMkdirInput {
+    pub location: Option<LocationQueryInput>,
+    pub path: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct FileSystemDirectory {
+    pub path: AbsolutePath,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExperimentalFileMkdirOutput {
+    pub location: LocationPublicRef,
+    pub data: FileSystemDirectory,
+}
+
 /// Input of `Client::experimental_file_watch`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ExperimentalFileWatchInput {

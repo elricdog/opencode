@@ -110,6 +110,7 @@
 "file.list":{"method":"GET","path":"/api/fs/list","fields":[["location","query",true,"{ directory: string? }?"],["path","query",true,"string?"]],"body":null,"reply":"json"},
 "file.find":{"method":"GET","path":"/api/fs/find","fields":[["location","query",true,"{ directory: string? }?"],["query","query",false,"string"],["type","query",true,"(\"file\" | \"directory\")?"],["limit","query",true,"number?"]],"body":null,"reply":"json"},
 "experimental.file.write":{"method":"POST","path":"/api/experimental/fs/write","fields":[["location","query",true,"{ directory: string? }?"],["path","query",false,"string"],["payload","payload",false,null]],"body":"bytes","reply":"json"},
+"experimental.file.mkdir":{"method":"POST","path":"/api/experimental/fs/mkdir","fields":[["location","query",true,"{ directory: string? }?"],["path","query",false,"string"],["name","query",false,"string"]],"body":null,"reply":"json"},
 "experimental.file.watch":{"method":"POST","path":"/api/experimental/fs/watch","fields":[["location","query",true,"{ directory: string? }?"],["path","payload",false,null]],"body":"object","reply":"empty"},
 "experimental.file.unwatch":{"method":"DELETE","path":"/api/experimental/fs/watch","fields":[["location","query",true,"{ directory: string? }?"],["path","payload",false,null]],"body":"object","reply":"empty"},
 "command.list":{"method":"GET","path":"/api/command","fields":[["location","query",true,"{ directory: string? }?"]],"body":null,"reply":"json"},

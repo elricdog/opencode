@@ -137,6 +137,7 @@ impl Client {
     endpoint!(" `GET /api/fs/list` (`list`)", file_list, file_list_call, json, FileListOutput, input: FileListInput);
     endpoint!(" `GET /api/fs/find` (`find`)", file_find, file_find_call, json, FileFindOutput, input: FileFindInput);
     endpoint!(" `POST /api/experimental/fs/write` (`write`)", experimental_file_write, experimental_file_write_call, json, ExperimentalFileWriteOutput, input: ExperimentalFileWriteInput);
+    endpoint!(" `POST /api/experimental/fs/mkdir` (`mkdir`)", experimental_file_mkdir, experimental_file_mkdir_call, json, ExperimentalFileMkdirOutput, input: ExperimentalFileMkdirInput);
     endpoint!(" `POST /api/experimental/fs/watch` (`watch`)", experimental_file_watch, experimental_file_watch_call, empty, (), input: ExperimentalFileWatchInput);
     endpoint!(" `DELETE /api/experimental/fs/watch` (`unwatch`)", experimental_file_unwatch, experimental_file_unwatch_call, empty, (), input: ExperimentalFileUnwatchInput);
     endpoint!(" `GET /api/command` (`list`)", command_list, command_list_call, json, CommandListOutput, input: CommandListInput);

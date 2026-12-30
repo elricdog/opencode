@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.79",
+    date: "2026-12-30",
+    notes: [
+      "Android’s New Project action creates a folder on the paired server and selects it without creating a session or initializing Git",
+    ],
+  },
+  {
     version: "1.12.78",
     date: "2026-12-29",
     notes: [

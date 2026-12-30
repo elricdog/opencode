@@ -110,6 +110,7 @@
 "file.list":{"location":{"directory":"s3"},"path":"s1"},
 "file.find":{"location":{"directory":"s3"},"query":"s0","type":"file","limit":2},
 "experimental.file.write":{"location":{"directory":"s3"},"path":"s0"},
+"experimental.file.mkdir":{"location":{"directory":"s3"},"path":"s0","name":"s0"},
 "experimental.file.watch":{"location":{"directory":"s3"},"path":"s0"},
 "experimental.file.unwatch":{"location":{"directory":"s3"},"path":"s0"},
 "command.list":{"location":{"directory":"s3"}},

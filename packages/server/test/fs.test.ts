@@ -1,9 +1,12 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import { expect } from "bun:test"
+import { Environment } from "@opencode/core/environment/index"
+import { WorkspaceDriver } from "@opencode/core/workspace/driver"
 import { Effect, Schedule } from "effect"
 import { tmpdirScoped } from "../../core/test/fixture/tmpdir"
 import { it } from "../../core/test/lib/effect"
+import { mkdirFailure } from "../src/handlers/fs"
 import { startServer } from "./fixture/server"
 
 it.live(
@@ -76,6 +79,95 @@ it.live(
       expect(yield* count).toBe(1)
     }),
   15_000,
+)
+
+it.live(
+  "creates directories inside an arbitrary parent without writing files",
+  () =>
+    Effect.gen(function* () {
+      const tmp = yield* tmpdirScoped()
+      const current = path.join(tmp.path, "current")
+      yield* Effect.promise(() => fs.mkdir(current, { recursive: true }))
+      const server = yield* startServer(path.join(tmp.path, "config"))
+      const create = (parent: string, name: string) =>
+        Effect.promise(async () => {
+          const url = new URL("/api/experimental/fs/mkdir", server.base)
+          url.searchParams.set("location[directory]", current)
+          url.searchParams.set("path", parent)
+          url.searchParams.set("name", name)
+          const response = await fetch(url, { method: "POST", headers: server.headers })
+          return { status: response.status, body: await response.json() }
+        })
+
+      const created = path.join(tmp.path, "projects", "demo")
+      const first = yield* create(path.join(tmp.path, "projects"), "demo")
+      expect(first.status).toBe(200)
+      expect(first.body.location.directory).toBe(current)
+      expect(first.body.data.path).toBe(created)
+      expect(yield* Effect.promise(() => fs.stat(created).then((info) => info.isDirectory()))).toBe(true)
+      expect(yield* Effect.promise(() => fs.readdir(created))).toEqual([])
+
+      const resolved = yield* Effect.promise(async () => {
+        const url = new URL("/api/location", server.base)
+        url.searchParams.set("location[directory]", first.body.data.path)
+        const response = await fetch(url, { headers: server.headers })
+        return { status: response.status, body: await response.json() }
+      })
+      expect(resolved.status).toBe(200)
+      expect(resolved.body.directory).toBe(created)
+      expect(yield* Effect.promise(() => fs.stat(path.join(created, ".git")).then(() => false, () => true))).toBe(true)
+      const sessions = yield* Effect.promise(async () => {
+        const response = await fetch(new URL("/api/session", server.base), { headers: server.headers })
+        expect(response.status).toBe(200)
+        return (await response.json()).data
+      })
+      expect(sessions).toEqual([])
+
+      const repeated = yield* create(path.join(tmp.path, "projects"), "demo")
+      expect(repeated.status).toBe(200)
+
+      const relative = yield* create("..", "relative-project")
+      expect(relative.status).toBe(200)
+      expect(relative.body.data.path).toBe(path.join(tmp.path, "relative-project"))
+      expect(yield* Effect.promise(() => fs.stat(path.join(tmp.path, "relative-project")).then((info) => info.isDirectory()))).toBe(true)
+
+      const invalidNames = ["", ".", "..", "a/b", "bad\0"]
+      if (process.platform === "win32")
+        invalidNames.push("a\\b", "a:b", "a<b", "a>b", "a\"b", "a|b", "a?b", "a*b", "CON", "foo.", "foo ")
+      for (const name of invalidNames) {
+        const invalid = yield* create(tmp.path, name)
+        expect(invalid.status).toBe(400)
+      }
+      if (process.platform !== "win32") {
+        const backslash = yield* create(tmp.path, "a\\b")
+        expect(backslash.status).toBe(200)
+        expect(yield* Effect.promise(() => fs.stat(path.join(tmp.path, "a\\b")).then((info) => info.isDirectory()))).toBe(true)
+      }
+      for (const parent of ["", "bad\0"]) {
+        const invalid = yield* create(parent, "valid")
+        expect(invalid.status).toBe(400)
+      }
+
+      const file = path.join(tmp.path, "not-a-directory")
+      yield* Effect.promise(() => fs.writeFile(file, "keep"))
+      const conflict = yield* create(tmp.path, "not-a-directory")
+      expect(conflict.status).toBe(409)
+      expect(yield* Effect.promise(() => fs.readFile(file, "utf8"))).toBe("keep")
+    }),
+  // Server startup and several real filesystem requests.
+  15_000,
+)
+
+it.effect("maps mkdir failures without dropping remote or permission errors", () =>
+  Effect.sync(() => {
+    const failure = (cause: unknown) => new Environment.Failed({ path: "/work", cause })
+    expect(mkdirFailure(failure(new WorkspaceDriver.Error({ message: "offline" })), "/work/new")).toMatchObject({
+      _tag: "ServiceUnavailableError",
+    })
+    const denied = Object.assign(new Error("permission denied"), { code: "EACCES" })
+    expect(mkdirFailure(failure(denied), "/work/new")).toMatchObject({ _tag: "ForbiddenError" })
+    expect(mkdirFailure(failure(new Error("remote refusal")), "/work/new")).toMatchObject({ _tag: "ConflictError" })
+  }),
 )
 
 it.live(

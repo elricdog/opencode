@@ -1398,6 +1398,18 @@ pub fn experimental_file_write(input: &ExperimentalFileWriteInput) -> Call<Exper
     call
 }
 
+/// `POST /api/experimental/fs/mkdir` (`mkdir`)
+pub fn experimental_file_mkdir(input: &ExperimentalFileMkdirInput) -> Call<ExperimentalFileMkdirOutput> {
+    let mut call =
+        Call::new("POST", "/api/experimental/fs/mkdir".to_owned(), Reply::Json, 200, &[400, 401, 403, 404, 409, 503]);
+    if let Some(value) = &input.location {
+        call.query("location", value);
+    }
+    call.query("path", &input.path);
+    call.query("name", &input.name);
+    call
+}
+
 /// `POST /api/experimental/fs/watch` (`watch`)
 pub fn experimental_file_watch(input: &ExperimentalFileWatchInput) -> Call<()> {
     let mut call = Call::new("POST", "/api/experimental/fs/watch".to_owned(), Reply::Empty, 204, &[400, 401, 404, 503]);
@@ -3307,6 +3319,14 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
             .cast())
         })()),
         "experimental.file.write" => Some(Err("a byte body".to_owned())),
+        "experimental.file.mkdir" => Some((|| {
+            Ok(experimental_file_mkdir(&ExperimentalFileMkdirInput {
+                location: field(input, "location")?,
+                path: field(input, "path")?,
+                name: field(input, "name")?,
+            })
+            .cast())
+        })()),
         "experimental.file.watch" => Some((|| {
             Ok(experimental_file_watch(&ExperimentalFileWatchInput {
                 location: field(input, "location")?,

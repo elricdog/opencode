@@ -3,7 +3,7 @@ import { Location } from "@opencode/schema/location"
 import { PositiveInt } from "@opencode/schema/schema"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
-import { FileNotFoundError, ServiceUnavailableError } from "../errors.js"
+import { ConflictError, FileNotFoundError, ForbiddenError, InvalidRequestError, ServiceUnavailableError } from "../errors.js"
 import { LocationQuery, locationQueryOpenApi } from "./location.js"
 
 const ListQuery = Schema.Struct({
@@ -19,6 +19,14 @@ const WriteQuery = Schema.Struct({
     description:
       "An absolute path or a path relative to the requested location. Missing parent directories are created.",
   }),
+})
+
+const MkdirQuery = Schema.Struct({
+  ...LocationQuery.fields,
+  path: Schema.String.annotate({
+    description: "The absolute parent directory, or a path relative to the requested location.",
+  }),
+  name: Schema.String.annotate({ description: "The name of one directory to create inside path." }),
 })
 
 const WatchPayload = Schema.Struct({
@@ -94,6 +102,22 @@ export const FileSystemGroup = HttpApiGroup.make("server.fs")
           summary: "Write file",
           description:
             "Write the raw request body to an absolute path or a path relative to the requested location, creating parent directories, and return the resolved absolute path. Unlike read, the target is not confined to the location. Experimental: may change without compatibility guarantees.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("fs.mkdir", "/api/experimental/fs/mkdir", {
+      query: MkdirQuery,
+      success: Location.response(FileSystem.Directory),
+      error: [ConflictError, ForbiddenError, InvalidRequestError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "experimental.fs.mkdir",
+          summary: "Create directory",
+          description:
+            "Create one directory named `name` inside `path`, creating missing parents. `path` may be absolute or relative to the requested location; the target is not confined to it. Existing directories are accepted, while existing files and invalid names fail. Experimental: may change without compatibility guarantees.",
         }),
       ),
   )
