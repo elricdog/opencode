@@ -32,6 +32,7 @@ import { SessionSchema } from "./schema.js"
 import { SessionStored } from "./stored.js"
 import { SessionInboxTable, SessionMessageTable, SessionTable } from "./sql.js"
 import { SessionHistory } from "./history.js"
+import { strictQueueHold } from "./queue-guard.js"
 
 type DatabaseService = Database.Interface["db"]
 
@@ -615,7 +616,10 @@ export const boundary = Effect.fn("SessionInbox.boundary")(function* (
   sessionID: SessionSchema.ID,
   reach: Reach,
 ) {
-  return plan(yield* pending(db, sessionID), reach, yield* queuePaused(db, sessionID))
+  // The strict queue hold parks queued prompts while a tool call is unfinished, on top of the
+  // session-wide and per-item pauses; steers and controls are unaffected.
+  const hold = (yield* queuePaused(db, sessionID)) || (yield* strictQueueHold(db, sessionID))
+  return plan(yield* pending(db, sessionID), reach, hold)
 })
 
 /** Which pending rows count: "input" means any item in either delivery mode. */
@@ -705,7 +709,8 @@ const applySelections = Effect.fn("SessionInbox.applySelections")(function* (
 
 const promoteUnlocked = (db: DatabaseService, bus: Bus.Interface, sessionID: SessionSchema.ID, scope: Promotable) =>
   Effect.gen(function* () {
-    const next = plan(yield* pending(db, sessionID), scope, yield* queuePaused(db, sessionID))
+    const hold = (yield* queuePaused(db, sessionID)) || (yield* strictQueueHold(db, sessionID))
+    const next = plan(yield* pending(db, sessionID), scope, hold)
     if (next._tag === "Control") return undefined
     if (next._tag !== "Promote") return 0
     // A queued prompt runs with the model and reasoning it was admitted with: the session switches

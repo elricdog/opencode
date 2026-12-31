@@ -26,6 +26,7 @@ import { DialogToolDetails } from "@/settings/tools/detail-dialog"
 import { useSettings } from "@/settings/model"
 import { useCommand } from "@/shell/commands/command"
 import { refineMetadata, refineSettings, type RefineMode, type RefineSettings } from "./refine"
+import { queueMetadata, queueStrict } from "./queue-settings"
 import { PROMPT_HISTORY_SCOPES } from "./history/scope"
 import "./utilities.css"
 
@@ -53,6 +54,14 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
   const language = useLanguage()
   const command = useCommand()
   const roles = useSettings().roles
+  const sdk = useServerSDK()
+  const [info, setInfo] = createSignal<SessionInfo>()
+
+  const strict = createMemo(() => {
+    const current = info()
+
+    return current ? queueStrict(current.metadata) : true
+  })
 
   const open = (render: (sessionID: string) => JSX.Element) => {
     const sessionID = props.sessionID()
@@ -61,9 +70,40 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
     dialog.show(() => render(sessionID))
   }
 
+  // The queue option reads the session's metadata fresh every time the menu opens.
+  const refresh = () => {
+    const sessionID = props.sessionID()
+
+    if (!sessionID) return
+    sdk.api.session.get({ sessionID }).then(setInfo).catch(() => setInfo(undefined))
+  }
+
+  const setStrict = (strict: boolean) => {
+    const sessionID = props.sessionID()
+    const current = info()
+
+    if (!sessionID || !current) return
+    const metadata = queueMetadata(current.metadata, strict)
+    setInfo({ ...current, metadata })
+    sdk.api.session.update({ sessionID, metadata }).catch((cause: unknown) => {
+      showToast({
+        title: language.t("common.requestFailed"),
+        description: errorMessage(cause, language.t("common.requestFailed")),
+      })
+      refresh()
+    })
+  }
+
   return (
     <Show when={roles.enabled("composer.utilities")}>
-      <Menu placement="top-end" gutter={6} modal={false}>
+      <Menu
+        placement="top-end"
+        gutter={6}
+        modal={false}
+        onOpenChange={(open) => {
+          if (open) refresh()
+        }}
+      >
         <Menu.Trigger
           as={IconButton}
           type="button"
@@ -84,6 +124,9 @@ export function ComposerUtilities(props: { sessionID: Accessor<string | undefine
                 {language.t("composer.utilities.refine")}
               </Menu.Item>
             </Show>
+            <Menu.CheckboxItem checked={strict()} disabled={info() === undefined} onChange={setStrict}>
+              {language.t("composer.utilities.queueStrict")}
+            </Menu.CheckboxItem>
             <Show when={roles.enabled("composer.notepad")}>
               <Menu.Item onSelect={() => command.trigger("notepad.toggle")}>
                 {language.t("composer.utilities.notepad")}

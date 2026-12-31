@@ -2291,6 +2291,7 @@ export const dict = {
   "composer.utilities.tools": "Eines actives…",
   "composer.utilities.refine": "Prompts millorats…",
   "composer.utilities.history": "Historial de prompts…",
+  "composer.utilities.queueStrict": "La cua espera que el torn acabi",
   "composer.prompts": "Prompts desats",
   "composer.prompts.root": "Arrel",
   "composer.prompts.empty": "Encara no hi ha prompts desats",

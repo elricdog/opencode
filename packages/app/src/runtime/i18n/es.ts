@@ -2352,6 +2352,7 @@ export const dict = {
   "composer.utilities.tools": "Herramientas activas…",
   "composer.utilities.refine": "Prompts mejorados…",
   "composer.utilities.history": "Historial de prompts…",
+  "composer.utilities.queueStrict": "La cola espera a que el turno termine",
   "composer.prompts": "Prompts guardados",
   "composer.prompts.root": "Raíz",
   "composer.prompts.empty": "Aún no hay prompts guardados",

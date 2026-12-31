@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.80",
+    date: "2026-12-31",
+    notes: [
+      "Queued prompts wait for the turn to really finish: while a tool call is still pending or running, the queue stays parked instead of delivering into the pause - a Utilities menu checkbox (on by default) controls it per session, and Android sessions inherit the behavior",
+    ],
+  },
+  {
     version: "1.12.79",
     date: "2026-12-30",
     notes: [

@@ -586,6 +586,7 @@ export const dict = {
   "composer.utilities.refine": "Enhanced prompts…",
   "composer.utilities.notepad": "Notepad…",
   "composer.utilities.history": "Prompt history…",
+  "composer.utilities.queueStrict": "Queue waits for the turn to finish",
   "composer.prompts": "Saved prompts",
   "composer.prompts.root": "Root",
   "composer.prompts.empty": "No saved prompts yet",
