@@ -7,6 +7,39 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.12.80",
+    date: "2026-12-31",
+    notes: [
+      "Queued prompts wait for the turn to really finish: while a tool call is still pending or running, the queue stays parked instead of delivering into the pause - a Utilities menu checkbox (on by default) controls it per session, and Android sessions inherit the behavior",
+    ],
+  },
+  {
+    version: "1.12.79",
+    date: "2026-12-30",
+    notes: [
+      "Android’s New Project action creates a folder on the paired server and selects it without creating a session or initializing Git",
+    ],
+  },
+  {
+    version: "1.12.78",
+    date: "2026-12-29",
+    notes: [
+      "Stress Test settings now persist per server, and each slot and cycle uses an isolated context and cache affinity for more accurate prefill measurements",
+    ],
+  },
+  {
+    version: "1.12.77",
+    date: "2026-12-29",
+    notes: [
+      "Settings now includes a Stress Test page for concurrent provider and model requests, live latency and throughput metrics, cancellation, and recent results",
+    ],
+  },
+  {
+    version: "1.12.76",
+    date: "2026-12-25",
+    notes: ["A dot per sent prompt runs down the right edge of the session: hover a dot to preview the prompt and click it to jump to it"],
+  },
+  {
     version: "1.12.75",
     date: "2026-12-25",
     notes: [

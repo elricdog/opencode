@@ -1250,6 +1250,8 @@ export const dict = {
   "mcp.status.disabled": "Desactivat",
   "mcp.timedOut": "{{name}} ha trigat massa a respondre",
   "dialog.jump.title": "Salta al missatge",
+  "session.promptNav.label": "Prompts de la sessió",
+  "session.promptNav.goToPrompt": "Vés al prompt: {{prompt}}",
   "dialog.jump.description": "Trieu un missatge on saltar",
   "command.session.jumpToMessage.description": "Cerca les indicacions enviades en aquesta sessió",
   "command.session.email": "Envia la sessió per correu",
@@ -1541,6 +1543,9 @@ export const dict = {
   "sidebar.recent.group.project.none": "Sense projecte",
   "sidebar.recent.meta.attention": "Esperant",
   "sidebar.recent.meta.working": "Treballant",
+  "settings.experimental.row.promptRail.title": "Barra de prompts",
+  "settings.experimental.row.promptRail.description":
+    "Un punt per cada prompt enviat al costat dret de la sessió; passeu-hi el cursor per prévisualitzar-lo i feu clic per anar-hi",
   "settings.experimental.row.newTimeline.title": "Cronologia nova",
   "settings.experimental.row.newTimeline.description":
     "Una cronologia de sessió redissenyada que agrupa el que ha fet l'agent, amb una sola línia d'estat sota el torn",
@@ -2286,6 +2291,7 @@ export const dict = {
   "composer.utilities.tools": "Eines actives…",
   "composer.utilities.refine": "Prompts millorats…",
   "composer.utilities.history": "Historial de prompts…",
+  "composer.utilities.queueStrict": "La cua espera que el torn acabi",
   "composer.prompts": "Prompts desats",
   "composer.prompts.root": "Arrel",
   "composer.prompts.empty": "Encara no hi ha prompts desats",

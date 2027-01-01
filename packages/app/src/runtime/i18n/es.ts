@@ -1305,6 +1305,8 @@ export const dict = {
   "mcp.status.disabled": "Desactivado",
   "mcp.timedOut": "{{name}} tardó demasiado en responder",
   "dialog.jump.title": "Ir a un mensaje",
+  "session.promptNav.label": "Prompts de la sesión",
+  "session.promptNav.goToPrompt": "Ir al prompt: {{prompt}}",
   "dialog.jump.description": "Elige un mensaje al que ir",
   "command.session.jumpToMessage.description": "Buscar los prompts enviados en esta sesión",
   "command.session.email": "Enviar sesión por correo",
@@ -1599,6 +1601,9 @@ export const dict = {
   "sidebar.recent.group.project.none": "Sin proyecto",
   "sidebar.recent.meta.attention": "Esperando",
   "sidebar.recent.meta.working": "Trabajando",
+  "settings.experimental.row.promptRail.title": "Barra de prompts",
+  "settings.experimental.row.promptRail.description":
+    "Un punto por cada prompt enviado en el borde derecho de la sesión; pasa el cursor para previsualizarlo y haz clic para ir a él",
   "settings.experimental.row.newTimeline.title": "Nueva cronología",
   "settings.experimental.row.newTimeline.description":
     "Una cronología de sesión rediseñada que agrupa lo que hizo el agente, con una línea de estado bajo el turno",
@@ -2347,6 +2352,7 @@ export const dict = {
   "composer.utilities.tools": "Herramientas activas…",
   "composer.utilities.refine": "Prompts mejorados…",
   "composer.utilities.history": "Historial de prompts…",
+  "composer.utilities.queueStrict": "La cola espera a que el turno termine",
   "composer.prompts": "Prompts guardados",
   "composer.prompts.root": "Raíz",
   "composer.prompts.empty": "Aún no hay prompts guardados",

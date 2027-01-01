@@ -2418,3 +2418,18 @@ test("saved prompts reorder within their folder from the manager", async ({ page
   const menu = page.getByRole("menu")
   await expect(menu.locator('[role="menuitem"]')).toHaveText(["Alpha", "Gamma", "Beta", "Prompts Manager…"])
 })
+
+test("utilities menu toggles the queue strict option", async ({ page }) => {
+  await openSession(page, { name: "QueueStrict" })
+
+  await page.locator('[data-action="composer-utilities"]').click()
+  const checkbox = page.getByRole("menuitemcheckbox", { name: "Queue waits for the turn to finish" })
+  await expect(checkbox).toBeVisible()
+  // The option is on by default, once the session metadata has loaded.
+  await expect(checkbox).toHaveAttribute("aria-checked", "true")
+
+  const request = page.waitForRequest((req) => req.method() === "PATCH" && req.url().includes("/api/session/"))
+  await checkbox.click()
+  const update = await request
+  expect(update.postDataJSON().metadata.utilities.queue.strict).toBe(false)
+})
