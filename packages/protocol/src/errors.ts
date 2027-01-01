@@ -301,6 +301,15 @@ export class ShellNotFoundError extends Schema.TaggedError<ShellNotFoundError>()
   { httpApiStatus: 404 },
 ) {}
 
+export class StressTestNotFoundError extends Schema.TaggedError<StressTestNotFoundError>()(
+  "StressTestNotFoundError",
+  {
+    id: Schema.String,
+    message: Schema.String,
+  },
+  { httpApiStatus: 404 },
+) {}
+
 export class ModelNotFoundError extends Schema.TaggedError<ModelNotFoundError>()(
   "ModelNotFoundError",
   {

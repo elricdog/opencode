@@ -20,6 +20,7 @@ import { FileDiff } from "../src/file-diff.js"
 import { Money } from "../src/money.js"
 import { Skill } from "../src/skill.js"
 import { Shell } from "../src/shell.js"
+import { StressTest } from "../src/stress-test.js"
 import { Vcs } from "../src/vcs.js"
 import { Worktree } from "../src/worktree.js"
 import { PersistedRevert } from "../src/session-revert.js"
@@ -220,6 +221,11 @@ describe("contract hygiene", () => {
       SessionInbox.Compaction,
       SessionInbox.Move,
       SessionInbox.Info,
+      StressTest.Reasoning,
+      StressTest.Config,
+      StressTest.RequestResult,
+      StressTest.Summary,
+      StressTest.Run,
       Vcs.Branch,
       Vcs.Info,
     ].map((schema) => schema.ast.annotations?.identifier)

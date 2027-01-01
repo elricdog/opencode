@@ -415,6 +415,8 @@ export function createSessionTimelineInteraction(session: SessionModel, visible:
   })
 
   return {
+    /** The prompt the cursor last chose, for marking its dot in the prompt rail. */
+    activePromptID: createMemo(() => cursorMessageID(cursor.state())),
     actions: {
       navigateMessage,
       jumpToMessage: (id: string) => cursor.jump(id, "auto"),

@@ -137,6 +137,7 @@ impl Client {
     endpoint!(" `GET /api/fs/list` (`list`)", file_list, file_list_call, json, FileListOutput, input: FileListInput);
     endpoint!(" `GET /api/fs/find` (`find`)", file_find, file_find_call, json, FileFindOutput, input: FileFindInput);
     endpoint!(" `POST /api/experimental/fs/write` (`write`)", experimental_file_write, experimental_file_write_call, json, ExperimentalFileWriteOutput, input: ExperimentalFileWriteInput);
+    endpoint!(" `POST /api/experimental/fs/mkdir` (`mkdir`)", experimental_file_mkdir, experimental_file_mkdir_call, json, ExperimentalFileMkdirOutput, input: ExperimentalFileMkdirInput);
     endpoint!(" `POST /api/experimental/fs/watch` (`watch`)", experimental_file_watch, experimental_file_watch_call, empty, (), input: ExperimentalFileWatchInput);
     endpoint!(" `DELETE /api/experimental/fs/watch` (`unwatch`)", experimental_file_unwatch, experimental_file_unwatch_call, empty, (), input: ExperimentalFileUnwatchInput);
     endpoint!(" `GET /api/command` (`list`)", command_list, command_list_call, json, CommandListOutput, input: CommandListInput);
@@ -244,6 +245,16 @@ impl Client {
         experimental_space_reset_call,
         empty,
         ()
+    );
+    endpoint!(" `POST /api/experimental/stress-test/run` (`stressTest.run`)", experimental_stress_test_run, experimental_stress_test_run_call, data, ExperimentalStressTestRunOutput, input: ExperimentalStressTestRunInput);
+    endpoint!(" `GET /api/experimental/stress-test/run/:id` (`stressTest.get`)", experimental_stress_test_get, experimental_stress_test_get_call, data, ExperimentalStressTestGetOutput, input: ExperimentalStressTestGetInput);
+    endpoint!(" `POST /api/experimental/stress-test/run/:id/cancel` (`stressTest.cancel`)", experimental_stress_test_cancel, experimental_stress_test_cancel_call, empty, (), input: ExperimentalStressTestCancelInput);
+    endpoint!(
+        " `GET /api/experimental/stress-test/history` (`stressTest.history`)",
+        experimental_stress_test_history,
+        experimental_stress_test_history_call,
+        data,
+        ExperimentalStressTestHistoryOutput
     );
     endpoint!(" `GET /api/shell` (`list`)", shell_list, shell_list_call, json, ShellListOutput, input: ShellListInput);
     endpoint!(" `POST /api/shell` (`create`)", shell_create, shell_create_call, json, ShellCreateOutput, input: ShellCreateInput);

@@ -32,6 +32,13 @@ describe("settings route", () => {
     expect(parse(project)).toEqual(project)
   })
 
+  test("round trips the server-scoped stress test page", () => {
+    const view: SettingsView = { type: "root", tab: "stressTest", server: "wsl:Debian" }
+
+    expect(settingsViewUrl(view)).toBe("/settings?server=wsl%3ADebian&tab=stressTest")
+    expect(parse(view)).toEqual({ ...view, subtab: undefined })
+  })
+
   test("opens links to a server's old settings page on the flat pages with that server selected", () => {
     expect(parseSettingsView("?server=wsl%3ADebian")).toEqual({ type: "root", tab: "servers", server: "wsl:Debian" })
     expect(parseSettingsView("?server=wsl%3ADebian&tab=providers")).toEqual({

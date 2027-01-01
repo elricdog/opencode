@@ -8387,6 +8387,25 @@ pub struct ExperimentalFileWriteOutput {
     pub data: FileSystemWrite,
 }
 
+/// Input of `Client::experimental_file_mkdir`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalFileMkdirInput {
+    pub location: Option<LocationQueryInput>,
+    pub path: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct FileSystemDirectory {
+    pub path: AbsolutePath,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExperimentalFileMkdirOutput {
+    pub location: LocationPublicRef,
+    pub data: FileSystemDirectory,
+}
+
 /// Input of `Client::experimental_file_watch`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ExperimentalFileWatchInput {
@@ -13050,6 +13069,174 @@ pub struct ExperimentalSpaceUnsubscribeInput {
     pub spaces: Vec<SpaceName>,
 }
 
+string_type!(StressTestReasoning, "`StressTest.Reasoning`");
+
+/// Input of `Client::experimental_stress_test_run`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalStressTestRunInput {
+    pub model: ModelRef,
+    pub slots: i64,
+    pub context_tokens: i64,
+    pub cycles: i64,
+    pub reasoning: Option<StressTestReasoning>,
+    pub max_output_tokens: Option<i64>,
+    pub temperature: Option<f64>,
+}
+
+literal_enum! {
+StressTestRunStatus {
+    Running => "running",
+    Completed => "completed",
+    Cancelled => "cancelled",
+    Error => "error",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct StressTestConfig {
+    pub model: ModelRef,
+    pub slots: i64,
+    #[serde(rename = "contextTokens")]
+    pub context_tokens: i64,
+    pub cycles: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning: Option<StressTestReasoning>,
+    #[serde(rename = "maxOutputTokens", default, skip_serializing_if = "Option::is_none")]
+    pub max_output_tokens: Option<i64>,
+    #[serde(default, serialize_with = "crate::ser::option_number", skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+}
+
+literal_enum! {
+StressTestRequestResultStatus {
+    Completed => "completed",
+    Error => "error",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StressTestRequestResult {
+    pub cycle: i64,
+    pub slot: i64,
+    pub status: StressTestRequestResultStatus,
+    #[serde(rename = "totalMs", serialize_with = "crate::ser::number")]
+    pub total_ms: f64,
+    #[serde(
+        rename = "ttftMs",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ttft_ms: Option<f64>,
+    #[serde(
+        rename = "prefillTokensPerSecond",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub prefill_tokens_per_second: Option<f64>,
+    #[serde(
+        rename = "decodeTokensPerSecond",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub decode_tokens_per_second: Option<f64>,
+    #[serde(rename = "inputTokens", default, skip_serializing_if = "Option::is_none")]
+    pub input_tokens: Option<i64>,
+    #[serde(rename = "outputTokens", default, skip_serializing_if = "Option::is_none")]
+    pub output_tokens: Option<i64>,
+    #[serde(rename = "reasoningTokens", default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_tokens: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct StressTestSummary {
+    pub requests: i64,
+    pub succeeded: i64,
+    pub failed: i64,
+    #[serde(rename = "totalMs", serialize_with = "crate::ser::number")]
+    pub total_ms: f64,
+    #[serde(
+        rename = "averageTotalMs",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub average_total_ms: Option<f64>,
+    #[serde(
+        rename = "averageTtftMs",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub average_ttft_ms: Option<f64>,
+    #[serde(
+        rename = "averagePrefillTokensPerSecond",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub average_prefill_tokens_per_second: Option<f64>,
+    #[serde(
+        rename = "averageDecodeTokensPerSecond",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub average_decode_tokens_per_second: Option<f64>,
+    #[serde(rename = "inputTokens")]
+    pub input_tokens: i64,
+    #[serde(rename = "outputTokens")]
+    pub output_tokens: i64,
+    #[serde(rename = "reasoningTokens")]
+    pub reasoning_tokens: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StressTestRun {
+    pub id: String,
+    pub status: StressTestRunStatus,
+    pub config: StressTestConfig,
+    #[serde(rename = "createdAt", serialize_with = "crate::ser::number")]
+    pub created_at: f64,
+    #[serde(
+        rename = "finishedAt",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub finished_at: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub results: Vec<StressTestRequestResult>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<StressTestSummary>,
+}
+
+/// Output of `Client::experimental_stress_test_run`.
+pub type ExperimentalStressTestRunOutput = StressTestRun;
+
+/// Input of `Client::experimental_stress_test_get`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalStressTestGetInput {
+    pub id: String,
+}
+
+/// Output of `Client::experimental_stress_test_get`.
+pub type ExperimentalStressTestGetOutput = StressTestRun;
+
+/// Input of `Client::experimental_stress_test_cancel`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalStressTestCancelInput {
+    pub id: String,
+}
+
+/// Output of `Client::experimental_stress_test_history`.
+pub type ExperimentalStressTestHistoryOutput = Vec<StressTestRun>;
+
 /// Input of `Client::shell_list`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ShellListInput {
@@ -15357,6 +15544,18 @@ pub struct PushDeviceNotFoundError {
 
 impl crate::TaggedError for PushDeviceNotFoundError {
     const TAG: &'static str = "PushDeviceNotFoundError";
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct StressTestNotFoundError {
+    #[serde(rename = "_tag")]
+    pub tag: String,
+    pub id: String,
+    pub message: String,
+}
+
+impl crate::TaggedError for StressTestNotFoundError {
+    const TAG: &'static str = "StressTestNotFoundError";
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]

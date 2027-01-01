@@ -482,6 +482,36 @@ export type SpaceCursor = string
 
 export type SpaceEpoch = string
 
+export type StressTestReasoning = string
+
+export type StressTestRequestResult = {
+  cycle: number
+  slot: number
+  status: "completed" | "error"
+  totalMs: number
+  ttftMs?: number
+  prefillTokensPerSecond?: number
+  decodeTokensPerSecond?: number
+  inputTokens?: number
+  outputTokens?: number
+  reasoningTokens?: number
+  error?: string
+}
+
+export type StressTestSummary = {
+  requests: number
+  succeeded: number
+  failed: number
+  totalMs: number
+  averageTotalMs?: number
+  averageTtftMs?: number
+  averagePrefillTokensPerSecond?: number
+  averageDecodeTokensPerSecond?: number
+  inputTokens: number
+  outputTokens: number
+  reasoningTokens: number
+}
+
 export type ReferenceGitSource = { type: "git"; repository: string; branch?: string }
 
 export type VcsBranch = { current?: string; default?: string }
@@ -531,6 +561,8 @@ export type ToolCatalogModes = { build: boolean; plan: boolean }
 export type LocationPublicRef = { directory: AbsolutePath }
 
 export type FileSystemWrite = { path: AbsolutePath }
+
+export type FileSystemDirectory = { path: AbsolutePath }
 
 export type ReferenceLocalSource = { type: "local"; path: AbsolutePath }
 
@@ -1414,6 +1446,16 @@ export type SessionContextUsageWindow = {
   lastOutput: number
   lastReasoning: number
   model?: ModelRef
+}
+
+export type StressTestConfig = {
+  model: ModelRef
+  slots: number
+  contextTokens: number
+  cycles: number
+  reasoning?: StressTestReasoning
+  maxOutputTokens?: number
+  temperature?: number
 }
 
 export type ProviderSettings = {
@@ -2824,6 +2866,17 @@ export type SessionStatsInfo = {
   models: Array<SessionStatsModelUsage>
 }
 
+export type StressTestRun = {
+  id: string
+  status: "running" | "completed" | "cancelled" | "error"
+  config: StressTestConfig
+  createdAt: number
+  finishedAt?: number
+  error?: string
+  results: Array<StressTestRequestResult>
+  summary?: StressTestSummary
+}
+
 export type ProviderRequest = {
   settings: ProviderSettings
   headers: { [x: string]: string }
@@ -3965,6 +4018,14 @@ export type PushDeviceNotFoundError = {
 }
 export const isPushDeviceNotFoundError = (value: unknown): value is PushDeviceNotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "PushDeviceNotFoundError"
+
+export type StressTestNotFoundError = {
+  readonly _tag: "StressTestNotFoundError"
+  readonly id: string
+  readonly message: string
+}
+export const isStressTestNotFoundError = (value: unknown): value is StressTestNotFoundError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "StressTestNotFoundError"
 
 export type ShellNotFoundError = { readonly _tag: "ShellNotFoundError"; readonly id: string; readonly message: string }
 export const isShellNotFoundError = (value: unknown): value is ShellNotFoundError =>
@@ -5124,6 +5185,14 @@ export type ExperimentalFileWriteInput = {
 
 export type ExperimentalFileWriteOutput = { location: LocationPublicRef; data: FileSystemWrite }
 
+export type ExperimentalFileMkdirInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly path: string
+  readonly name: string
+}
+
+export type ExperimentalFileMkdirOutput = { location: LocationPublicRef; data: FileSystemDirectory }
+
 export type ExperimentalFileWatchInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
@@ -5934,6 +6003,28 @@ export type ExperimentalSpaceUnsubscribeInput = { readonly stream: string; reado
 export type ExperimentalSpaceUnsubscribeOutput = void
 
 export type ExperimentalSpaceResetOutput = void
+
+export type ExperimentalStressTestRunInput = {
+  readonly model: { readonly id: string; readonly providerID: string; readonly variant?: string }
+  readonly slots: number
+  readonly contextTokens: number
+  readonly cycles: number
+  readonly reasoning?: string | undefined
+  readonly maxOutputTokens?: number | undefined
+  readonly temperature?: number | undefined
+}
+
+export type ExperimentalStressTestRunOutput = { data: StressTestRun }["data"]
+
+export type ExperimentalStressTestGetInput = { readonly id: string }
+
+export type ExperimentalStressTestGetOutput = { data: StressTestRun }["data"]
+
+export type ExperimentalStressTestCancelInput = { readonly id: string }
+
+export type ExperimentalStressTestCancelOutput = void
+
+export type ExperimentalStressTestHistoryOutput = { data: Array<StressTestRun> }["data"]
 
 export type ShellListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 

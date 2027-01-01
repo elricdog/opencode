@@ -165,6 +165,13 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
   },
   {
     tab: "experimental",
+    label: "settings.experimental.row.promptRail.title",
+    target: "settings-prompt-rail",
+    description: "settings.experimental.row.promptRail.description",
+    keywords: "prompt rail dots navigation jump session prompts timeline",
+  },
+  {
+    tab: "experimental",
     label: "settings.experimental.row.newCodeModeTimeline.title",
     target: "settings-new-code-mode-timeline",
     description: "settings.experimental.row.newCodeModeTimeline.description",
@@ -439,6 +446,11 @@ export const serverSettings: Entry<SettingsServerTab | "servers">[] = [
   },
   { tab: "secrets", label: "settings.secrets.title", keywords: "env environment api key secret token" },
   { tab: "extensions", label: "settings.tab.extensions" },
+  {
+    tab: "stressTest",
+    label: "settings.tab.stressTest",
+    keywords: "stress test load model provider variant reasoning latency throughput tokens",
+  },
   {
     tab: "extensions",
     subtab: "mcps",

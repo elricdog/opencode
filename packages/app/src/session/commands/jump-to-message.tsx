@@ -10,8 +10,9 @@ import { getRelativeTime } from "@/shell/time"
 import "@/shell/commands/dialog.css"
 import "@/shell/palette-menu.css"
 import "@/shell/search-list.css"
+import type { PromptPreview } from "@/session/prompt-preview"
 
-export type JumpPrompt = { id: string; text: string; created: number }
+export type JumpPrompt = PromptPreview
 
 export function JumpToMessage(props: {
   prompts: JumpPrompt[]

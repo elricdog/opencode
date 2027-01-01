@@ -2,8 +2,11 @@ import { Environment } from "@opencode/core/environment/index"
 import { FileSystem } from "@opencode/core/filesystem"
 import { FileWatch } from "@opencode/core/filesystem/file-watch"
 import { Location } from "@opencode/core/location"
-import { RelativePath } from "@opencode/core/schema"
-import { FileNotFoundError, ServiceUnavailableError } from "@opencode/protocol/errors"
+import { NotSent, Unknown } from "@opencode/core/machine/driver"
+import { AbsolutePath, RelativePath } from "@opencode/core/schema"
+import { Workspace } from "@opencode/core/workspace"
+import { WorkspaceDriver } from "@opencode/core/workspace/driver"
+import { ConflictError, FileNotFoundError, ForbiddenError, InvalidRequestError, ServiceUnavailableError } from "@opencode/protocol/errors"
 import { Effect, Option, Stream } from "effect"
 import { type HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
@@ -65,6 +68,32 @@ export const FileSystemHandler = HttpApiBuilder.group(Api, "server.fs", (handler
           }),
         ),
       )
+      .handle("fs.mkdir", (ctx) =>
+        response(
+          Effect.gen(function* () {
+            const environment = yield* Environment.Service
+            const location = yield* Location.Service
+            if (!environment.available) {
+              return yield* new ServiceUnavailableError({
+                service: "filesystem",
+                message: "Filesystem is not available in this environment",
+              })
+            }
+            if (!ctx.query.path.trim() || ctx.query.path.includes("\0")) {
+              return yield* new InvalidRequestError({ message: "Invalid parent directory", field: "path" })
+            }
+            if (!isDirectoryName(ctx.query.name, environment.path.sep === "\\")) {
+              return yield* new InvalidRequestError({ message: "Invalid directory name", field: "name" })
+            }
+            const parent = environment.path.resolve(location.directory, ctx.query.path)
+            const target = environment.path.join(parent, ctx.query.name)
+            yield* environment.files.mkdir(target).pipe(
+              Effect.catchTag("Environment.Failed", (error) => Effect.fail(mkdirFailure(error, target))),
+            )
+            return FileSystem.Directory.make({ path: AbsolutePath.make(target) })
+          }),
+        )
+      )
       .handle("fs.watch", (ctx) =>
         Effect.gen(function* () {
           const environment = yield* Environment.Service
@@ -108,6 +137,36 @@ export const FileSystemHandler = HttpApiBuilder.group(Api, "server.fs", (handler
       )
   }),
 )
+
+export function mkdirFailure(error: Environment.Failed, target: string) {
+  const cause = error.cause
+  const reason = cause instanceof Error ? cause.message : String(cause)
+  if (
+    error.transient ||
+    cause instanceof NotSent ||
+    cause instanceof Unknown ||
+    cause instanceof WorkspaceDriver.Error ||
+    cause instanceof WorkspaceDriver.ProviderNotFound ||
+    cause instanceof Workspace.NotFound
+  ) {
+    return new ServiceUnavailableError({ message: reason || error.message, service: "filesystem" })
+  }
+  const code =
+    cause !== null && typeof cause === "object" && "code" in cause && typeof cause.code === "string" ? cause.code : undefined
+  if (code === "EACCES" || code === "EPERM" || /EACCES|EPERM|permission denied|access is denied/i.test(reason)) {
+    return new ForbiddenError({ message: reason })
+  }
+  return new ConflictError({ message: reason || "Could not create directory", resource: target })
+}
+
+function isDirectoryName(name: string, windows: boolean) {
+  if (name.length === 0 || name === "." || name === ".." || name.includes("/")) return false
+  if ([...name].some((char) => char < " " || char === "\u007f")) return false
+  if (!windows) return true
+  if (/[\\<>:"|?*]/.test(name) || name.trim() !== name || name.endsWith(".")) return false
+  const stem = name.split(".")[0].toUpperCase()
+  return !["CON", "PRN", "AUX", "NUL"].includes(stem) && !/^(COM|LPT)[1-9]$/.test(stem)
+}
 
 const serviceUnavailable = (error: FileSystem.UnavailableError) =>
   new ServiceUnavailableError({ message: error.message, service: "filesystem" })

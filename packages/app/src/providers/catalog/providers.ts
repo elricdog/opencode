@@ -2,7 +2,7 @@ import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { normalizeProviderList } from "@/runtime/server/global-sync/utils"
 import { Iterable, pipe } from "effect"
-import { createEffect, createMemo, onCleanup, type Accessor } from "solid-js"
+import { createEffect, createMemo, createSignal, onCleanup, untrack, type Accessor } from "solid-js"
 import type { ProviderListResponse } from "@/runtime/server/types"
 import { useIntegrations } from "./integrations"
 import { popularProviders } from "./order"
@@ -24,19 +24,50 @@ export function useProviders(directory: Accessor<string | undefined>) {
     return dir ? { directory: dir } : undefined
   }
 
+  const [loadState, setLoadState] = createSignal<
+    { readonly type: "loading" } | { readonly type: "ready" } | { readonly type: "error"; readonly error: unknown }
+  >({ type: "loading" })
+
+  let stopRetry: (() => void) | undefined
+
+  let loadAttempt = 0
+
+  const load = async (ref: ReturnType<typeof location>) => {
+    if (!ref) await data.location.syncInfo()
+    const resolved = ref ?? data.location.default()
+    await Promise.all([data.location.provider.sync(resolved), data.location.model.sync(resolved)])
+  }
+
+  const start = () => {
+    const attempt = ++loadAttempt
+    const ref = location()
+
+    stopRetry?.()
+    setLoadState({ type: "loading" })
+    stopRetry = retryCatalog({
+      connected: () => sdk.connection.status() === "connected",
+      load: async () => {
+        try {
+          await load(ref)
+
+          if (attempt === loadAttempt) setLoadState({ type: "ready" })
+        } catch (error) {
+          if (attempt === loadAttempt) setLoadState({ type: "error", error })
+          throw error
+        }
+      },
+    })
+  }
+
   createEffect(() => {
     if (sdk.connection.status() !== "connected") return
-    const ref = location()
-    onCleanup(
-      retryCatalog({
-        connected: () => sdk.connection.status() === "connected",
-        load: async () => {
-          if (!ref) await data.location.syncInfo()
-          const resolved = ref ?? data.location.default()
-          await Promise.all([data.location.provider.sync(resolved), data.location.model.sync(resolved)])
-        },
-      }),
-    )
+    location()
+    untrack(start)
+    onCleanup(() => {
+      loadAttempt++
+      stopRetry?.()
+      stopRetry = undefined
+    })
   })
   const integrations = useIntegrations(directory)
 
@@ -58,6 +89,12 @@ export function useProviders(directory: Accessor<string | undefined>) {
 
   return {
     ready,
+    state: loadState,
+    retry: () => {
+      if (sdk.connection.status() !== "connected") return
+
+      untrack(start)
+    },
     all: () => providers().all,
     default: () => providers().default,
     // V2 servers list only available providers, so the connectable catalog

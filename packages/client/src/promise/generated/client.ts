@@ -219,6 +219,8 @@ import type {
   FileFindOutput,
   ExperimentalFileWriteInput,
   ExperimentalFileWriteOutput,
+  ExperimentalFileMkdirInput,
+  ExperimentalFileMkdirOutput,
   ExperimentalFileWatchInput,
   ExperimentalFileWatchOutput,
   ExperimentalFileUnwatchInput,
@@ -381,6 +383,13 @@ import type {
   ExperimentalSpaceUnsubscribeInput,
   ExperimentalSpaceUnsubscribeOutput,
   ExperimentalSpaceResetOutput,
+  ExperimentalStressTestRunInput,
+  ExperimentalStressTestRunOutput,
+  ExperimentalStressTestGetInput,
+  ExperimentalStressTestGetOutput,
+  ExperimentalStressTestCancelInput,
+  ExperimentalStressTestCancelOutput,
+  ExperimentalStressTestHistoryOutput,
   ShellListInput,
   ShellListOutput,
   ShellCreateInput,
@@ -1611,6 +1620,18 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        mkdir: (input: ExperimentalFileMkdirInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalFileMkdirOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/fs/mkdir`,
+              query: { location: input["location"], path: input["path"], name: input["name"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 403, 404, 409, 503],
+              empty: false,
+            },
+            requestOptions,
+          ),
         watch: (input: ExperimentalFileWatchInput, requestOptions?: RequestOptions) =>
           request<ExperimentalFileWatchOutput>(
             {
@@ -2621,6 +2642,61 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+      },
+      stressTest: {
+        run: (input: ExperimentalStressTestRunInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalStressTestRunOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/stress-test/run`,
+              body: {
+                model: input["model"],
+                slots: input["slots"],
+                contextTokens: input["contextTokens"],
+                cycles: input["cycles"],
+                reasoning: input["reasoning"],
+                maxOutputTokens: input["maxOutputTokens"],
+                temperature: input["temperature"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        get: (input: ExperimentalStressTestGetInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalStressTestGetOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/stress-test/run/${encodeURIComponent(input.id)}`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        cancel: (input: ExperimentalStressTestCancelInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalStressTestCancelOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/stress-test/run/${encodeURIComponent(input.id)}/cancel`,
+              successStatus: 204,
+              declaredStatuses: [400, 401, 404],
+              empty: true,
+            },
+            requestOptions,
+          ),
+        history: (requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalStressTestHistoryOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/stress-test/history`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 503],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
       },
       migration: {
         v1: {

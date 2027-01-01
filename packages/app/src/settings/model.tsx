@@ -163,6 +163,8 @@ const generalSchema = Persistence.struct({
   modelPresets: Persistence.optional(Schema.Literals(MODEL_PRESET_STYLES)),
   // The redesigned session timeline, off until it ships.
   newTimeline: Persistence.optional(Schema.Boolean),
+  // One dot per sent prompt down the right edge of the session, on by default.
+  promptRail: Persistence.optional(Schema.Boolean),
   // Flatten Code Mode scripts into native rows in the New timeline, off until it ships.
   newCodeModeTimeline: Persistence.optional(Schema.Boolean),
   // Dedicated Settings → Roles page for assigning models to subagents and background tasks.
@@ -633,6 +635,10 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         newTimeline: withFallback(() => store.general?.newTimeline, false),
         setNewTimeline(value: boolean) {
           setStore("general", "newTimeline", value)
+        },
+        promptRail: withFallback(() => store.general?.promptRail, true),
+        setPromptRail(value: boolean) {
+          setStore("general", "promptRail", value)
         },
         newCodeModeTimeline: withFallback(() => store.general?.newCodeModeTimeline, false),
         setNewCodeModeTimeline(value: boolean) {

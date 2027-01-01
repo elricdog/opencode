@@ -38,6 +38,18 @@ describe("settings search index", () => {
     expect(single.view).toEqual({ type: "root", tab: "models", target: undefined, subtab: undefined })
   })
 
+  test("indexes the stress test page for the selected server", () => {
+    const result = rankSettings("stress test", index()).find((item) => item.view.tab === "stressTest")
+
+    expect(result?.view).toEqual({
+      type: "root",
+      server: "local",
+      tab: "stressTest",
+      target: undefined,
+      subtab: undefined,
+    })
+  })
+
   test("keeps unavailable servers discoverable without advertising unloaded settings", () => {
     const items = index({ servers: [{ ...servers[0], connected: false }] })
     expect(items.filter((item) => item.server).map((item) => item.id)).toEqual(["server:local"])

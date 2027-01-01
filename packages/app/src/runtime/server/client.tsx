@@ -1,7 +1,7 @@
 import type { OpenCodeEvent } from "@opencode/client/promise"
 import { createClientConnection, type ClientConnectionStatus } from "@opencode/client/solid"
 import { createGlobalEmitter } from "@solid-primitives/event-bus"
-import { type Accessor, createEffect, on, onCleanup } from "solid-js"
+import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-js"
 import { createApiForServer, type ServerApi } from "@/runtime/server/api"
 import { createMediaCache, type MediaCache } from "@/runtime/server/media"
 import { createToolFileCache, type ToolFileCache } from "@/runtime/server/tool-file"
@@ -69,6 +69,8 @@ type ServerSDKBase = {
   /** The connection the API currently uses, which a managed server's reconnect may replace. */
   http: ServerConnection.HttpBase
   api: ServerApi
+  /** Increments whenever the transport replaces its API client. */
+  revision: Accessor<number>
   media: MediaCache
   toolFiles: ToolFileCache
   connection: {
@@ -188,6 +190,7 @@ function createServerSdkContextBase(server: ServerConnection.Any, scope: ServerS
     get api() {
       return transport.api
     },
+    revision: transport.revision,
     media,
     toolFiles,
     connection,
@@ -232,6 +235,8 @@ export interface ServerTransport {
   readonly http: ServerConnection.HttpBase
   /** The current API client. */
   readonly api: ServerApi
+  /** Reactive identity revision, incremented when the API client is replaced. */
+  readonly revision: Accessor<number>
   /** Cancels every queued and in-flight request; later requests reject at once. */
   dispose(): void
 }
@@ -254,11 +259,13 @@ export function createServerTransport(input: {
   }
 
   const state = { current: build(input.http) }
+  const [revision, setRevision] = createSignal(0)
 
   return {
     update(http: ServerConnection.HttpBase) {
       if (sameEndpoint(http, state.current.http)) return state.current.api
       state.current = build(http)
+      setRevision((value) => value + 1)
 
       return state.current.api
     },
@@ -271,6 +278,7 @@ export function createServerTransport(input: {
     get api() {
       return state.current.api
     },
+    revision,
     dispose: queue.dispose,
   }
 }

@@ -1398,6 +1398,18 @@ pub fn experimental_file_write(input: &ExperimentalFileWriteInput) -> Call<Exper
     call
 }
 
+/// `POST /api/experimental/fs/mkdir` (`mkdir`)
+pub fn experimental_file_mkdir(input: &ExperimentalFileMkdirInput) -> Call<ExperimentalFileMkdirOutput> {
+    let mut call =
+        Call::new("POST", "/api/experimental/fs/mkdir".to_owned(), Reply::Json, 200, &[400, 401, 403, 404, 409, 503]);
+    if let Some(value) = &input.location {
+        call.query("location", value);
+    }
+    call.query("path", &input.path);
+    call.query("name", &input.name);
+    call
+}
+
 /// `POST /api/experimental/fs/watch` (`watch`)
 pub fn experimental_file_watch(input: &ExperimentalFileWatchInput) -> Call<()> {
     let mut call = Call::new("POST", "/api/experimental/fs/watch".to_owned(), Reply::Empty, 204, &[400, 401, 404, 503]);
@@ -2250,6 +2262,46 @@ pub fn experimental_space_unsubscribe(input: &ExperimentalSpaceUnsubscribeInput)
 /// `POST /api/experimental/space/reset` (`space.reset`)
 pub fn experimental_space_reset() -> Call<()> {
     Call::new("POST", "/api/experimental/space/reset".to_owned(), Reply::Empty, 204, &[400, 401])
+}
+
+/// `POST /api/experimental/stress-test/run` (`stressTest.run`)
+pub fn experimental_stress_test_run(input: &ExperimentalStressTestRunInput) -> Call<ExperimentalStressTestRunOutput> {
+    let mut call =
+        Call::new("POST", "/api/experimental/stress-test/run".to_owned(), Reply::Data, 200, &[400, 401, 404, 503]);
+    call.object();
+    call.field("model", &input.model);
+    call.field("slots", &input.slots);
+    call.field("contextTokens", &input.context_tokens);
+    call.field("cycles", &input.cycles);
+    if let Some(value) = &input.reasoning {
+        call.field("reasoning", value);
+    }
+    if let Some(value) = &input.max_output_tokens {
+        call.field("maxOutputTokens", value);
+    }
+    if let Some(value) = &input.temperature {
+        call.field("temperature", value);
+    }
+    call
+}
+
+/// `GET /api/experimental/stress-test/run/:id` (`stressTest.get`)
+pub fn experimental_stress_test_get(input: &ExperimentalStressTestGetInput) -> Call<ExperimentalStressTestGetOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Data, 200, &[400, 401, 404]);
+    call.path = format!("/api/experimental/stress-test/run/{}", call.param(&input.id));
+    call
+}
+
+/// `POST /api/experimental/stress-test/run/:id/cancel` (`stressTest.cancel`)
+pub fn experimental_stress_test_cancel(input: &ExperimentalStressTestCancelInput) -> Call<()> {
+    let mut call = Call::new("POST", String::new(), Reply::Empty, 204, &[400, 401, 404]);
+    call.path = format!("/api/experimental/stress-test/run/{}/cancel", call.param(&input.id));
+    call
+}
+
+/// `GET /api/experimental/stress-test/history` (`stressTest.history`)
+pub fn experimental_stress_test_history() -> Call<ExperimentalStressTestHistoryOutput> {
+    Call::new("GET", "/api/experimental/stress-test/history".to_owned(), Reply::Data, 200, &[400, 401, 404, 503])
 }
 
 /// `GET /api/shell` (`list`)
@@ -3267,6 +3319,14 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
             .cast())
         })()),
         "experimental.file.write" => Some(Err("a byte body".to_owned())),
+        "experimental.file.mkdir" => Some((|| {
+            Ok(experimental_file_mkdir(&ExperimentalFileMkdirInput {
+                location: field(input, "location")?,
+                path: field(input, "path")?,
+                name: field(input, "name")?,
+            })
+            .cast())
+        })()),
         "experimental.file.watch" => Some((|| {
             Ok(experimental_file_watch(&ExperimentalFileWatchInput {
                 location: field(input, "location")?,
@@ -3707,6 +3767,25 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
             .cast())
         })()),
         "experimental.space.reset" => Some((|| Ok(experimental_space_reset().cast()))()),
+        "experimental.stressTest.run" => Some((|| {
+            Ok(experimental_stress_test_run(&ExperimentalStressTestRunInput {
+                model: field(input, "model")?,
+                slots: field(input, "slots")?,
+                context_tokens: field(input, "contextTokens")?,
+                cycles: field(input, "cycles")?,
+                reasoning: field(input, "reasoning")?,
+                max_output_tokens: field(input, "maxOutputTokens")?,
+                temperature: field(input, "temperature")?,
+            })
+            .cast())
+        })()),
+        "experimental.stressTest.get" => Some((|| {
+            Ok(experimental_stress_test_get(&ExperimentalStressTestGetInput { id: field(input, "id")? }).cast())
+        })()),
+        "experimental.stressTest.cancel" => Some((|| {
+            Ok(experimental_stress_test_cancel(&ExperimentalStressTestCancelInput { id: field(input, "id")? }).cast())
+        })()),
+        "experimental.stressTest.history" => Some((|| Ok(experimental_stress_test_history().cast()))()),
         "shell.list" => Some((|| Ok(shell_list(&ShellListInput { location: field(input, "location")? }).cast()))()),
         "shell.create" => Some((|| {
             Ok(shell_create(&ShellCreateInput {

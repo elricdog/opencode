@@ -2182,6 +2182,16 @@ export interface FileApi<E = never> {
   readonly unwatch: ExperimentalFileUnwatchOperation<E>
 }
 
+export type ExperimentalFileMkdirInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly path: string
+  readonly name: string
+}
+export type ExperimentalFileMkdirOutput = { readonly location: Location.PublicRef; readonly data: FileSystem.Directory }
+export type ExperimentalFileMkdirOperation<E = never> = (
+  input: ExperimentalFileMkdirInput,
+) => Effect.Effect<ExperimentalFileMkdirOutput, E>
+
 export type ExperimentalFileWatchInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
@@ -2201,6 +2211,7 @@ export type ExperimentalFileUnwatchOperation<E = never> = (
 ) => Effect.Effect<ExperimentalFileUnwatchOutput, E>
 
 export interface ExperimentalFileApi<E = never> {
+  readonly mkdir: ExperimentalFileMkdirOperation<E>
   readonly watch: ExperimentalFileWatchOperation<E>
   readonly unwatch: ExperimentalFileUnwatchOperation<E>
 }
@@ -3260,6 +3271,167 @@ export type ExperimentalSpaceUnsubscribeOperation<E = never> = (
 export type ExperimentalSpaceResetOutput = void
 export type ExperimentalSpaceResetOperation<E = never> = () => Effect.Effect<ExperimentalSpaceResetOutput, E>
 
+export type ExperimentalStressTestRunInput = {
+  readonly model: Model.Ref
+  readonly slots: number
+  readonly contextTokens: number
+  readonly cycles: number
+  readonly reasoning?: string | undefined
+  readonly maxOutputTokens?: number | undefined
+  readonly temperature?: number | undefined
+}
+export type ExperimentalStressTestRunOutput = {
+  readonly id: string
+  readonly status: "running" | "completed" | "cancelled" | "error"
+  readonly config: {
+    readonly model: Model.Ref
+    readonly slots: number
+    readonly contextTokens: number
+    readonly cycles: number
+    readonly reasoning?: string | undefined
+    readonly maxOutputTokens?: number | undefined
+    readonly temperature?: number | undefined
+  }
+  readonly createdAt: number
+  readonly finishedAt?: number | undefined
+  readonly error?: string | undefined
+  readonly results: ReadonlyArray<{
+    readonly cycle: number
+    readonly slot: number
+    readonly status: "completed" | "error"
+    readonly totalMs: number
+    readonly ttftMs?: number | undefined
+    readonly prefillTokensPerSecond?: number | undefined
+    readonly decodeTokensPerSecond?: number | undefined
+    readonly inputTokens?: number | undefined
+    readonly outputTokens?: number | undefined
+    readonly reasoningTokens?: number | undefined
+    readonly error?: string | undefined
+  }>
+  readonly summary?:
+    | {
+        readonly requests: number
+        readonly succeeded: number
+        readonly failed: number
+        readonly totalMs: number
+        readonly averageTotalMs?: number | undefined
+        readonly averageTtftMs?: number | undefined
+        readonly averagePrefillTokensPerSecond?: number | undefined
+        readonly averageDecodeTokensPerSecond?: number | undefined
+        readonly inputTokens: number
+        readonly outputTokens: number
+        readonly reasoningTokens: number
+      }
+    | undefined
+}
+export type ExperimentalStressTestRunOperation<E = never> = (
+  input: ExperimentalStressTestRunInput,
+) => Effect.Effect<ExperimentalStressTestRunOutput, E>
+
+export type ExperimentalStressTestGetInput = { readonly id: string }
+export type ExperimentalStressTestGetOutput = {
+  readonly id: string
+  readonly status: "running" | "completed" | "cancelled" | "error"
+  readonly config: {
+    readonly model: Model.Ref
+    readonly slots: number
+    readonly contextTokens: number
+    readonly cycles: number
+    readonly reasoning?: string | undefined
+    readonly maxOutputTokens?: number | undefined
+    readonly temperature?: number | undefined
+  }
+  readonly createdAt: number
+  readonly finishedAt?: number | undefined
+  readonly error?: string | undefined
+  readonly results: ReadonlyArray<{
+    readonly cycle: number
+    readonly slot: number
+    readonly status: "completed" | "error"
+    readonly totalMs: number
+    readonly ttftMs?: number | undefined
+    readonly prefillTokensPerSecond?: number | undefined
+    readonly decodeTokensPerSecond?: number | undefined
+    readonly inputTokens?: number | undefined
+    readonly outputTokens?: number | undefined
+    readonly reasoningTokens?: number | undefined
+    readonly error?: string | undefined
+  }>
+  readonly summary?:
+    | {
+        readonly requests: number
+        readonly succeeded: number
+        readonly failed: number
+        readonly totalMs: number
+        readonly averageTotalMs?: number | undefined
+        readonly averageTtftMs?: number | undefined
+        readonly averagePrefillTokensPerSecond?: number | undefined
+        readonly averageDecodeTokensPerSecond?: number | undefined
+        readonly inputTokens: number
+        readonly outputTokens: number
+        readonly reasoningTokens: number
+      }
+    | undefined
+}
+export type ExperimentalStressTestGetOperation<E = never> = (
+  input: ExperimentalStressTestGetInput,
+) => Effect.Effect<ExperimentalStressTestGetOutput, E>
+
+export type ExperimentalStressTestCancelInput = { readonly id: string }
+export type ExperimentalStressTestCancelOutput = void
+export type ExperimentalStressTestCancelOperation<E = never> = (
+  input: ExperimentalStressTestCancelInput,
+) => Effect.Effect<ExperimentalStressTestCancelOutput, E>
+
+export type ExperimentalStressTestHistoryOutput = ReadonlyArray<{
+  readonly id: string
+  readonly status: "running" | "completed" | "cancelled" | "error"
+  readonly config: {
+    readonly model: Model.Ref
+    readonly slots: number
+    readonly contextTokens: number
+    readonly cycles: number
+    readonly reasoning?: string | undefined
+    readonly maxOutputTokens?: number | undefined
+    readonly temperature?: number | undefined
+  }
+  readonly createdAt: number
+  readonly finishedAt?: number | undefined
+  readonly error?: string | undefined
+  readonly results: ReadonlyArray<{
+    readonly cycle: number
+    readonly slot: number
+    readonly status: "completed" | "error"
+    readonly totalMs: number
+    readonly ttftMs?: number | undefined
+    readonly prefillTokensPerSecond?: number | undefined
+    readonly decodeTokensPerSecond?: number | undefined
+    readonly inputTokens?: number | undefined
+    readonly outputTokens?: number | undefined
+    readonly reasoningTokens?: number | undefined
+    readonly error?: string | undefined
+  }>
+  readonly summary?:
+    | {
+        readonly requests: number
+        readonly succeeded: number
+        readonly failed: number
+        readonly totalMs: number
+        readonly averageTotalMs?: number | undefined
+        readonly averageTtftMs?: number | undefined
+        readonly averagePrefillTokensPerSecond?: number | undefined
+        readonly averageDecodeTokensPerSecond?: number | undefined
+        readonly inputTokens: number
+        readonly outputTokens: number
+        readonly reasoningTokens: number
+      }
+    | undefined
+}>
+export type ExperimentalStressTestHistoryOperation<E = never> = () => Effect.Effect<
+  ExperimentalStressTestHistoryOutput,
+  E
+>
+
 export interface ExperimentalApi<E = never> {
   readonly persistentPty: {
     readonly read: ExperimentalPersistentPtyReadOperation<E>
@@ -3357,6 +3529,12 @@ export interface ExperimentalApi<E = never> {
     readonly subscribe: ExperimentalSpaceSubscribeOperation<E>
     readonly unsubscribe: ExperimentalSpaceUnsubscribeOperation<E>
     readonly reset: ExperimentalSpaceResetOperation<E>
+  }
+  readonly stressTest: {
+    readonly run: ExperimentalStressTestRunOperation<E>
+    readonly get: ExperimentalStressTestGetOperation<E>
+    readonly cancel: ExperimentalStressTestCancelOperation<E>
+    readonly history: ExperimentalStressTestHistoryOperation<E>
   }
 }
 

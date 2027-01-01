@@ -76,6 +76,7 @@ test("settings has its own route and returns through app history", async ({ page
     "Worktrees",
     "Server",
     "Experimental",
+    "Stress Test",
     "About",
   ])
   await expect(settings.getByRole("tab", { name: "Preferences", exact: true })).toHaveAttribute("aria-selected", "true")

@@ -1,6 +1,6 @@
 export * as FileSystem from "./filesystem.js"
 
-import { Entry, FileSystem, FindInput, Write } from "@opencode/schema/filesystem"
+import { Directory, Entry, FileSystem, FindInput, Write } from "@opencode/schema/filesystem"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Context, Effect, Layer, Option, PlatformError, Schema, Stream } from "effect"
@@ -63,7 +63,7 @@ export interface ListInput {
   readonly path?: string
 }
 
-export { FindInput, Write }
+export { Directory, FindInput, Write }
 
 export const DEFAULT_SEARCH_LIMIT = 100
 export const DEFAULT_SEARCH_TIMEOUT_MS = 30_000

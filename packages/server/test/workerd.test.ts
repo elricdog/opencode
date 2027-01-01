@@ -107,6 +107,7 @@ it.live("answers 503 for filesystem and pty routes on a bare workerd location", 
       "unavailable",
       "application/octet-stream",
     )
+    yield* expectUnavailable("filesystem", "POST", "/api/experimental/fs/mkdir?location[directory]=/&path=/&name=out")
     yield* expectUnavailable("pty", "POST", "/api/pty?location[directory]=/", "{}")
   }),
 )

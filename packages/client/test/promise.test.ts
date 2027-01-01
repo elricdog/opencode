@@ -93,7 +93,7 @@ test("exposes every standard HTTP API group", () => {
   expect(Object.keys(client.experimental.usage)).toEqual(["limits"])
   expect(Object.keys(client.experimental.mcp)).toEqual(["add", "remove", "connect", "disconnect", "app", "client"])
   expect(Object.keys(client.experimental.integration.wellknown)).toEqual(["add"])
-  expect(Object.keys(client.experimental.file)).toEqual(["write", "watch", "unwatch"])
+  expect(Object.keys(client.experimental.file)).toEqual(["write", "mkdir", "watch", "unwatch"])
   expect(Object.keys(client.experimental.media)).toEqual(["get"])
   expect(Object.keys(client.experimental.browser)).toEqual(["tunnel"])
   expect(Object.keys(client.experimental.automation)).toEqual([
@@ -107,6 +107,33 @@ test("exposes every standard HTTP API group", () => {
     "delete",
   ])
   expect(client.experimental.persistentPty.read).toBeFunction()
+})
+
+test("mkdir sends separate path and name query values", async () => {
+  let request: Request | undefined
+  const client = OpenCode.make({
+    baseUrl: "http://localhost:3000",
+    fetch: async (input, init) => {
+      request = input instanceof Request ? input : new Request(input, init)
+      return Response.json({
+        location: { directory: "/work/current" },
+        data: { path: "/work/new project" },
+      })
+    },
+  })
+
+  const result = await client.experimental.file.mkdir({
+    location: { directory: "/work/current" },
+    path: "/work",
+    name: "new project",
+  })
+  expect(result.data.path).toBe("/work/new project")
+  expect(request?.method).toBe("POST")
+  const url = new URL(request!.url)
+  expect(url.pathname).toBe("/api/experimental/fs/mkdir")
+  expect(url.searchParams.get("location[directory]")).toBe("/work/current")
+  expect(url.searchParams.get("path")).toBe("/work")
+  expect(url.searchParams.get("name")).toBe("new project")
 })
 
 test("nests a method under client.experimental exactly when its route is experimental", async () => {

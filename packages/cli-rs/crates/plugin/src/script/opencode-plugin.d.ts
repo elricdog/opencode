@@ -1793,6 +1793,10 @@ declare module "opencode:plugin" {
     more?: true
   }
 
+  export type FileSystemDirectory = {
+    path: AbsolutePath
+  }
+
   export type FileSystemEntry = {
     path: RelativePath
     type: "file" | "directory"
@@ -5018,6 +5022,14 @@ declare module "opencode:plugin" {
         }) => Promise<void>
       }
       file: {
+        mkdir: (input: {
+          location?: { directory?: string }
+          path: string
+          name: string
+        }) => Promise<{
+          location: LocationPublicRef
+          data: FileSystemDirectory
+        }>
         unwatch: (input: {
           location?: { directory?: string }
           path: string

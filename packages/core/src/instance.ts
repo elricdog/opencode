@@ -49,6 +49,7 @@ import { EnvSecretInstructions } from "./env-secret/instructions.js"
 import { ReferenceInstructions } from "./reference/instructions.js"
 import { ServerHandoff } from "./codemode/handoff-signal.js"
 import { SessionRunnerLLM } from "./session/runner/llm.js"
+import { StressTest } from "./stress-test.js"
 import { SessionRunnerModel } from "./session/runner/model.js"
 import { SessionCompaction } from "./session/compaction.js"
 import { SessionTitle } from "./session/title.js"
@@ -115,6 +116,7 @@ const nodes = [
   ReferenceInstructions.node,
   Form.node,
   Generate.node,
+  StressTest.node,
   Voice.node,
   UsageLimits.node,
   McpTool.node,
